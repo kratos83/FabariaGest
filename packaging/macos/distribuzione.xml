@@ -19,8 +19,8 @@
             description="Permette agli altri computer della rete di usare il database di questo Mac.">
         <pkg-ref id="it.codelinsoft.fabariagest.rete"/>
     </choice>
-    <choice id="database" title="Database su questo computer" start_selected="true"
-            description="Da installare sul computer che conserva i dati. Il database parte da solo all'accensione.">
+    <choice id="database" title="Database su questo computer (i dati si conservano)" start_selected="true"
+            description="Da installare sul computer che conserva i dati. Un database già presente non viene toccato: i dati si conservano. Il database parte da solo all'accensione.">
         <pkg-ref id="it.codelinsoft.fabariagest.database"/>
     </choice>
     <pkg-ref id="it.codelinsoft.fabariagest">programma.pkg</pkg-ref>
