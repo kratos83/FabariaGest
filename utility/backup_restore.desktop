@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FabariaGest - copia e ripristino
+Comment=Copie di sicurezza e ripristino del database di FabariaGest
+Exec=@FABARIAGEST_INSTALL_DIR@/backup_restore
+Icon=@FABARIAGEST_INSTALL_DIR@/backup_restor.png
+Terminal=false
+StartupNotify=true
+Categories=Office;

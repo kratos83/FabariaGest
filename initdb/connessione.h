@@ -39,6 +39,11 @@ private:
     SettingsManager *manager;
     QString m_inizio;
 
+public:
+    //MySQL ha regole piu' severe di MariaDB, per cui il programma e' scritto: su un
+    //server MySQL la sessione usa le stesse regole. Da chiamare dopo ogni collegamento
+    static void regole_del_server(QSqlDatabase db);
+
 public slots:
     bool creadb(QSqlDatabase db, QString db_fabaria, QString hostname, QString user, QString m_password, int year,
                 bool locale);

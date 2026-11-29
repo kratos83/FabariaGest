@@ -32,10 +32,44 @@ IF(VERSION_SUFFIX)
 	SET(VERSION "${VERSION}-${VERSION_SUFFIX}")
 ENDIF(VERSION_SUFFIX)
 
+# Nelle pubblicazioni la versione e' quella del tag: -DFABARIAGEST_VERSION=3.0.1
+SET(FABARIAGEST_VERSION "" CACHE STRING "Versione da usare al posto di quella scritta qui")
+IF(FABARIAGEST_VERSION)
+	SET(VERSION "${FABARIAGEST_VERSION}")
+	STRING(REPLACE "." ";" parti_versione "${VERSION}")
+	LIST(GET parti_versione 0 VERSION_MAJOR)
+	LIST(GET parti_versione 1 VERSION_MINOR)
+ENDIF()
+
+# Progetto GitHub da cui il programma scarica gli aggiornamenti
+SET(FABARIAGEST_REPOSITORY "kratos83/FabariaGest" CACHE STRING "Progetto GitHub degli aggiornamenti")
+
 # La versione passa al programma attraverso versione.h
 CONFIGURE_FILE(${CMAKE_SOURCE_DIR}/fabaria/versione.h.in ${CMAKE_BINARY_DIR}/versione.h @ONLY)
 
 INCLUDE(DetectMachine)
+
+IF(WIN32)
+	SET(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
+ENDIF()
+
+IF(FABARIAGEST_BUILD_LINUX AND CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+	SET(CMAKE_INSTALL_PREFIX "/usr" CACHE PATH "Cartella di installazione" FORCE)
+ENDIF()
+
+# Su Linux il programma sta tutto in una cartella; le librerie si trovano accanto ad esso.
+# Su Windows e Mac si installa in una cartella di lavoro da cui nasce l'installatore
+IF(FABARIAGEST_BUILD_LINUX)
+	SET(FABARIAGEST_INSTALL_DIR "/opt/FabariaGest" CACHE PATH "Cartella di installazione su Linux")
+ELSE()
+	SET(FABARIAGEST_INSTALL_DIR ".")
+ENDIF()
+IF(FABARIAGEST_BUILD_LINUX)
+	SET(LIB_DIR "${FABARIAGEST_INSTALL_DIR}/lib")
+	SET(CMAKE_INSTALL_RPATH "$ORIGIN;$ORIGIN/lib;$ORIGIN/../lib")
+ELSEIF(FABARIAGEST_BUILD_APPLE)
+	SET(CMAKE_INSTALL_RPATH "@executable_path/../Frameworks")
+ENDIF()
 
 
 LIST(APPEND CMAKE_PREFIX_PATH "${CMAKE_INSTALL_PREFIX}")
@@ -47,11 +81,6 @@ message(STATUS "Checking for Qt5...")
 find_package(Qt5 REQUIRED Widgets Concurrent Qml Quick QuickWidgets 
               PrintSupport Gui Core Xml Network Sql Svg )
 
-if(FABARIAGEST_BUILD_LINUX)
-    message(STATUS "Checking for LSB...")
-    find_package(LSB REQUIRED)
-ENDIF(FABARIAGEST_BUILD_LINUX)
-	
 # set compiler flags
 SET(WERROR_FLAGS "-Wall -Werror=unused-function -Wno-sign-compare -Wno-strict-overflow")
 OPTION(USE_WERROR "Add -werror to the build flags. Stops the build on warnings" OFF)
@@ -74,7 +103,6 @@ ADD_SUBDIRECTORY(xlsx)
 ADD_SUBDIRECTORY(log_man)
 ADD_SUBDIRECTORY(initdb)
 ADD_SUBDIRECTORY(fabaria)
-ADD_SUBDIRECTORY(update)
 ADD_SUBDIRECTORY(utility)
 
 #

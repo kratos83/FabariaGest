@@ -58,8 +58,7 @@ using namespace DatabaseSql;
 
 pluginmanager *manager =0;
 
-pluginmanager::pluginmanager(QWidget *parent) : QDialog(parent),
-  downloadedCount(0), totalCount(0)
+pluginmanager::pluginmanager(QWidget *parent) : QDialog(parent)
 {
     if(manager)
         delete manager;
@@ -67,7 +66,6 @@ pluginmanager::pluginmanager(QWidget *parent) : QDialog(parent),
 
     setupUi(this);
     settings = new SettingsManager(this);
-    m_manager = new QNetworkAccessManager(this);
     //Cambia riga
     connect(treeWidget,SIGNAL(currentItemChanged(QTreeWidgetItem*,QTreeWidgetItem*)),this,SLOT(readPluginInfo(QTreeWidgetItem*)));
     //Clicca una volta per abilitare o disabilitare un plugin tramite il checkbox
@@ -76,10 +74,6 @@ pluginmanager::pluginmanager(QWidget *parent) : QDialog(parent),
     dett_plugin->setShortcut(tr("Ctrl+D"));
     connect(dett_plugin,SIGNAL(clicked()),this,SLOT(add_details()));
     
-    //Clicca per aggiornare il plugin
-    up_plugin->setShortcut(tr("Ctrl+U"));
-    connect(up_plugin,SIGNAL(clicked()),this,SLOT(update_plugin()));
-
     //Chiudi plugin loader
     chiudi->setShortcut(tr("Ctrl+E"));
     connect(chiudi,SIGNAL(clicked()),this,SLOT(close()));
@@ -90,12 +84,12 @@ pluginmanager::pluginmanager(QWidget *parent) : QDialog(parent),
 #endif
 
     treeWidget->header()->setSectionResizeMode(QHeaderView::Stretch);
-    treeWidget->setItemDelegateForColumn(3, new ProgressBarDelegate());
     treeWidget->setColumnHidden(0,true);
+    //I plugin si aggiornano insieme al programma
+    treeWidget->setColumnHidden(3,true);
     loader = new QPluginLoader;
     
     dett_plugin->setEnabled(false);
-    up_plugin->setEnabled(false);
 }
 
 void pluginmanager::leggiplugin(){
@@ -166,7 +160,6 @@ void pluginmanager::readPluginInfo(QTreeWidgetItem *item){
         descrizione->setText(pi->description());
 
         dett_plugin->setEnabled(true);
-	up_plugin->setEnabled(true);
     }
 }
 
@@ -189,22 +182,6 @@ void pluginmanager::add_details()
                                       pi->icona().pixmap(24,24));
         dettagli->exec();
 
-    }
-}
-
-void pluginmanager::update_plugin()
-{
-    if(!treeWidget->currentItem())
-        return;
-
-    loader->setFileName( pluginDir->absoluteFilePath( treeWidget->currentItem()->text(0) ) );
-    QObject *plugin=loader->instance();
-    if(plugin) {
-        Interface_plugin *pi=qobject_cast<Interface_plugin*>( plugin );
-
-        if(!pi)
-            return;
-	self_update(QString(plugin->metaObject()->className()));
     }
 }
 
@@ -235,198 +212,6 @@ void pluginmanager::pluginLoaded(const QString &plugin, bool loaded){
        loadedList.removeAll( plugin );
        
     updateConfigurazione("PluginLoad='"+Defines::testoSql(loadedList.join(","))+"'");
-}
-
-void pluginmanager::self_update(QString nameplugin){
-
-#if defined(Q_OS_LINUX) && defined(__x86_64__)
-    QUrl url("http://www.codelinsoft.it/package/plugin/"+nameplugin+"-lin64.xml");
-    m_manager->get(QNetworkRequest(QUrl(url)));
-    connect(m_manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-    qDebug() << "Indirizzo" << url << "\n" << "Nome plugin" << nameplugin;
-#elif defined(Q_OS_LINUX) && defined(__x86)
-    QUrl url("http://www.codelinsoft.it/package/plugin/"+nameplugin+"-lin32.xml");
-    m_manager->get(QNetworkRequest(QUrl(url)));
-    connect(m_manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_WIN64)
-    QUrl url("http://www.codelinsoft.it/package/plugin/"+nameplugin+"-win64.xml");
-    m_manager->get(QNetworkRequest(QUrl(url)));
-    connect(m_manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_WIN32)
-    QUrl url("http://www.codelinsoft.it/package/plugin/"+nameplugin+"-win32.xml");
-    m_manager->get(QNetworkRequest(QUrl(url)));
-    connect(m_manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_MACX)
-    QUrl url("http://www.codelinsoft.it/package/plugin/"+nameplugin+"-macx.xml");
-    m_manager->get(QNetworkRequest(QUrl(url)));
-    connect(m_manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_FREEBSD)
-    QUrl url("http://www.codelinsoft.it/package/plugin/"+nameplugin+"-unix.xml");
-    m_manager->get(QNetworkRequest(QUrl(url)));
-    connect(m_manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#endif
-}
-
-void pluginmanager::self_update_parse(QNetworkReply* reply){
-
-	
-            // Check file type
-            QDomDocument doc( "XML" );
-            if (!doc.setContent(reply->readAll(), true)) {
-            return;
-            }
-
-            QDomElement root = doc.documentElement();
-            if( root.tagName() != "appname" ){
-                    return;
-            }
-
-            // Loop over main nodes
-            latest_version.clear();
-            filelist.clear();
-            QDomNode mainnode = root.firstChild();
-            while( !mainnode.isNull() ){
-                    QDomNode subnode = mainnode.firstChild();
-            if( !subnode.isNull() ) {
-                // Loop over each elements in subnodes
-                while(! subnode.isNull()){
-                    QDomElement e = subnode.toElement();
-                    if(!e.isNull()){
-                        // Start parsing, finally
-                                            if( e.tagName() == "version" ){
-                                                    latest_version = e.attribute("value","");
-
-                                            }
-                                            else if( e.tagName() == "file" ){
-                                                    filelist.push_back(e.attribute("value",""));
-                                            }
-                                    }
-                                    subnode = subnode.nextSibling();
-                            }
-                    }
-                    mainnode = mainnode.nextSibling();
-            }
-
-            // Compare current version with the one on the server
-            if( QVersionNumber::fromString(FABARIA_VERSIONE) < QVersionNumber::fromString(latest_version)){
-                    std::string htmlText =
-                            "<html>"+
-                            qApp->translate("pluginmanager","<b>E' disponibile la nuova versione:</b> ").toStdString() + latest_version.toStdString() + "<br><br>"
-                            "<br><br>";
-                    // Add the list of files to download list
-		    qDebug() << qApp->translate("pluginmanager","E' disponibile la nuova versione:") << latest_version;
-                    QString txtt= "http://www.codelinsoft.it/package/plugin/";
-		    download(txtt,filelist.data()->toStdString().c_str());
-            }
-            else if(reply->error()){
-                qDebug() << qApp->translate("pluginmanager","Errore: ") << reply->errorString();
-            }
-            else{
-                qDebug() << qApp->translate("pluginmanager","Plugin aggiornato");
-            }
-}
-
-void pluginmanager::download(QString url, QString pkg)
-{
-    QUrl url_pkg(url+pkg);
-    package = url_pkg.toString();
-    QString filename = QFileInfo(url_pkg.path()).fileName();
-    mCurrentRequest = QNetworkRequest(url_pkg);
-    output = new QFile(Defines::cartellaDownload()+"/"+filename+".part");
-    output->open(QIODevice::WriteOnly | QIODevice::Truncate);
-    startNextDownload(mCurrentRequest);
-}
-
-void pluginmanager::startNextDownload(QNetworkRequest& request)
-{
-	currentDownload = m_manager->get(request);
-
-        connect(currentDownload, SIGNAL(finished()),SLOT(downloadFinished()));
-        connect(currentDownload, SIGNAL(readyRead()),SLOT(downloadReadyRead()));
-        connect(currentDownload, SIGNAL(downloadProgress(qint64,qint64)),SLOT(downloadProgress(qint64,qint64)));
-        connect(currentDownload, SIGNAL(error(QNetworkReply::NetworkError)),this,SLOT(error(QNetworkReply::NetworkError)));
-
-        // prepare the output
-        downloadTime.start();
-}
-
-void pluginmanager::downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
-{
-    int percent = (qint64)((bytesReceived * 100) / bytesTotal);
-    treeWidget->currentItem()->setData(3,Qt::DisplayRole,QString::number(percent));
-}
-
-void pluginmanager::downloadFinished()
-{
-		downloadReadyRead();
-		output->close();
-                QUrl url(package);
-                QString filename = QFileInfo(url.path()).fileName();
-                const QString scaricato = Defines::cartellaDownload()+"/"+filename;
-                const QString parziale = scaricato+".part";
-
-                if(currentDownload->error()){
-                    QFile::remove(parziale);
-                }
-                else{
-                QFile::remove(scaricato);
-                QFile::rename(parziale,scaricato);
-                ++downloadedCount;
-                emit finished();
-                install_package();
-                }
-}
-
-void pluginmanager::downloadReadyRead()
-{
-    output->write(currentDownload->readAll());
-}
-
-void pluginmanager::error(QNetworkReply::NetworkError code)
-{
-}
-
-void pluginmanager::install_package()
-{
-   QUrl url(package);
-   QString filename = QFileInfo(url.path()).fileName();
-
-   const QString file_dir = Defines::cartellaDownload()+"/"+filename;
-#if defined(Q_OS_LINUX)
-    lin_start = new QProcess(this);
-    connect(lin_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    lin_start->start("pkexec", QStringList() << "unzip" << "-o" << file_dir << "-d" << "/opt/FabariaGest/plugin/");
-#elif defined(Q_OS_WIN)
-    win_start = new QProcess(this);
-    connect(win_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    win_start->start(QDir::currentPath()+"\\windows\\unzip.exe", QStringList() << "-o" << file_dir << "-d" << QDir::currentPath()+"\\FabariaGest\\plugin");
-#elif defined(Q_OS_MAC64)
-    mac_start = new QProcess(this);
-    connect(mac_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    mac_start->start("unzip", QStringList() << "-o" << file_dir << "-d" << "/Application/FabariaGest/FabariaGest/PlugIns");
-#elif defined (Q_OS_FREEBSD)
-   unix_start = new QProcess(this);
-   connect(unix_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-   unix_start->start("pkexec", QStringList() << "unzip" << "-o" << file_dir << "-d" << "/opt/FabariaGest/plugin");
-#endif
-}
-
-void pluginmanager::display_progress_bar()
-{
-    QTreeWidgetItem *item = treeWidget->topLevelItem(treeWidget->currentIndex().row());
-#if defined (Q_OS_LINUX)
-    int val = lin_start->readLine().toInt();
-#elif defined(Q_OS_WIN)
-    int val = win_start->readLine().toInt();
-#elif defined(Q_OS_MACX)
-    int val = mac_start->readLine().toInt();
-#elif defined (Q_OS_FREEBSD)
-    int val = unix_start->readLine().toInt();
-#endif
-    for(val=0;val <= 100; val++){
-        item->setData(3,Qt::DisplayRole,val);
-    }
-    item->setData(3,Qt::DisplayRole,100);
 }
 
 pluginmanager::~pluginmanager(){

@@ -57,7 +57,7 @@
 #include "defines.h"
 #include "tema.h"
 #include "versione.h"
-#include <QVersionNumber>
+#include "aggiornamenti.h"
 
 using namespace Defines;
 using namespace DatabaseSql;
@@ -74,8 +74,6 @@ pref::pref(QWidget *parent) :
     //Applico le impostazioni
     connect(apply,SIGNAL(clicked()),this,SLOT(applica()));
     apply->setShortcut(qApp->translate("pref","Ctrl+P"));
-    manager = new QNetworkAccessManager(this);
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
     connect(en_update,SIGNAL(clicked(bool)),this,SLOT(agg_en()));
     connect(ds_update,SIGNAL(clicked(bool)),this,SLOT(agg_dis()));
     connect(sel_tema,SIGNAL(currentIndexChanged(QString)),this,SLOT(seleziona_tema(const QString &)));
@@ -408,129 +406,8 @@ QGraphicsItem *pref::getPixmapItem(){
 
 void pref::self_update(){
 
-#if defined(Q_OS_LINUX) && defined(__x86_64__)
-    QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-lin64.xml");
-    manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_LINUX) && defined(__x86)
-    QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-lin32.xml");
-    manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_WIN64)
-    QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-win64.xml");
-    manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_WIN32)
-    QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-win32.xml");
-    manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_MACX)
-    QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-macx.xml");
-    manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#elif defined(Q_OS_FREEBSD)
-    QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-unix.xml");
-    manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
-#endif
+    Aggiornamenti::controlla(this, true);
 }
-
-void pref::self_update_parse(QNetworkReply* reply){
-
-            // Check file type
-            QDomDocument doc( "XML" );
-            if (!doc.setContent(reply->readAll(), true)) {
-            return;
-            }
-
-            QDomElement root = doc.documentElement();
-            if( root.tagName() != "appname" ){
-                    return;
-            }
-
-            // Loop over main nodes
-            latest_version.clear();
-            filelist.clear();
-            QDomNode mainnode = root.firstChild();
-            while( !mainnode.isNull() ){
-                    QDomNode subnode = mainnode.firstChild();
-            if( !subnode.isNull() ) {
-                // Loop over each elements in subnodes
-                while(! subnode.isNull()){
-                    QDomElement e = subnode.toElement();
-                    if(!e.isNull()){
-                        // Start parsing, finally
-                                            if( e.tagName() == "version" ){
-                                                    latest_version = e.attribute("value","");
-
-                                            }
-                                            else if( e.tagName() == "file" ){
-                                                    filelist.push_back(e.attribute("value",""));
-                                            }
-                                    }
-                                    subnode = subnode.nextSibling();
-                            }
-                    }
-                    mainnode = mainnode.nextSibling();
-            }
-
-            // Compare current version with the one on the server
-            if( QVersionNumber::fromString(FABARIA_VERSIONE) < QVersionNumber::fromString(latest_version)){
-                    std::string htmlText =
-                            "<html>"+
-                            qApp->translate("pref","<b>E' disponibile la nuova versione:</b> ").toStdString()+ latest_version.toStdString() + "<br><br>"
-                            "<br><br>";
-                    // Add the list of files to download list
-                 
-                    QString txtt= "http://www.codelinsoft.it/package/";
-                    QMessageBox *box= new QMessageBox(this);
-		    box->setWindowTitle(qApp->translate("pref","FabariaGest"));
-		    box->setText(qApp->translate("pref","Aggiornamento"));
-		    box->setInformativeText(qApp->translate("pref","E' disponibile la nuova versione ")+versione+ qApp->translate("pref",",se vuoi aggiornare clicca per aggiornare.\n"
-                                        "Se clicchi ok si chiude il programma e si aggiorna il software alla nuova versione"));
-		    box->setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
-		    box->setDefaultButton(QMessageBox::Ok);
-		    int ret = box->exec();
-		    switch(ret){
-                      case QMessageBox::Ok:
-                       //Open update
-                       up_dw(QString::fromLatin1(filelist.data()->toStdString().c_str()),txtt);
-                       box->close();
-                       exit(0);
-                       break;
-                      case QMessageBox::Cancel:
-                       //Close
-                       box->close();
-                       break;
-                    }
-		
-
-            }
-            else if(reply->error()){
-                QMessageBox::warning(this,"FabariaGest",qApp->translate("pref","Errore...\n").arg(reply->errorString()));
-            }
-            else{
-                    // Update success dialog
-                    QSystemTrayIcon::MessageIcon is1 = QSystemTrayIcon::Information;
-                    if(form)
-                        form->trayIcon->showMessage(qApp->translate("pref",""),qApp->translate("pref","Stai usando la nuova versione"),is1,15*10000);
-            }
-}
-
-
-void pref::up_dw(QString package, QString url){
-    process = new Process(this);
-#if defined(Q_OS_LINUX)
-    process->start("./update -u "+url+" -p "+package);
-#elif defined(Q_OS_WIN)
-    process->start("update.exe -u "+url+" -p "+package);
-#elif defined(Q_OS_MACX)
-    process->start("./update.app/Contents/MacOS/update -u "+url+" -p "+package);
-#elif defined (Q_OS_FREEBSD)
-    process->start("./update -u "+url+" -p "+package);
-#endif
-}
-
 
 bool pref::dir_server(){
     QString sgf = qApp->translate("pref","Devi riavviare per rendere effettive le modifiche....");
@@ -607,18 +484,8 @@ void pref::messaggio()
     switch(ret){
     case QMessageBox::Ok:
          //Close
-#if defined (Q_OS_LINUX) || defined (Q_OS_FREEBSD)
-        Process *proc = new Process();
-        proc->start("./FabariaGest");
-        #endif
-#ifdef Q_OS_WIN
-        Process *proc = new Process();
-        proc->start("FabariaGest.exe");
-#endif
-#ifdef Q_OS_MAC
-        Process *proc = new Process();
-        proc->start("/Applications/FabariaGest/FabariaGest.app");
-#endif
+        //Il nuovo processo deve sopravvivere alla chiusura di quello corrente
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
          box->close();
          exit(0);
          break;

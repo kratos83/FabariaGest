@@ -39,6 +39,28 @@ static void addTutorial()
     mini->exec();
 }
 
+//Gli strumenti del database installati insieme al programma, su Windows e Mac:
+//le copie di sicurezza li cercano nel PATH
+static void aggiungi_strumenti_database()
+{
+#if defined(Q_OS_WIN)
+    const QString cartella = QCoreApplication::applicationDirPath()+"/mariadb/bin";
+#elif defined(Q_OS_MACOS)
+    const QString cartella = "/Library/FabariaGest/mariadb/bin";
+#else
+    const QString cartella;
+#endif
+    if(!cartella.isEmpty() && QDir(cartella).exists())
+        qputenv("PATH", QFile::encodeName(QDir::toNativeSeparators(cartella))+QDir::listSeparator().toLatin1()
+                        +qgetenv("PATH"));
+#if defined(Q_OS_MACOS)
+    //I moduli di accesso del driver, necessari per collegarsi a MySQL
+    const QString moduli = QCoreApplication::applicationDirPath()+"/../PlugIns/mariadb";
+    if(QDir(moduli).exists())
+        qputenv("MARIADB_PLUGIN_DIR", QFile::encodeName(moduli));
+#endif
+}
+
 static void impostazioni()
 {
     /**********************************
@@ -111,6 +133,7 @@ int main(int argc, char *argv[])
 
   try{
     FabariaApplication a(argc, argv);
+    aggiungi_strumenti_database();
     //Il tema va applicato prima di creare le finestre
     Tema::applica(Tema::salvato());
     QPixmap image(":/images/splash.png");
@@ -148,6 +171,16 @@ int main(int argc, char *argv[])
          db.setPassword(Base64ToAscii(settings->generalValue("DatabaseServer/passdb",QVariant()).toString()));
      }
      const bool aperto = db.open();
+     if(aperto)
+         connessione::regole_del_server(db);
+     //Il database preparato dal programma di installazione e' ancora vuoto:
+     //le tabelle si creano senza chiedere nulla. Se non riesce segue la procedura guidata
+     if(aperto && db.tables().isEmpty()
+             && settings->generalValue("Database/databaselocale","locale").toString() == "locale"){
+         splash->showMessages(QString(qApp->translate("main","Preparazione del database")));
+         a.processEvents();
+         conn->creadb(db,"fabaria","localhost","fabaria","fabaria",QDate::currentDate().year(),false);
+     }
      //Senza database, o con un database ancora vuoto, si passa alla creazione
      if(!aperto || !db.tables().contains("configurazione", Qt::CaseInsensitive)){
          splash->hide();

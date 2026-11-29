@@ -2,6 +2,9 @@
 #define VERSIONE_H
 
 //Generato da CMake: la versione si cambia in CMakeLists.txt (VERSION_MAJOR e VERSION_MINOR)
+//o, nelle pubblicazioni, viene dal tag
 #define FABARIA_VERSIONE "@VERSION@"
+//Progetto GitHub da cui arrivano gli aggiornamenti
+#define FABARIA_REPOSITORY "@FABARIAGEST_REPOSITORY@"
 
 #endif // VERSIONE_H

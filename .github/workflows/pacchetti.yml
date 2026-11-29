@@ -1,0 +1,204 @@
+# Pacchetti di FabariaGest per Linux, Windows e Mac.
+# - A ogni push o richiesta di modifica si compila e si prova, senza pubblicare.
+# - Con un tag di versione (per esempio v3.0.1) si crea la pubblicazione su GitHub
+#   e si aggiornano i repository su GitHub Pages.
+# Istruzioni di configurazione in packaging/README.md
+name: Pacchetti
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pacchetti-${{ github.ref }}
+  # una pubblicazione iniziata si porta a termine
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  versione:
+    runs-on: ubuntu-latest
+    outputs:
+      versione: ${{ steps.v.outputs.versione }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            versione=${GITHUB_REF_NAME#v}
+          else
+            # fuori da una pubblicazione vale la versione scritta in CMakeLists.txt
+            base=$(sed -n 's/^SET(VERSION_\(MAJOR\|MINOR\) "\([0-9]*\)")/\2/p' CMakeLists.txt | paste -sd.)
+            versione=$base.0
+          fi
+          if ! printf '%s' "$versione" | grep -qE '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+            echo "::error::Versione non valida: $versione (il tag deve essere come v3.0.1)"
+            exit 1
+          fi
+          echo "versione=$versione" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: versione
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: debian-12, immagine: "debian:12" }
+          - { nome: debian-13, immagine: "debian:13" }
+          - { nome: ubuntu-24.04, immagine: "ubuntu:24.04" }
+          - { nome: ubuntu-26.04, immagine: "ubuntu:26.04" }
+          - { nome: fedora-44, immagine: "fedora:44" }
+          - { nome: fedora-45, immagine: "fedora:45" }
+          - { nome: mageia-9, immagine: "mageia:9" }
+          - { nome: mageia-10, immagine: "mageia:10" }
+          - { nome: opensuse-leap-16.0, immagine: "opensuse/leap:16.0" }
+          - { nome: opensuse-leap-16.1, immagine: "opensuse/leap:16.1" }
+          - { nome: opensuse-tumbleweed, immagine: "opensuse/tumbleweed" }
+          - { nome: alpine-3.23, immagine: "alpine:3.23" }
+          - { nome: alpine-3.24, immagine: "alpine:3.24" }
+          - { nome: arch, immagine: "archlinux:latest" }
+    name: ${{ matrix.nome }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Costruzione
+        env:
+          VERSIONE: ${{ needs.versione.outputs.versione }}
+          # La chiave serve soltanto ai pacchetti da pubblicare
+          APK_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.APK_PRIVATE_KEY || '' }}
+        run: |
+          mkdir -p pacchetti
+          docker run --rm -e VERSIONE -e APK_PRIVATE_KEY \
+            -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita" \
+            "${{ matrix.immagine }}" sh /sorgenti/packaging/linux/costruisci.sh
+      - name: Verifica in un sistema pulito
+        run: |
+          docker run --rm -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita:ro" \
+            "${{ matrix.immagine }}" sh /sorgenti/packaging/linux/verifica.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.nome }}
+          path: pacchetti/
+          if-no-files-found: error
+
+  windows:
+    needs: versione
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: >-
+            gcc:p cmake:p ninja:p qt5-base:p qt5-declarative:p qt5-svg:p qt5-tools:p
+            libmariadbclient:p openssl:p
+          install: unzip curl
+      - name: Costruzione
+        shell: msys2 {0}
+        env:
+          VERSIONE: ${{ needs.versione.outputs.versione }}
+        run: sh packaging/windows/costruisci.sh
+      - name: Verifica dell'installazione
+        shell: pwsh
+        run: ./packaging/windows/verifica.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: pacchetti/windows/*.exe
+          if-no-files-found: error
+
+  mac:
+    needs: versione
+    # processori Apple; Qt 5 di Homebrew viene ritirato il 19 maggio 2027
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Costruzione
+        env:
+          VERSIONE: ${{ needs.versione.outputs.versione }}
+        run: bash packaging/macos/costruisci.sh
+      - name: Verifica dell'installazione
+        run: bash packaging/macos/verifica.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: pacchetti/macos/*.pkg
+          if-no-files-found: error
+
+  pubblicazione:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [versione, linux, windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: scaricati
+      - name: Raccolta dei file
+        run: |
+          mkdir file
+          # I pacchetti Alpine hanno lo stesso nome per ogni versione
+          for d in scaricati/linux-*/*/; do
+            nome=$(basename "$d")
+            for f in "$d"*; do
+              case $nome in
+                alpine-*) cp "$f" "file/$nome-$(basename "$f")" ;;
+                *) cp "$f" file/ ;;
+              esac
+            done
+          done
+          cp scaricati/windows/*.exe scaricati/mac/*.pkg file/
+          # Con questo elenco il programma controlla gli aggiornamenti scaricati
+          (cd file && sha256sum -- * > ../SHA256SUMS) && mv SHA256SUMS file/
+          ls -l file
+      - name: Pubblicazione su GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITOLO: FabariaGest ${{ needs.versione.outputs.versione }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" file/* --repo "$GITHUB_REPOSITORY" \
+            --title "$TITOLO" --generate-notes --verify-tag
+
+  repository:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: pubblicazione
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pagine.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: linux-*
+          path: scaricati
+      - name: Creazione dei repository firmati
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          APK_PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ] || [ -z "$APK_PRIVATE_KEY" ]; then
+            echo "::error::Mancano i secrets GPG_PRIVATE_KEY e APK_PRIVATE_KEY (vedere packaging/README.md)"
+            exit 1
+          fi
+          mkdir -p pacchetti
+          cp -r scaricati/linux-*/* pacchetti/
+          proprietario=${GITHUB_REPOSITORY_OWNER,,}
+          sh packaging/repository/crea-repository.sh pacchetti sito \
+             "https://$proprietario.github.io/${GITHUB_REPOSITORY#*/}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: sito
+      - id: pagine
+        uses: actions/deploy-pages@v5

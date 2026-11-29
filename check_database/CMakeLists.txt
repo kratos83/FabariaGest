@@ -8,19 +8,9 @@ SET( CMAKE_CXX_FLAGS  "-fexceptions -std=c++14 -fPIC" )
 
 set(check_database "check_database")
 
-IF(WIN32)
-set(Qt5Gui_PRIVATE_INCLUDE_DIRS
-        "${MINGW_PREFIX}/include/qt/QtGui/5.15.0"
-        "${MINGW_PREFIX}/include/qt/QtGui/5.15.0/QtGui"
-    )
-	include_directories(${Qt5Widgets_INCLUDE_DIRS} ${Qt5Gui_INCLUDE_DIRS} 
-	${Qt5Core_INCLUDE_DIRS} ${Qt5Sql_INCLUDE_DIRS}
-	${Qt5PrintSupport_INCLUDE_DIRS} ${Qt5Gui_PRIVATE_INCLUDE_DIRS})
-ELSE()
 include_directories(${Qt5Widgets_INCLUDE_DIRS} ${Qt5Gui_INCLUDE_DIRS} 
 					${Qt5Core_INCLUDE_DIRS} ${Qt5Sql_INCLUDE_DIRS}
 					${Qt5PrintSupport_INCLUDE_DIRS} ${Qt5Gui_PRIVATE_INCLUDE_DIRS})
-ENDIF()
 
 FIND_PACKAGE(Qt5Widgets REQUIRED)
 FIND_PACKAGE(Qt5Gui REQUIRED)
@@ -76,5 +66,5 @@ ADD_LIBRARY( check_database SHARED ${check_database_srcs} ${check_database_ui_hd
 IF(WIN32)
     INSTALL( TARGETS check_database RUNTIME DESTINATION ./plugin)
 ELSE()
-    INSTALL( TARGETS check_database LIBRARY DESTINATION /opt/FabariaGest/plugin)
+    INSTALL( TARGETS check_database LIBRARY DESTINATION ${FABARIAGEST_INSTALL_DIR}/plugin)
 endif()

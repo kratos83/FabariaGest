@@ -1,0 +1,52 @@
+Pacchetti, pubblicazioni e aggiornamenti
+========================================
+
+Il workflow `.github/workflows/pacchetti.yml` costruisce FabariaGest per:
+
+| Sistema | Versioni | Risultato |
+|---|---|---|
+| Debian e Ubuntu | Debian 12 e 13, Ubuntu 24.04 e 26.04 | `.deb` |
+| Fedora | 44 e 45 | `.rpm` |
+| Mageia | 9 e 10 | `.rpm` |
+| openSUSE | Leap 16.0 e 16.1, Tumbleweed | `.rpm` |
+| Alpine | 3.23 e 3.24 | `.apk` |
+| Arch Linux | corrente | `.pkg.tar.zst` |
+| Windows | 10 e 11 a 64 bit | installatore `.exe` con MariaDB |
+| macOS | processori Apple (arm64) | installatore `.pkg` con MariaDB |
+
+Il database su Windows e Mac
+----------------------------
+
+L'installatore include MariaDB 12.3 (versione a lungo supporto) e, se si lascia
+selezionata la voce del database, prepara tutto: servizio che parte con il computer,
+database `fabaria` e utente. Al primo avvio il programma crea le tabelle senza
+chiedere nulla.
+
+- Il server ascolta soltanto il computer stesso, a meno di scegliere il collegamento
+  da altri computer: in quel caso viene creato l'utente `fabaria_rete` con una password
+  casuale, scritta nel file `collegamento da altri computer.txt`
+  (Windows: `C:\ProgramData\FabariaGest`; Mac: `/Library/FabariaGest`).
+- Sui computer che si collegano a un altro si toglie la voce del database: al primo
+  avvio si indicano i dati del server.
+- Se sul computer c'è già un server di database sulla porta 3306, non ne viene
+  installato un altro.
+- Rimuovendo il programma i dati restano.
+
+Firma di Windows e Mac
+----------------------
+
+Gli installatori **non sono firmati** con un certificato di Microsoft o Apple:
+
+- Windows può mostrare l'avviso di SmartScreen (*Ulteriori informazioni → Esegui comunque*);
+- macOS rifiuta il primo avvio: *Impostazioni di Sistema → Privacy e sicurezza →
+  Apri comunque*.
+
+Prove sul proprio computer
+--------------------------
+
+Con Docker si costruisce e si prova un pacchetto Linux:
+
+    docker run --rm -e VERSIONE=3.0.0 -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita" \
+        debian:13 sh /sorgenti/packaging/linux/costruisci.sh
+    docker run --rm -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita:ro" \
+        debian:13 sh /sorgenti/packaging/linux/verifica.sh

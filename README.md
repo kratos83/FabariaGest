@@ -27,6 +27,19 @@ Funzioni
 - **Plugin:** inventario, backup e ripristino, controllo del database.
 - **Interfaccia:** menu laterale richiudibile, tema chiaro e scuro.
 
+Installazione dai pacchetti
+---------------------------
+
+- **Windows e Mac:** scaricare l'installatore dalle
+  [pubblicazioni su GitHub](https://github.com/kratos83/FabariaGest/releases/latest).
+  Include il database MariaDB e lo prepara da solo; sul Mac servono i processori Apple.
+- **Linux** (Debian, Ubuntu, Fedora, Mageia, openSUSE, Alpine, Arch): le istruzioni per
+  aggiungere il repository sono su <https://kratos83.github.io/FabariaGest/>.
+
+Gli aggiornamenti arrivano dal gestore dei pacchetti su Linux; su Windows e Mac il
+programma avvisa, scarica la versione nuova e la installa. Come si pubblica una versione
+è spiegato in [packaging/README.md](packaging/README.md).
+
 Requisiti
 ---------
 
@@ -36,16 +49,16 @@ Requisiti
 - il driver Qt per MySQL/MariaDB
 - MariaDB, server e client (il client serve anche per la copia di sicurezza prima di un
   aggiornamento)
-- su Linux, il comando `lsb_release`
 
 Pacchetti su Arch Linux:
 
-    sudo pacman -S base-devel cmake qt5-base qt5-declarative qt5-svg mariadb lsb-release
+    sudo pacman -S base-devel cmake qt5-base qt5-declarative qt5-svg mariadb
 
 Pacchetti su Debian e derivate:
 
-    sudo apt install build-essential cmake qtbase5-dev qtdeclarative5-dev libqt5svg5-dev \
-                     libqt5sql5-mysql mariadb-server mariadb-client lsb-release
+    sudo apt install build-essential cmake qtbase5-dev qtbase5-private-dev qtdeclarative5-dev \
+                     libqt5svg5-dev libqt5sql5-mysql qml-module-qtquick2 qml-module-qtquick-layouts \
+                     mariadb-server mariadb-client
 
 Le librerie per Excel, per l'invio delle email e per il QR code sono incluse nei sorgenti.
 
@@ -68,12 +81,12 @@ Per provare il programma senza installarlo, copiare i plugin accanto all'eseguib
 I plugin si attivano da **Strumenti → Gestione plugin** e vanno ricopiati dopo ogni
 ricompilazione.
 
-Installazione (Linux)
----------------------
+Installazione dai sorgenti (Linux)
+----------------------------------
 
 Dalla cartella `build`:
 
-    cmake -DCMAKE_INSTALL_PREFIX=/opt/FabariaGest -DCMAKE_INSTALL_LIBDIR=/opt/FabariaGest/lib ..
+    cmake -DCMAKE_INSTALL_PREFIX=/usr ..
     make -j$(nproc)
     sudo make install
 
@@ -83,6 +96,10 @@ Database
 --------
 
 ### Primo avvio
+
+Su Windows e Mac, installando anche il database, non c'è nulla da fare. Se il programma
+trova il database `fabaria` ancora vuoto e vi può accedere, crea le tabelle da solo.
+Negli altri casi:
 
 MariaDB deve essere avviato. Se il database non esiste, il programma apre la procedura di
 creazione: scegliendo il database locale viene chiesta la password dell'utente `root` di

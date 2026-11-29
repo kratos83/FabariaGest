@@ -1,0 +1,29 @@
+# Maintainer: Angelo Scarna <angelo.scarna@codelinsoft.it>
+# La versione arriva da packaging/linux/costruisci.sh
+maintainer="Angelo Scarna <angelo.scarna@codelinsoft.it>"
+pkgname=fabariagest
+pkgver=@VERSIONE@
+pkgrel=0
+pkgdesc="Software per la gestione di aziende"
+url="https://github.com/kratos83/FabariaGest"
+arch="x86_64 aarch64"
+license="LGPL-3.0-only MIT"
+depends="qt5-qtbase qt5-qtbase-x11 qt5-qtbase-mysql qt5-qtdeclarative qt5-qtsvg mariadb-client unzip"
+makedepends="cmake samurai qt5-qtbase-dev qt5-qtdeclarative-dev qt5-qtsvg-dev"
+# Le librerie del programma stanno nella sua cartella e non si offrono ad altri
+options="!check !tracedeps"
+source="fabariagest-$pkgver.tar.gz"
+builddir="$srcdir/fabariagest-$pkgver"
+
+build() {
+	# Su Alpine i pacchetti non possono usare /opt
+	cmake -S . -B costruzione -DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr -DFABARIAGEST_VERSION="$pkgver" \
+		-DFABARIAGEST_INSTALL_DIR=/usr/lib/fabariagest
+	cmake --build costruzione --parallel "$(nproc)"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install costruzione
+	install -Dm644 LICENSE-qrcodegen.txt "$pkgdir"/usr/share/licenses/$pkgname/LICENSE-qrcodegen.txt
+}

@@ -59,14 +59,9 @@ ADD_DEFINITIONS(-D_X64)
 ENDIF(WIN64)
 
 IF(WIN32)
-	SET(WINRC "${CMAKE_CURRENT_BINARY_DIR}/backup_restore.obj")
+	ENABLE_LANGUAGE(RC)
+	SET(WINRC "${CMAKE_CURRENT_SOURCE_DIR}/winicon.rc")
 	ADD_DEFINITIONS(-D__USE_MINGW_ANSI_STDIO=1)
-	ADD_CUSTOM_COMMAND(OUTPUT ${WINRC}
-						COMMAND ${WINDRES}
-							-I${CMAKE_CURRENT_SOURCE_DIR}
-							-o${WINRC}
-							-i${CMAKE_CURRENT_BINARY_DIR}/winicon.rc
-						DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/winicon.rc)
 ENDIF(WIN32)
 
 LINK_LIBRARIES(-lpthread)
@@ -88,8 +83,13 @@ target_link_libraries( backup_restore
 
 IF(WIN32)
     INSTALL( TARGETS backup_restore RUNTIME DESTINATION .)
+ELSEIF(APPLE)
+    INSTALL( TARGETS backup_restore BUNDLE DESTINATION .)
 ELSE()
-    INSTALL( TARGETS backup_restore RUNTIME DESTINATION /opt/fabaria_gest)
+    INSTALL( TARGETS backup_restore RUNTIME DESTINATION ${FABARIAGEST_INSTALL_DIR})
+    INSTALL( FILES "images/backup_restor.png" DESTINATION ${FABARIAGEST_INSTALL_DIR})
+    CONFIGURE_FILE("backup_restore.desktop" "${CMAKE_CURRENT_BINARY_DIR}/fabaria-backup.desktop" @ONLY)
+    INSTALL( FILES "${CMAKE_CURRENT_BINARY_DIR}/fabaria-backup.desktop" DESTINATION share/applications)
 endif()
 
 # set up apple vars before traversing into data/scripts

@@ -267,13 +267,6 @@ QString Defines::getPartitaIva(QString code, QLabel *label)
     return code;
 }
 
-QString Defines::cartellaDownload()
-{
-    const QString cartella = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    QDir().mkpath(cartella);
-    return cartella;
-}
-
 bool Defines::extractFileZip(const QString &zipFile, const QString &destDir)
 {
     //Extract file into plugin

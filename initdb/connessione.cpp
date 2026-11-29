@@ -149,6 +149,7 @@ bool connessione::creadb(QSqlDatabase db, QString db_fabaria, QString hostname, 
         return false;
     }
 
+    regole_del_server(db);
     const QStringList presenti = db.tables();
     if(presenti.isEmpty()){
         if(!crea_tabelle(db))
@@ -182,12 +183,29 @@ bool connessione::creadb(QSqlDatabase db, QString db_fabaria, QString hostname, 
     else
         textEdit->append(tr("Database già presente: le tabelle non vengono modificate."));
 
-    //L'utente con cui il programma si collega al database di questo computer
-    if(locale && !query.exec("GRANT ALL ON `"+db_fabaria+"`.* TO 'fabaria'@'localhost' IDENTIFIED BY 'fabaria'")){
-        errore(tr("Impossibile creare l'utente fabaria del database"), query.lastError().text());
-        return false;
+    //L'utente con cui il programma si collega al database di questo computer.
+    //Tre comandi, validi sia su MariaDB sia su MySQL
+    if(locale){
+        const QStringList comandi = {
+            "CREATE USER IF NOT EXISTS 'fabaria'@'localhost' IDENTIFIED BY 'fabaria'",
+            "ALTER USER 'fabaria'@'localhost' IDENTIFIED BY 'fabaria'",
+            "GRANT ALL PRIVILEGES ON `"+db_fabaria+"`.* TO 'fabaria'@'localhost'"};
+        for(const QString &comando : comandi)
+            if(!query.exec(comando)){
+                errore(tr("Impossibile creare l'utente fabaria del database"), query.lastError().text());
+                return false;
+            }
     }
     return true;
+}
+
+void connessione::regole_del_server(QSqlDatabase db)
+{
+    QSqlQuery query(db);
+    if(query.exec("SELECT VERSION()") && query.next()
+            && !query.value(0).toString().contains("MariaDB", Qt::CaseInsensitive))
+        //Date a zero e raggruppamenti si comportano come su MariaDB
+        query.exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
 }
 
 //Esegue lo script di installazione incorporato nel programma

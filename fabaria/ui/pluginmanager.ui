@@ -203,16 +203,6 @@ p, li { white-space: pre-wrap; }
              </property>
             </widget>
            </item>
-           <item row="6" column="3">
-            <widget class="QPushButton" name="up_plugin">
-             <property name="text">
-              <string>Aggiorna plugin</string>
-             </property>
-             <property name="icon">
-              <iconset theme="aggiornamento" />
-             </property>
-            </widget>
-           </item>
           </layout>
          </widget>
         </item>

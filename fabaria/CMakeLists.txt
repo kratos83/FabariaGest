@@ -83,7 +83,6 @@ set(FabariaGest_moc_hdrs
 	preventivi.h
 	preventivi_rg.h
 	print.h
-	progressbar.h
 	resizedialog.h
 	scadenze.h
 	pannello_scadenze.h
@@ -219,6 +218,7 @@ set(FabariaGest_srcs
 	fattura.cpp
 	fattura_elettronica.cpp
 	fatturapa.cpp
+	aggiornamenti.cpp
 	fatturapa_dati.cpp
 	fattura_rg.cpp
 	fornitori.cpp
@@ -251,7 +251,6 @@ set(FabariaGest_srcs
 	preventivi_rg.cpp
 	print.cpp
 	stampa_comune.cpp
-	progressbar.cpp
 	resizedialog.cpp
 	scadenze.cpp
 	scarico_mag.cpp
@@ -277,15 +276,9 @@ qt5_add_resources(RESOURCE_FILES fabaria.qrc)
 
 
 IF(WIN32)
-	SET(WINRC "${CMAKE_CURRENT_BINARY_DIR}/fabariagest.obj")
+	ENABLE_LANGUAGE(RC)
+	SET(WINRC "${CMAKE_CURRENT_SOURCE_DIR}/winicon.rc")
 	ADD_DEFINITIONS(-D__USE_MINGW_ANSI_STDIO=1)
-	ADD_CUSTOM_COMMAND(OUTPUT ${WINRC}
-						COMMAND ${WINDRES}
-							-I${CMAKE_CURRENT_SOURCE_DIR}
-							-o${WINRC}
-							-i${CMAKE_CURRENT_BINARY_DIR}/winicon.rc
-						DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/winicon.rc)
-
 ENDIF(WIN32)
 
 if (APPLE)
@@ -312,128 +305,21 @@ target_link_libraries( FabariaGest
 
 
 IF(WIN32)
+    # Le librerie di Qt e del compilatore le raccoglie packaging/windows/build.sh
     INSTALL(TARGETS FabariaGest RUNTIME DESTINATION .)
-	INSTALL(FILES
-		"${MINGW_PREFIX}/bin/Qt5Core.dll"
-		"${MINGW_PREFIX}/bin/Qt5Gui.dll"
-		"${MINGW_PREFIX}/bin/Qt5Svg.dll"
-		"${MINGW_PREFIX}/bin/Qt5Xml.dll"
-		"${MINGW_PREFIX}/bin/Qt5Network.dll"
-		"${MINGW_PREFIX}/bin/Qt5Multimedia.dll"
-		"${MINGW_PREFIX}/bin/Qt5MultimediaWidgets.dll"
-		"${MINGW_PREFIX}/bin/Qt5Sql.dll"
-		"${MINGW_PREFIX}/bin/Qt5Widgets.dll"
-		"${MINGW_PREFIX}/bin/Qt5PrintSupport.dll"
-		"${MINGW_PREFIX}/bin/Qt5OpenGL.dll"
-		"${MINGW_PREFIX}/bin/Qt5Concurrent.dll"
-		"${MINGW_PREFIX}/bin/libexpat-1.dll"
-		"${MINGW_PREFIX}/bin/libjpeg-8.dll"
-		"${MINGW_PREFIX}/bin/libpng16-16.dll"
-		"${MINGW_PREFIX}/bin/libstdc++-6.dll"
-		"${MINGW_PREFIX}/bin/libtiff-5.dll"
-		"${MINGW_PREFIX}/bin/libtiffxx-5.dll"
-		"${MINGW_PREFIX}/bin/libturbojpeg.dll"
-		"${MINGW_PREFIX}/bin/zlib1.dll"
-		"${MINGW_PREFIX}/bin/libwinpthread-1.dll"
-		"${MINGW_PREFIX}/bin/libsqlite3-0.dll"
-		"${MINGW_PREFIX}/bin/libiconv-2.dll"
-		"${MINGW_PREFIX}/bin/libfreetype-6.dll"
-		"${MINGW_PREFIX}/bin/libglib-2.0-0.dll"
-		"${MINGW_PREFIX}/bin/libharfbuzz-0.dll"
-		"${MINGW_PREFIX}/bin/libpcre16-0.dll"
-		"${MINGW_PREFIX}/bin/libpcre2-16-0.dll"
-		"${MINGW_PREFIX}/bin/libintl-8.dll"
-		"${MINGW_PREFIX}/bin/libbz2-1.dll"
-		"${MINGW_PREFIX}/bin/libcurl-4.dll"
-        "${MINGW_PREFIX}/bin/libpcre-1.dll"
-        "${MINGW_PREFIX}/bin/libpcre32-0.dll"
-        "${MINGW_PREFIX}/bin/libidn-12.dll"
-        "${MINGW_PREFIX}/bin/libssh2-1.dll"
-        "${MINGW_PREFIX}/bin/libssp-0.dll"
-        "${MINGW_PREFIX}/bin/Qt5Qml.dll"
-        "${MINGW_PREFIX}/bin/Qt5Quick.dll"
-        "${MINGW_PREFIX}/bin/Qt5Positioning.dll"
-        "${MINGW_PREFIX}/bin/Qt5Sensors.dll"
-        "${MINGW_PREFIX}/bin/libxml2-2.dll"
-        "${MINGW_PREFIX}/bin/liblcms2-2.dll"
-        "${MINGW_PREFIX}/bin/libopenjpeg-1.dll"
-        "${MINGW_PREFIX}/bin/libopenjp2-7.dll"
-        "${MINGW_PREFIX}/bin/libgraphite2.dll"
-        "${MINGW_PREFIX}/bin/libicudt66.dll"
-        "${MINGW_PREFIX}/bin/libicuin66.dll"
-        "${MINGW_PREFIX}/bin/libicuuc66.dll"
-        "${MINGW_PREFIX}/bin/liblzma-5.dll"
-         "${MINGW_PREFIX}/bin/libidn2-0.dll"
-         "${MINGW_PREFIX}/bin/libunistring-2.dll"
-		"images/sito.html"
-		"../README.md"
-		"../LICENSE-qrcodegen.txt"
-		"../CHANGELOG"
-		DESTINATION .
-		)
-		INSTALL(FILES "${MINGW_PREFIX}/bin/libopenjp2-7.dll" DESTINATION . RENAME "libopenjp2.dll")
-IF(WIN64)
-    INSTALL(FILES 
-        "${MINGW_PREFIX}/bin/libgcc_s_seh-1.dll"
-        "${MINGW_PREFIX}/bin/libmariadb.dll"
-        "${MINGW_PREFIX}/bin/libcrypto-1_1-x64.dll"
-        "${MINGW_PREFIX}/bin/libssl-1_1-x64.dll"
-        DESTINATION . )
-ELSE ()
-    INSTALL(FILES 
-        "${MINGW_PREFIX}/bin/libgcc_s_sjlj-1.dll"
-        "${MINGW_PREFIX}/bin/libmySQL.dll"
-        "${MINGW_PREFIX}/bin/libcrypto-1_1.dll"
-        "${MINGW_PREFIX}/bin/libssl-1_1.dll"
-        DESTINATION . )
-ENDIF(WIN64)
-	INSTALL(FILES 
-		"${MINGW_PREFIX}/lib/qt/plugins/sqldrivers/qsqlmysql.dll" DESTINATION ./sqldrivers
-		)
-	INSTALL(FILES 
-		"${MINGW_PREFIX}/lib/qt/plugins/platforms/qminimal.dll" 
-		"${MINGW_PREFIX}/lib/qt/plugins/platforms/qwindows.dll"
-		DESTINATION ./platforms
-		)
-	INSTALL(FILES 
-		"${MINGW_PREFIX}/lib/qt/plugins/audio/qtaudio_windows.dll" 
-		DESTINATION ./audio
-		)
-	INSTALL(FILES
-		"${MINGW_PREFIX}/lib/qt/plugins/imageformats/qgif.dll"
-		"${MINGW_PREFIX}/lib/qt/plugins/imageformats/qico.dll"
-		"${MINGW_PREFIX}/lib/qt/plugins/imageformats/qjpeg.dll"
-		"${MINGW_PREFIX}/lib/qt/plugins/imageformats/qsvg.dll"
-		DESTINATION ./imageformats
-		)
-	INSTALL(FILES 
-		"${MINGW_PREFIX}/lib/qt/plugins/printsupport/windowsprintersupport.dll" 
-		DESTINATION ./printsupport
-		)
-    INSTALL(DIRECTORY
-        "${MINGW_PREFIX}/lib/qt/qml/QtQuick/"
-        DESTINATION ./QtQuick)
-    INSTALL(DIRECTORY
-        "${MINGW_PREFIX}/lib/qt/qml/QtQuick.2/"
-        DESTINATION ./QtQuick.2)
-	INSTALL(FILES
-		"../windows/gunzip.exe"
-		"../windows/gzip.exe"
-		"../windows/unzip.exe" 
-		DESTINATION ./windows )
-	INSTALL(FILES
-		"installdb/install_db.sql"
-		DESTINATION ./installdb )
+    INSTALL(FILES "images/sito.html" "../README.md" "../LICENSE" "../LICENSE-qrcodegen.txt" "../CHANGELOG"
+		DESTINATION . )
+    INSTALL(FILES "../windows/gunzip.exe" "../windows/gzip.exe" "../windows/unzip.exe" DESTINATION ./windows )
+    INSTALL(FILES "installdb/install_db.sql" DESTINATION ./installdb )
+ELSEIF(APPLE)
+    # Il pacchetto .app si completa con packaging/macos/build.sh
+    INSTALL(TARGETS FabariaGest BUNDLE DESTINATION .)
 ELSE()
-    INSTALL( TARGETS FabariaGest RUNTIME DESTINATION /opt/FabariaGest)
-    INSTALL( FILES "fabaria" DESTINATION /usr/bin PERMISSIONS
-		OWNER_READ OWNER_WRITE OWNER_EXECUTE
-		GROUP_READ GROUP_EXECUTE
-		WORLD_READ WORLD_EXECUTE)
-    INSTALL( FILES "images/logo4.png" DESTINATION /opt/FabariaGest)
-    INSTALL( FILES "../LICENSE-qrcodegen.txt" DESTINATION /opt/FabariaGest)
-    INSTALL( FILES "desktop/fabaria.desktop" DESTINATION /usr/share/applications )
-    INSTALL(FILES
-		"installdb/install_db.sql"
-		DESTINATION /opt/FabariaGest/installdb )
+    INSTALL( TARGETS FabariaGest RUNTIME DESTINATION ${FABARIAGEST_INSTALL_DIR})
+    CONFIGURE_FILE("fabaria" "${CMAKE_CURRENT_BINARY_DIR}/avvio/fabaria" @ONLY)
+    INSTALL( PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/avvio/fabaria" DESTINATION bin)
+    INSTALL( FILES "images/logo4.png" "../LICENSE-qrcodegen.txt" DESTINATION ${FABARIAGEST_INSTALL_DIR})
+    CONFIGURE_FILE("desktop/fabaria.desktop" "${CMAKE_CURRENT_BINARY_DIR}/avvio/fabaria.desktop" @ONLY)
+    INSTALL( FILES "${CMAKE_CURRENT_BINARY_DIR}/avvio/fabaria.desktop" DESTINATION share/applications )
+    INSTALL( FILES "installdb/install_db.sql" DESTINATION ${FABARIAGEST_INSTALL_DIR}/installdb )
 endif()

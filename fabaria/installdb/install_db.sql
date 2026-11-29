@@ -1011,7 +1011,7 @@ DROP TABLE IF EXISTS `pagam`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `pagam` (
-  `codice` varchar(50) NULL,
+  `codice` varchar(50) NOT NULL,
   `descrizione` varchar(250) NULL,
   `note_fattura` char(40) NULL,
   `modalita_fe` char(4) DEFAULT NULL,
@@ -1291,7 +1291,7 @@ DROP TABLE IF EXISTS `tipo_cassa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `tipo_cassa` (
-  `codice` varchar(30) NULL,
+  `codice` varchar(30) NOT NULL,
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
@@ -1315,7 +1315,7 @@ DROP TABLE IF EXISTS `tipo_doc`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `tipo_doc` (
-  `codice` varchar(30) NULL,
+  `codice` varchar(30) NOT NULL,
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
@@ -1339,7 +1339,7 @@ DROP TABLE IF EXISTS `tipo_listino`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `tipo_listino` (
-  `codice` varchar(10) NULL,
+  `codice` varchar(10) NOT NULL,
   `descrizione` varchar(30) NULL,
   `tipo` varchar(50) DEFAULT NULL,
   `ricarico_flag` char(1) DEFAULT NULL,

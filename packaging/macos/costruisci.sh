@@ -1,0 +1,145 @@
+#!/bin/bash
+# Programma di installazione per Mac con processore Apple (arm64):
+#   VERSIONE=3.0.1 bash packaging/macos/costruisci.sh
+# Richiede Homebrew. Compila FabariaGest e il driver di MariaDB per Qt (quello di
+# Homebrew non lo include), raccoglie le librerie e il server MariaDB e crea
+# pacchetti/macos/FabariaGest-<versione>-macos-arm64.pkg
+set -euo pipefail
+
+VERSIONE=${VERSIONE:?indicare la versione, per esempio VERSIONE=3.0.1}
+SERVER=${SERVER:-mariadb@12.3}
+
+RADICE=$(cd "$(dirname "$0")/../.." && pwd)
+LAVORO=$RADICE/build-macos
+USCITA=$RADICE/pacchetti/macos
+ARCH=$(uname -m)
+rm -rf "$LAVORO"
+mkdir -p "$LAVORO" "$USCITA"
+
+brew install qt@5 "$SERVER" mariadb-connector-c dylibbundler ninja cmake
+QT=$(brew --prefix qt@5)
+CONNETTORE=$(brew --prefix mariadb-connector-c)
+MARIADB=$(brew --prefix "$SERVER")
+
+#----- programma
+cmake -S "$RADICE" -B "$LAVORO/cmake" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DFABARIAGEST_VERSION="$VERSIONE" -DCMAKE_PREFIX_PATH="$QT" \
+      -DCMAKE_INSTALL_PREFIX="$LAVORO/programma"
+cmake --build "$LAVORO/cmake"
+cmake --install "$LAVORO/cmake"
+
+#----- driver di MariaDB, dai sorgenti di Qt della stessa versione
+QT_VERSIONE=$("$QT/bin/qmake" -query QT_VERSION)
+sorgenti=$LAVORO/qtbase.tar.xz
+indirizzo=https://download.qt.io/archive/qt/5.15/$QT_VERSIONE/submodules/qtbase-everywhere-opensource-src-$QT_VERSIONE.tar.xz
+curl -fsSL --retry 3 -o "$sorgenti" "$indirizzo"
+attesa=$(curl -fsSL --retry 3 "$indirizzo.sha256" | awk '{print $1}')
+echo "$attesa  $sorgenti" | shasum -a 256 -c -
+mkdir -p "$LAVORO/qtbase"
+tar -xf "$sorgenti" -C "$LAVORO/qtbase" --strip-components=1
+(cd "$LAVORO/qtbase/src/plugins/sqldrivers" \
+    && "$QT/bin/qmake" -- MYSQL_INCDIR="$CONNETTORE/include/mariadb" \
+                          "MYSQL_LIBS=-L$CONNETTORE/lib -L$CONNETTORE/lib/mariadb -lmariadb" \
+    && make sub-mysql -j"$(sysctl -n hw.ncpu)")
+driver=$(find "$LAVORO/qtbase" -name libqsqlmysql.dylib | head -1)
+[ -n "$driver" ]
+
+#----- le due applicazioni complete di librerie
+completa() {
+    local app=$1 contenuto=$1/Contents
+    mkdir -p "$contenuto/PlugIns/sqldrivers" "$contenuto/PlugIns/mariadb"
+    cp "$driver" "$contenuto/PlugIns/sqldrivers/"
+    local aggiunte=("-executable=$contenuto/PlugIns/sqldrivers/libqsqlmysql.dylib")
+    local modulo
+    # moduli con cui il driver accede a MySQL
+    for modulo in "$CONNETTORE"/lib/mariadb/plugin/*.so; do
+        [ -f "$modulo" ] || continue
+        cp -L "$modulo" "$contenuto/PlugIns/mariadb/"
+        chmod u+w "$contenuto/PlugIns/mariadb/$(basename "$modulo")"
+        aggiunte+=("-executable=$contenuto/PlugIns/mariadb/$(basename "$modulo")")
+    done
+    for modulo in "$contenuto"/PlugIns/*.dylib; do
+        [ -f "$modulo" ] && aggiunte+=("-executable=$modulo")
+    done
+    "$QT/bin/macdeployqt" "$app" -qmldir="$RADICE/fabaria/qml" -libpath="$LAVORO/programma/lib" \
+        -libpath="$CONNETTORE/lib" -libpath="$(brew --prefix)/lib" "${aggiunte[@]}"
+    # Dopo le modifiche serve di nuovo una firma, anche se anonima
+    codesign --force --deep --sign - "$app"
+}
+
+app=$LAVORO/programma/FabariaGest.app
+[ -d "$app" ]
+mkdir -p "$app/Contents/PlugIns" "$app/Contents/Frameworks"
+cp "$LAVORO"/programma/lib/*.dylib "$app/Contents/Frameworks/"
+cp "$LAVORO"/programma/plugin/*.dylib "$app/Contents/PlugIns/"
+completa "$app"
+copie=$LAVORO/programma/backup_restore.app
+[ -d "$copie" ]
+completa "$copie"
+
+#----- server MariaDB con le sue librerie, spostabile in /Library/FabariaGest
+server=$LAVORO/server/Library/FabariaGest/mariadb
+mkdir -p "$server/bin" "$server/lib/plugin" "$server/share"
+programmi=(mariadbd mariadb mariadb-admin mariadb-dump mariadb-upgrade mariadb-check my_print_defaults resolveip)
+da_correggere=()
+for p in "${programmi[@]}"; do
+    cp -L "$MARIADB/bin/$p" "$server/bin/$p"
+    chmod u+w "$server/bin/$p"
+    da_correggere+=(-x "$server/bin/$p")
+done
+cp -L "$MARIADB/bin/mariadb-install-db" "$server/bin/"
+# mariadb-upgrade richiama il controllo delle tabelle con questo nome
+ln -s mariadb-check "$server/bin/mysqlcheck"
+cp -R "$MARIADB/share/mariadb" "$server/share/"
+cp "$MARIADB"/COPYING* "$server/" 2>/dev/null || true
+# modulo con cui gli strumenti accedono a un server MySQL gia' presente
+for modulo in "$MARIADB"/lib/plugin/caching_sha2_password.so "$CONNETTORE"/lib/mariadb/plugin/caching_sha2_password.so; do
+    if [ -f "$modulo" ]; then
+        cp -L "$modulo" "$server/lib/plugin/"
+        chmod u+w "$server/lib/plugin/caching_sha2_password.so"
+        da_correggere+=(-x "$server/lib/plugin/caching_sha2_password.so")
+        break
+    fi
+done
+dylibbundler -of -cd -b "${da_correggere[@]}" -d "$server/lib" -p @executable_path/../lib/ \
+             -s "$(brew --prefix)/lib"
+find "$server" -type f \( -name '*.dylib' -o -perm -u+x \) -print0 | while IFS= read -r -d '' file; do
+    file -b "$file" | grep -q Mach-O && codesign --force --sign - "$file"
+done
+
+#----- installatore
+pacchetti=$LAVORO/pkg
+mkdir -p "$pacchetti" "$LAVORO/applicazioni/Applications" "$LAVORO/script"/{programma,rete,database}
+cp -R "$app" "$LAVORO/applicazioni/Applications/FabariaGest.app"
+cp -R "$copie" "$LAVORO/applicazioni/Applications/FabariaGest - Copie di sicurezza.app"
+cp "$RADICE/packaging/macos/configura-database.sh" "$RADICE/packaging/macos/disinstalla.sh" \
+   "$LAVORO/server/Library/FabariaGest/"
+chmod 755 "$LAVORO"/server/Library/FabariaGest/*.sh
+
+# Una nuova installazione parte senza il consenso per la rete
+printf '#!/bin/sh\nrm -f /Library/FabariaGest/rete\nexit 0\n' > "$LAVORO/script/programma/preinstall"
+printf '#!/bin/sh\nmkdir -p /Library/FabariaGest && touch /Library/FabariaGest/rete\n# Se il database e\047 gia\047 configurato si aggiorna subito, altrimenti ci pensa il suo pacchetto\n[ -f /Library/FabariaGest/my.cnf ] && exec sh /Library/FabariaGest/configura-database.sh\nexit 0\n' \
+    > "$LAVORO/script/rete/postinstall"
+printf '#!/bin/sh\nexec sh /Library/FabariaGest/configura-database.sh\n' > "$LAVORO/script/database/postinstall"
+chmod 755 "$LAVORO"/script/*/*
+
+# Le applicazioni restano dove si installano, senza essere cercate altrove sul disco
+pkgbuild --analyze --root "$LAVORO/applicazioni" "$LAVORO/componenti.plist"
+i=0
+while /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$LAVORO/componenti.plist" 2>/dev/null; do
+    i=$((i+1))
+done
+pkgbuild --root "$LAVORO/applicazioni" --component-plist "$LAVORO/componenti.plist" \
+         --scripts "$LAVORO/script/programma" --identifier it.codelinsoft.fabariagest --version "$VERSIONE" \
+         --install-location / "$pacchetti/programma.pkg"
+pkgbuild --root "$LAVORO/server" --identifier it.codelinsoft.fabariagest.mariadb --version "$VERSIONE" \
+         --install-location / "$pacchetti/mariadb.pkg"
+pkgbuild --nopayload --scripts "$LAVORO/script/rete" --identifier it.codelinsoft.fabariagest.rete \
+         --version "$VERSIONE" "$pacchetti/rete.pkg"
+pkgbuild --nopayload --scripts "$LAVORO/script/database" --identifier it.codelinsoft.fabariagest.database \
+         --version "$VERSIONE" "$pacchetti/database.pkg"
+sed -e "s/@VERSIONE@/$VERSIONE/g" -e "s/@ARCH@/$ARCH/g" "$RADICE/packaging/macos/distribuzione.xml" \
+    > "$LAVORO/distribuzione.xml"
+productbuild --distribution "$LAVORO/distribuzione.xml" --package-path "$pacchetti" \
+             "$USCITA/FabariaGest-$VERSIONE-macos-$ARCH.pkg"
+ls -l "$USCITA"

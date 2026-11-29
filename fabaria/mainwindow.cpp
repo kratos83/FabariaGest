@@ -43,6 +43,7 @@
  ********************************/
 #include "ui_mainwindow.h"
 #include "mainwindow.h"
+#include "aggiornamenti.h"
 #include "pannello_scadenze.h"
 #include "ricalcola_importi.h"
 #include "rientro_magazzino.h"
@@ -621,8 +622,7 @@ void MainWindow::settings(){
 void MainWindow::agg_automatico(){
     QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
     trayIcon->showMessage("FabariaGest", qApp->translate("MainWindow","Aggiornamento automantico attivato"),ts, 15*10000);
-    sh1 = new pref;
-    sh1->self_update();
+    Aggiornamenti::controlla(this, false);
     ag_tray->setVisible(true);
 }
 
@@ -919,11 +919,11 @@ void MainWindow::ex(){
 void MainWindow::installa_plugin()
 {
 #if defined (Q_OS_WIN)
-    const QString cartella = QDir::currentPath()+"/plugin";
+    const QString cartella = QCoreApplication::applicationDirPath()+"/plugin";
 #elif defined (Q_OS_MACX)
-    const QString cartella = "/Applications/FabariaGest/FabariaGest.app/Content/PlugIns";
+    const QString cartella = QCoreApplication::applicationDirPath()+"/../PlugIns";
 #else
-    const QString cartella = "/opt/FabariaGest/plugin";
+    const QString cartella = QCoreApplication::applicationDirPath()+"/plugin";
 #endif
     const QString fileName = QFileDialog::getOpenFileName(this, qApp->translate("MainWindow","Apri file"), QString(), qApp->translate("MainWindow","Plugin FabariaGest(*.zip);;Tutti i file(*.*)"));
 
@@ -1049,8 +1049,7 @@ void MainWindow::setMagazzino()
 
 void MainWindow::gest_update()
 {
-    sh1 = new pref(this);
-    sh1->self_update();
-    
+    Aggiornamenti::controlla(this, true);
+
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Lancio aggiornamento..."));
 }

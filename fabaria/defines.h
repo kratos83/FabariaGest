@@ -206,8 +206,6 @@ QString getPartitaIva(QString code, QLabel *label);
 //Registra un errore nel log e lo mostra all'utente
 void segnalaErrore(const QString &messaggio);
 
-//Cartella privata dell'utente in cui scaricare aggiornamenti e plugin
-QString cartellaDownload();
 
 bool extractFileZip(const QString &zipFile, const QString &destDir);
 
