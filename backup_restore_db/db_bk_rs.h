@@ -3,7 +3,6 @@
 
 #include <QDialog>
 #include <QtSql/QtSql>
-#include <QProcess>
 #include <QDir>
 #include <QSettings>
 #include "ui_db_bk_rs.h"
@@ -24,8 +23,6 @@ private slots:
     void restore_db();
 
 private:
-    QProcess *backup;
-    QProcess *restore;
 };
 
 #endif // DB_BK_RS_H
