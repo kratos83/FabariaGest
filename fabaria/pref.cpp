@@ -99,10 +99,11 @@ pref::pref(QWidget *parent) :
     tabWidget->setTabIcon(5,QIcon::fromTheme("aggiornamento"));
     sel_tema->addItems(Tema::nomi());
 
-    readsettings();
-    visagg();
+    //Gli elenchi si riempiono prima, altrimenti la scelta salvata non si puo' mostrare
     vis_banca();
     vis_iva();
+    readsettings();
+    visagg();
     visEnAuth(getPreferenzeSql("EmailServerAuthSmtp").toBool());
 }
 
@@ -124,7 +125,7 @@ void pref::readsettings(){
     prot_ssl->setChecked(getPreferenzeSql("EmailServerSSlSmtp").toBool());
     use_auth->setChecked(getPreferenzeSql("EmailServerAuthSmtp").toBool());
     user_smtp->setText(getPreferenzeSql("EmailServerUserAuthSmtp").toString());
-    pwd_smtp->setText(Base64ToAscii(getPreferenzeSql("EmailServerPWDAuthSmtp").toString()));
+    pwd_smtp->setText(Base64ToAscii(getPreferenzeSql("EmailServerPwdAuthSmtp").toString()));
     all_fatt->setChecked(getPreferenzeSql("EmailServerAllegatiFattura").toBool());
     email->setText(getPreferenzeSql("EmailServerMail").toString());
 
@@ -208,19 +209,21 @@ void pref::applica(){
 
     //FONT
     QFont selFont=cmbFontName->currentFont();
-    selFont.setPixelSize(spinFontSize->value());
+    if(spinFontSize->value() > 0)
+        selFont.setPixelSize(spinFontSize->value());
 
     //FONT APPLICATION
     QFont appfnt=cmbApplicationFontName->currentFont();
-    appfnt.setPixelSize(spinApplicationFontSize->value());
+    if(spinApplicationFontSize->value() > 0)
+        appfnt.setPixelSize(spinApplicationFontSize->value());
     if(getPreferenzeSql("id").toString() == "1")
     {    
         QStringList m_list;
-        m_list << QString("menu='")+QVariant(menu_d->isChecked()).toString()+QString("'") << QString(QString("ApplicationFont='")+selFont.toString()+QString("'")) << QString(QString("ApplicationFont2='")+appfnt.toString()+QString("'")) << QString("AggEn='")+QVariant(en_update->isChecked()).toString()+QString("'") <<
+        m_list << QString("menu='")+QVariant(menu_d->isChecked()).toString()+QString("'") << QString(QString("ApplicationFont='")+testoSql(selFont.toString())+QString("'")) << QString(QString("ApplicationFont2='")+testoSql(appfnt.toString())+QString("'")) << QString("AggEn='")+QVariant(en_update->isChecked()).toString()+QString("'") <<
         QString("AggDis='")+QVariant(ds_update->isChecked()).toString()+QString("'") << QString("AutoEn='")+QVariant(en_update->isChecked()).toString()+QString("'") << QString("AutoDis='")+QVariant(ds_update->isChecked()).toString()+QString("'") << QString(QString("SelTema='")+sel_tema->currentText()+QString("'")) <<
-        QString(QString("EmailServerSmtp='")+ser_smtp->text()+QString("'")) <<  QString(QString("EmailServerPortaSmtp='")+porta_2->currentText()+QString("'")) << QString("EmailServerSSlSmtp='")+QVariant(prot_ssl->isChecked()).toString()+QString("'") << QString("EmailServerAuthSmtp='")+QVariant(use_auth->isChecked()).toString()+QString("'") <<
-        QString(QString("EmailServerUserAuthSmtp='")+user_smtp->text()+QString("'")) <<  QString(QString("EmailServerPwdAuthSmtp='")+pwd_smtp->text().toLatin1().toBase64()+QString("'")) << QString("EmailServerAllegatiFattura='")+QVariant(all_fatt->isChecked()).toString()+QString("'") << QString(QString("EmailServerMail='")+email->text()+QString("'")) <<
-        QString(QString("CartellaDestinazione='")+dir_save->text()+QString("'")) << QString("ListaBancaCheck='")+QVariant(banca_imposta->isChecked()).toString()+QString("'") << QString(QString("ListaNomeBanca='")+vis_banca_cmb->currentText()+QString("'")) << QString(QString("ListaSelectIva='")+combo_iva->currentText()+QString("'")) <<
+        QString(QString("EmailServerSmtp='")+testoSql(ser_smtp->text())+QString("'")) <<  QString(QString("EmailServerPortaSmtp='")+testoSql(porta_2->currentText())+QString("'")) << QString("EmailServerSSlSmtp='")+QVariant(prot_ssl->isChecked()).toString()+QString("'") << QString("EmailServerAuthSmtp='")+QVariant(use_auth->isChecked()).toString()+QString("'") <<
+        QString(QString("EmailServerUserAuthSmtp='")+testoSql(user_smtp->text())+QString("'")) <<  QString(QString("EmailServerPwdAuthSmtp='")+pwd_smtp->text().toLatin1().toBase64()+QString("'")) << QString("EmailServerAllegatiFattura='")+QVariant(all_fatt->isChecked()).toString()+QString("'") << QString(QString("EmailServerMail='")+testoSql(email->text())+QString("'")) <<
+        QString(QString("CartellaDestinazione='")+testoSql(dir_save->text())+QString("'")) << QString("ListaBancaCheck='")+QVariant(banca_imposta->isChecked()).toString()+QString("'") << QString(QString("ListaNomeBanca='")+testoSql(vis_banca_cmb->currentText())+QString("'")) << QString(QString("ListaSelectIva='")+testoSql(combo_iva->currentText())+QString("'")) <<
         QString("ListaIvaCheck='")+QVariant(checkBox_iva->isChecked()).toString()+QString("'") << QString(QString("LinguaMadre='")+comboBoxLingua->currentText()+QString("'"));
         QString upd = m_list.join(",");
         updatePreferenze(upd);
@@ -228,11 +231,11 @@ void pref::applica(){
     else
     {
         QStringList m_list;
-        m_list << QString("'")+QVariant(menu_d->isChecked()).toString()+QString("'") << QString(QString("'")+selFont.toString()+QString("'")) << QString(QString("'")+appfnt.toString()+QString("'")) << QString("'")+QVariant(en_update->isChecked()).toString()+QString("'") <<
+        m_list << QString("'")+QVariant(menu_d->isChecked()).toString()+QString("'") << QString(QString("'")+testoSql(selFont.toString())+QString("'")) << QString(QString("'")+testoSql(appfnt.toString())+QString("'")) << QString("'")+QVariant(en_update->isChecked()).toString()+QString("'") <<
         QString("'")+QVariant(ds_update->isChecked()).toString()+QString("'") << QString("'")+QVariant(en_update->isChecked()).toString()+QString("'") << QString("'")+QVariant(ds_update->isChecked()).toString()+QString("'") << QString(QString("'")+sel_tema->currentText()+QString("'")) <<
-        QString(QString("'")+ser_smtp->text()+QString("'")) <<  QString(QString("'")+porta_2->currentText()+QString("'")) << QString("'")+QVariant(prot_ssl->isChecked()).toString()+QString("'") << QString("'")+QVariant(use_auth->isChecked()).toString()+QString("'") <<
-        QString(QString("'")+user_smtp->text()+QString("'")) <<  QString(QString("'")+pwd_smtp->text().toLatin1().toBase64()+QString("'")) << QString("'")+QVariant(all_fatt->isChecked()).toString()+QString("'") << QString(QString("'")+email->text()+QString("'")) <<
-        QString(QString("'")+dir_save->text()+QString("'")) << QString("'")+QVariant(banca_imposta->isChecked()).toString()+QString("'") << QString(QString("'")+vis_banca_cmb->currentText()+QString("'")) << QString(QString("'")+combo_iva->currentText()+QString("'")) <<
+        QString(QString("'")+testoSql(ser_smtp->text())+QString("'")) <<  QString(QString("'")+testoSql(porta_2->currentText())+QString("'")) << QString("'")+QVariant(prot_ssl->isChecked()).toString()+QString("'") << QString("'")+QVariant(use_auth->isChecked()).toString()+QString("'") <<
+        QString(QString("'")+testoSql(user_smtp->text())+QString("'")) <<  QString(QString("'")+pwd_smtp->text().toLatin1().toBase64()+QString("'")) << QString("'")+QVariant(all_fatt->isChecked()).toString()+QString("'") << QString(QString("'")+testoSql(email->text())+QString("'")) <<
+        QString(QString("'")+testoSql(dir_save->text())+QString("'")) << QString("'")+QVariant(banca_imposta->isChecked()).toString()+QString("'") << QString(QString("'")+testoSql(vis_banca_cmb->currentText())+QString("'")) << QString(QString("'")+testoSql(combo_iva->currentText())+QString("'")) <<
         QString("'")+QVariant(checkBox_iva->isChecked()).toString()+QString("'") << QString(QString("'")+comboBoxLingua->currentText()+QString("'")) << QString("'")+QString("")+QString("'") << QString("'")+QString("")+QString("'") << QString("'")+QString("")+QString("'");
         QString ins = m_list.join(",");
         insertPreferenze(ins);
@@ -268,7 +271,7 @@ if(getPreferenzeSql("id").toString() == "1"){
             label_file();
 
             QStringList m_up;
-            m_up << QString("ImageResizeDirImage='")+QString(fileName)+QString("'") << QString("ImageResizeLarghezza='")+QString::number(images.getPixmap().width())+QString("'")
+            m_up << QString("ImageResizeDirImage='")+testoSql(fileName)+QString("'") << QString("ImageResizeLarghezza='")+QString::number(images.getPixmap().width())+QString("'")
                  << QString("ImageResizeAltezza='")+QString::number(images.getPixmap().height())+QString("'");
             QString _up;
             _up = m_up.join(",");
@@ -325,7 +328,7 @@ void pref::save_file(){
                 updateDisplay();
 
                 QStringList m_up;
-                m_up << QString("ImageResizeDirImage='")+fileName+QString("'") << QString("ImageResizeLarghezza='")+QString::number(images.getPixmap().width())+QString("'")
+                m_up << QString("ImageResizeDirImage='")+testoSql(fileName)+QString("'") << QString("ImageResizeLarghezza='")+QString::number(images.getPixmap().width())+QString("'")
                     << QString("ImageResizeAltezza='")+QString::number(images.getPixmap().height())+QString("'");
                 QString _up;
                 _up = m_up.join(",");

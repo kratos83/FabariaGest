@@ -69,6 +69,13 @@ QVariant DatabaseSql::getPreferenzeSql(QString m_value)
    return sql_value;
 }
 
+QString DatabaseSql::bancaPredefinita()
+{
+    if(!getPreferenzeSql("ListaBancaCheck").toBool())
+        return QString();
+    return getPreferenzeSql("ListaNomeBanca").toString();
+}
+
 void DatabaseSql::insertPreferenze(QString m_preferenze)
 {
     QSqlQuery query;

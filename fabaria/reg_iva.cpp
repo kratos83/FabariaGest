@@ -285,7 +285,8 @@ void reg_iva::excel_registro(Document &excel)
     }
     //Prima l'aliquota scelta nelle preferenze, poi le altre dalla piu' alta
     std::sort(aliquote.begin(), aliquote.end(), std::greater<double>());
-    const double scelta = settingsManager->generalValue("ListaIva/iva").toDouble();
+    const double scelta = DatabaseSql::getPreferenzeSql("ListaIvaCheck").toBool()
+            ? DatabaseSql::getPreferenzeSql("ListaSelectIva").toDouble() : 0;
     const int posizione = aliquote.indexOf(scelta);
     if(posizione > 0)
         aliquote.move(posizione, 0);

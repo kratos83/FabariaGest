@@ -364,7 +364,7 @@ void fattura::esporta_pdf_prodotti()
 void fattura::invia_email()
 {
   pref *imp = new pref(this);
-  if(settingsManager->generalValue("EmailServer/server_smtp",QVariant()).toString() != ""){
+  if(DatabaseSql::getPreferenzeSql("EmailServerSmtp").toString() != ""){
     if(tab_view->selectionModel()->currentIndex().isValid()){
       QModelIndex index = tab_view->selectionModel()->currentIndex();
     if(index.row() < mod_grid->rowCount()){
@@ -372,9 +372,9 @@ void fattura::invia_email()
     if(!record.isEmpty()){
       if(Tipi::fattura_di_vendita(record.value("tipo_fattura").toString())){
 #if defined(Q_OS_WIN)
-       QString fileName = settingsManager->generalValue("Cartella/destinazione",QVariant()).toString()+"\\"+Tipi::nome(record.value("tipo_fattura").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
+       QString fileName = DatabaseSql::getPreferenzeSql("CartellaDestinazione").toString()+"\\"+Tipi::nome(record.value("tipo_fattura").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
 #else
-       QString fileName = settingsManager->generalValue("Cartella/destinazione",QVariant()).toString()+"/"+Tipi::nome(record.value("tipo_fattura").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
+       QString fileName = DatabaseSql::getPreferenzeSql("CartellaDestinazione").toString()+"/"+Tipi::nome(record.value("tipo_fattura").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
 #endif
        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
        printer->setPageSize(QPageSize(QPageSize::A4));
@@ -387,13 +387,13 @@ void fattura::invia_email()
        
        QString nome_file = Tipi::nome(record.value("tipo_fattura").toString())+QString::fromUtf8(" N° ")+record.value("id").toString()+" del "+record.value("data").toDate().toString("dd-MM-yyyy");
        email->oggetto->setText(nome_file);
-       email->a_email->setText(settingsManager->generalValue("EmailServer/mail", QVariant()).toString());
+       email->a_email->setText(DatabaseSql::getPreferenzeSql("EmailServerMail").toString());
        //Visualizzo allegati
        QSqlQuery query_all = DatabaseSql::selectQueryExec("select * from allegati_email where id='"+Defines::testoSql(record.value("id").toString())+"'");
        if(query_all.next())
        {
 	   update_all_email(record.value("id").toString().toDouble(),fileName);
-	   if(settingsManager->generalValue("EmailServer/vis_allegati_fattura",QVariant()).toBool() == true)
+	   if(DatabaseSql::getPreferenzeSql("EmailServerAllegatiFattura").toBool() == true)
 	   {
 	      email->vis_allegati();
 	   }
@@ -402,7 +402,7 @@ void fattura::invia_email()
        }
        else{
 	 insert_all_email(record.value("id").toString().toDouble(),fileName);
-	 if(settingsManager->generalValue("EmailServer/vis_allegati_fattura",QVariant()).toBool() == true)
+	 if(DatabaseSql::getPreferenzeSql("EmailServerAllegatiFattura").toBool() == true)
 	 {
 	      email->vis_allegati();
 	 }

@@ -101,7 +101,7 @@ QVariantMap datiAzienda()
     QVariantMap dati;
     dati["pie_pagina"] = pieDiPagina();
     dati["logo"] = QString();
-    const QImage logo(settingsManager->generalValue("Image_resize/dir_image",QVariant()).toString());
+    const QImage logo(DatabaseSql::getPreferenzeSql("ImageResizeDirImage").toString());
     if(!logo.isNull())
         dati["logo"] = ModelloHtml::immagine(logo.height() > 120
                        ? logo.scaledToHeight(120, Qt::SmoothTransformation) : logo);

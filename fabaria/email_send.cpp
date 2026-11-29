@@ -54,7 +54,7 @@ email_send::email_send(QWidget *parent, double id, QString cl_fr, QString data, 
     connect(ricevuta,SIGNAL(clicked(bool)),this,SLOT(visNotifica(bool)));
     connect(rubrica,SIGNAL(clicked()),this,SLOT(visRubrica()));
     
-    if(settingsManager->generalValue("EmailServer/vis_allegati_fattura",QVariant()).toBool() == true)
+    if(DatabaseSql::getPreferenzeSql("EmailServerAllegatiFattura").toBool() == true)
     {
 	vis_allegati();
     }
@@ -91,7 +91,7 @@ email_send::email_send(QWidget *parent, double id, QString cl_fr, QString data, 
     QFont font;
     font.setPointSize(10);
     editor->setFont(font);
-    a_email->setText(settingsManager->generalValue("EmailServer/user_auth_smtp",QVariant()).toString());
+    a_email->setText(DatabaseSql::getPreferenzeSql("EmailServerUserAuthSmtp").toString());
 }
 
 EmailAddress *email_send::stringToEmail(const QString &str)
@@ -112,12 +112,12 @@ EmailAddress *email_send::stringToEmail(const QString &str)
 
 void email_send::invia_email()
 {
-    QString host = settingsManager->generalValue("EmailServer/server_smtp",QVariant()).toString();
-    int port = settingsManager->generalValue("EmailServer/porta_smtp",QVariant()).toInt();
-    bool ssl = settingsManager->generalValue("EmailServer/ssl_smtp",QVariant()).toBool();
-    bool auth = settingsManager->generalValue("EmailServer/auth_smtp",QVariant()).toBool();
-    QString user = settingsManager->generalValue("EmailServer/user_auth_smtp",QVariant()).toString();
-    QString password = Base64ToAscii(settingsManager->generalValue("EmailServer/pwd_auth_smtp",QVariant()).toString());
+    QString host = DatabaseSql::getPreferenzeSql("EmailServerSmtp").toString();
+    int port = DatabaseSql::getPreferenzeSql("EmailServerPortaSmtp").toInt();
+    bool ssl = DatabaseSql::getPreferenzeSql("EmailServerSSlSmtp").toBool();
+    bool auth = DatabaseSql::getPreferenzeSql("EmailServerAuthSmtp").toBool();
+    QString user = DatabaseSql::getPreferenzeSql("EmailServerUserAuthSmtp").toString();
+    QString password = Base64ToAscii(DatabaseSql::getPreferenzeSql("EmailServerPwdAuthSmtp").toString());
     
     //Invio email
     EmailAddress *sender = stringToEmail(a_email->text());
@@ -156,7 +156,7 @@ void email_send::invia_email()
     //Allego file se esistono
     for (int i = 0; i < list_file->count(); ++i)
     {
-        message.addPart(new MimeAttachment(new QFile(settingsManager->generalValue("Cartella/destinazione",QVariant()).toString()+"/"+list_file->item(i)->text())));
+        message.addPart(new MimeAttachment(new QFile(DatabaseSql::getPreferenzeSql("CartellaDestinazione").toString()+"/"+list_file->item(i)->text())));
     }
 
     /* Se la connessione fallisce

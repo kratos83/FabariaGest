@@ -22,6 +22,9 @@ struct Valori {
  //Seleziona preferenze dal sql
 QVariant getPreferenzeSql(QString m_value);
 
+//Banca scelta nelle preferenze, vuota se non e' impostata come predefinita
+QString bancaPredefinita();
+
 //Seleziona configurazione dal sql
 QVariant getConfigurazioneSql(QString m_value);
 

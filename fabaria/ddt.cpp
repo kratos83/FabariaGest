@@ -337,7 +337,7 @@ void ddt::trasforma(QString fattura)
         return;
     }
     QSqlQuery banca = DatabaseSql::selectQueryExec("select iban,nome_banca from banca where nome_banca = ?",
-                      QVariantList() << settingsManager->generalValue("ListaBanca/banca",QVariant()).toString());
+                      QVariantList() << DatabaseSql::bancaPredefinita());
     if(!banca.next()){
         Defines::segnalaErrore(qApp->translate("ddt","Scegli la banca predefinita nelle preferenze"));
         return;
@@ -440,16 +440,16 @@ void ddt::Popup(const QPoint &pt)
 
 void ddt::invia_email()
 {
-    if(settingsManager->generalValue("EmailServer/server_smtp",QVariant()).toString() != ""){
+    if(DatabaseSql::getPreferenzeSql("EmailServerSmtp").toString() != ""){
     if(tab_view->selectionModel()->currentIndex().isValid()){
       QModelIndex index = tab_view->selectionModel()->currentIndex();
     if(index.row() < mod_grid->rowCount()){
     QSqlRecord record = mod_grid->record(index.row());
     if(!record.isEmpty()){
 #if defined(Q_OS_WIN)
-       QString fileName = settingsManager->generalValue("Cartella/destinazione",QVariant()).toString()+"\\"+Tipi::nome(record.value("tipo_ddt").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
+       QString fileName = DatabaseSql::getPreferenzeSql("CartellaDestinazione").toString()+"\\"+Tipi::nome(record.value("tipo_ddt").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
 #else
-       QString fileName = settingsManager->generalValue("Cartella/destinazione",QVariant()).toString()+"/"+Tipi::nome(record.value("tipo_ddt").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
+       QString fileName = DatabaseSql::getPreferenzeSql("CartellaDestinazione").toString()+"/"+Tipi::nome(record.value("tipo_ddt").toString())+"_"+record.value("id").toString()+"_"+record.value("data").toDate().toString("dd-MM-yyyy")+".pdf";
 #endif
        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
        printer->setPageSize(QPageSize(QPageSize::A4));
@@ -463,7 +463,7 @@ void ddt::invia_email()
        QString nome_file = Tipi::nome(record.value("tipo_ddt").toString())+QString::fromUtf8(" N° ")+record.value("id").toString()+" del "+record.value("data").toDate().toString("dd-MM-yyyy");
        email->oggetto->setText(nome_file);
        
-       email->a_email->setText(settingsManager->generalValue("EmailServer/mail", QVariant()).toString());
+       email->a_email->setText(DatabaseSql::getPreferenzeSql("EmailServerMail").toString());
        
        //Visualizzo allegati
        QSqlQuery query_all = DatabaseSql::selectQueryExec("select * from allegati_email_ddt where id='"+Defines::testoSql(record.value("id").toString())+"'");
