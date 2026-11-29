@@ -1,7 +1,7 @@
 FabariaGest 3.0
 ===============
 
-(C) Copyright 2010 Angelo Scarnà. Tutti diritti riservati.
+(C) Copyright 2010-2026 Angelo Scarnà. Tutti diritti riservati.
 
 Software per la gestione di aziende
 -----------------------------------
