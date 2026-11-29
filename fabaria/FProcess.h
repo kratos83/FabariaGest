@@ -1,5 +1,5 @@
-#ifndef PROCESS_H
-#define PROCESS_H
+#ifndef FPROCESS_H
+#define FPROCESS_H
 
 #include <QObject>
 #include <QProcess>

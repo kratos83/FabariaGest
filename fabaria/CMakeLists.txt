@@ -74,7 +74,7 @@ set(FabariaGest_moc_hdrs
 	magazzino.h
 	misure.h
 	ordine.h
-	Process.h
+	FProcess.h
 	ordine_righe.h
 	LineEdit.h
 	pag.h
@@ -260,7 +260,7 @@ set(FabariaGest_srcs
 	email_send.cpp
 	lista_invio_mail.cpp
 	tema.cpp
-	Process.cpp
+	FProcess.cpp
 	#esistenza_all.cpp
 	#esistenza_articoli.cpp
 	agenti.cpp

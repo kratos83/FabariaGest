@@ -36,7 +36,7 @@ set(initdb_moc_hdrs
 	../fabaria/databasesql.h
 	../fabaria/defines.h
 	../fabaria/queryexception.h
-	../fabaria/Process.h
+	../fabaria/FProcess.h
 )
 
 
@@ -48,7 +48,7 @@ set(initdb_srcs
 	settingsmanager.cpp
 	../fabaria/databasesql.cpp
 	../fabaria/defines.cpp
-	../fabaria/Process.cpp
+	../fabaria/FProcess.cpp
 	../fabaria/tema.cpp
 )
 
