@@ -26,9 +26,10 @@ cmake --install "$LAVORO/cmake"
 
 #----- librerie di Qt
 windeployqt=$(command -v windeployqt-qt5 || command -v windeployqt)
+# Senza ANGLE: il programma non usa OpenGL e in MSYS2 e' un pacchetto a parte
 for eseguibile in "$PIENO"/*.exe "$PIENO"/plugin/*.dll "$PIENO"/lib*_fabaria*.dll; do
     [ -f "$eseguibile" ] || continue
-    "$windeployqt" --release --no-translations --compiler-runtime \
+    "$windeployqt" --release --no-translations --no-angle --compiler-runtime \
         --qmldir "$RADICE/fabaria/qml" --dir "$PIENO" "$eseguibile" >/dev/null
 done
 # Serve soltanto il driver di MariaDB: gli altri richiederebbero altri server

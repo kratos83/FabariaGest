@@ -67,18 +67,20 @@ DATI_RETE
 # Un server installato da altri: in ascolto sulla porta o presente nelle cartelle
 # in cui lo mettono MySQL, Homebrew, XAMPP e MAMP
 server_esistente() {
+    trovato="un programma in ascolto sulla porta $PORTA"
     lsof -nP -iTCP:$PORTA -sTCP:LISTEN >/dev/null 2>&1 && return 0
     for f in /usr/local/mysql/bin/mysqld /usr/local/mariadb/bin/mariadbd \
              /opt/homebrew/opt/mariadb*/bin/mariadbd /usr/local/opt/mariadb*/bin/mariadbd \
              /opt/homebrew/opt/mysql*/bin/mysqld /usr/local/opt/mysql*/bin/mysqld \
              /Applications/XAMPP/xamppfiles/sbin/mysqld /Applications/MAMP/Library/bin/mysqld; do
+        trovato=$f
         [ -x "$f" ] && return 0
     done
     return 1
 }
 
 if [ ! -f "$PLIST" ] && server_esistente; then
-    echo "MariaDB o MySQL gia' presente: si crea soltanto il database di FabariaGest"
+    echo "MariaDB o MySQL gia' presente ($trovato): si crea soltanto il database di FabariaGest"
     cliente() { "$M/bin/mariadb" --no-defaults --plugin-dir="$M/lib/plugin" "$@"; }
     if [ ! -f "$BASE/rete" ] && cliente -h 127.0.0.1 -P $PORTA -u fabaria -pfabaria -e 'use fabaria' >/dev/null 2>&1; then
         echo "Il database di FabariaGest e' gia' configurato"

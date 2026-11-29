@@ -7,8 +7,24 @@ set -euo pipefail
 pkg=$(ls pacchetti/macos/*.pkg | head -1)
 M=/Library/FabariaGest/mariadb
 
+# Se una prova non riesce si mostra quello che serve a capire perche'
+diagnosi() {
+    echo "--- registro dell'installazione"
+    sudo grep -iE 'fabaria|preinstall|postinstall' /var/log/install.log | tail -80 || true
+    echo "--- voci previste dall'installatore"
+    installer -showChoicesXML -pkg "$pkg" -target / || true
+    echo "--- porta 3306 e server di database presenti"
+    sudo lsof -nP -iTCP:3306 -sTCP:LISTEN || true
+    ls -ld /opt/homebrew/opt/mariadb* /opt/homebrew/opt/mysql* /usr/local/opt/mariadb* \
+        /usr/local/opt/mysql* /usr/local/mariadb /usr/local/mysql 2>/dev/null || true
+    echo "--- file installati"
+    sudo ls -la /Library/FabariaGest /Library/LaunchDaemons || true
+    sudo tail -30 /Library/FabariaGest/mariadb.log 2>/dev/null || true
+}
+trap 'esito=$?; [ $esito = 0 ] || diagnosi' EXIT
+
 installa() {
-    sudo installer -pkg "$pkg" -target / || { sudo tail -50 /var/log/install.log; exit 1; }
+    sudo installer -pkg "$pkg" -target /
 }
 tabelle() {
     "$M/bin/mariadb" --no-defaults -S /tmp/mysql.sock -u fabaria -pfabaria -N -e \
