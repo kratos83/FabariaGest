@@ -154,26 +154,28 @@ void carico_mag::cerca()
 void carico_mag::quan_art()
 {
     quan->clear();
-    double m_quan = 0;
-    for (int i = 0; i < mod_grid->rowCount(); i++)
-    {
-        QModelIndex col_quant = mod_grid->index(i,9);
-        QString _quan = QString(mod_grid->data(col_quant,Qt::DisplayRole).toString());
-        m_quan += _quan.toDouble();
+    QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(quantita) from carico_magazzino");
+
+    if(query.next()){
+        double text = query.value(0).toInt();
+        quan->setText(QString::fromUtf8("N°  ")+QString::number(text));
     }
-    quan->setText(QString::fromUtf8("N° ")+QString::number(m_quan));
+    else{
+        QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("carico_mag","Impossibile instanziare la quantità di articoli non presenti in magazzino...").toStdString().c_str()));
+    }
 }
 
 void carico_mag::totale_magazzino()
 {
-    double m_tot = 0;
-    for (int i = 0; i < mod_grid->rowCount(); i++)
-    {
-        QModelIndex col_tot = mod_grid->index(i,9);
-        QString _tot = QString(mod_grid->data(col_tot,Qt::DisplayRole).toString());
-        m_tot += _tot.toDouble();
+    QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(totale) from carico_magazzino");
+
+    if(query.next()){
+        double prezzo = query.value(0).toDouble();
+        tot_car->setText(QString::fromUtf8("\u20AC")+" "+QString::number(prezzo,'f',2));
     }
-    tot_car->setText(QString::fromUtf8("\u20AC")+" "+QString::number(m_tot,'f',2));
+    else{
+        QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("carico_mag","Impossibile instanziare il prezzo totale degli articoli non presenti in magazzino...").toStdString().c_str()));
+    }
 }
 
 void carico_mag::esporta_csv()
