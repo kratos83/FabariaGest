@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,7 +38,12 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include "righe_documento.h"
 #include "reg_iva.h"
+#include "tipi_documento.h"
 #include "ui_reg_iva.h"
 
 #include "print.h"
@@ -46,8 +51,10 @@
 #include "queryexception.h"
 #include <iostream>
 #include <QDebug>
+#include "databasesql.h"
 
 using namespace Defines;
+using namespace DatabaseSql;
 
 reg_iva::reg_iva(QWidget *parent) :
     QDialog(parent),
@@ -72,13 +79,13 @@ reg_iva::reg_iva(QWidget *parent) :
     
     //Imposto le icone per i pulsanti
     QIcon icon_print;
-    icon_print.addFile(QString::fromUtf8(":/images/document-print.png"));
+    icon_print = QIcon::fromTheme("stampa");
     
     QIcon icon_excel;
-    icon_excel.addFile(QString::fromUtf8(":/images/excel.png"));
+    icon_excel = QIcon::fromTheme("excel");
     
     QIcon icon_pdf;
-    icon_pdf.addFile(QString::fromUtf8(":/images/pdf.png"));
+    icon_pdf = QIcon::fromTheme("pdf");
     
     //Imposto i pulsanti
     esporta_excel = new QAction(qApp->translate("reg_iva","Esporta in excel"),this);
@@ -103,7 +110,7 @@ reg_iva::reg_iva(QWidget *parent) :
     ui->report->setMenu(menu);
     
     //Setto l'anno
-    ui->anno->setText(settingsManager->generalValue("Esercizio/anno",QVariant()).toString());
+    ui->anno->setText(getConfigurazioneSql("Esercizioconfigurazione").toString());
     
     //Setto come valore decimale ui->iva_prec
     QString iva_cr = QString::number(ui->iva_prec->text().toDouble(),'f',2);
@@ -114,28 +121,29 @@ void reg_iva::filtro()
 {
       if(ui->mensile->isChecked() == true)
       {
-	connect(esporta_excel,SIGNAL(triggered()),this,SLOT(export_excel()));
-	connect(esporta_pdf,SIGNAL(triggered()),this,SLOT(export_pdf()));
-	connect(stampa,SIGNAL(triggered()),this,SLOT(stampa_registro()));
+	connect(esporta_excel,SIGNAL(triggered()),this,SLOT(export_excel()),Qt::UniqueConnection);
+	connect(esporta_pdf,SIGNAL(triggered()),this,SLOT(export_pdf()),Qt::UniqueConnection);
+	connect(stampa,SIGNAL(triggered()),this,SLOT(stampa_registro()),Qt::UniqueConnection);
 	ui->trim->setChecked(false);
 	ui->annuale->setChecked(false);
 	add_combo_mese();
       }
       else if(ui->trim->isChecked() == true)
       {
-	connect(esporta_excel,SIGNAL(triggered()),this,SLOT(export_excel()));
-	connect(esporta_pdf,SIGNAL(triggered()),this,SLOT(export_pdf()));
-	connect(stampa,SIGNAL(triggered()),this,SLOT(stampa_registro()));
+	connect(esporta_excel,SIGNAL(triggered()),this,SLOT(export_excel()),Qt::UniqueConnection);
+	connect(esporta_pdf,SIGNAL(triggered()),this,SLOT(export_pdf()),Qt::UniqueConnection);
+	connect(stampa,SIGNAL(triggered()),this,SLOT(stampa_registro()),Qt::UniqueConnection);
 	ui->mensile->setChecked(false);
 	ui->annuale->setChecked(false);
 	add_combo_three_month();
       }
       else if(ui->annuale->isChecked() == true)
       {
-	connect(esporta_excel,SIGNAL(triggered()),this,SLOT(export_excel()));
-	connect(esporta_pdf,SIGNAL(triggered()),this,SLOT(export_pdf()));
-	connect(stampa,SIGNAL(triggered()),this,SLOT(stampa_registro()));
-    ui->mese->addItem(settingsManager->generalValue("Esercizio/anno",QVariant()).toString());
+	connect(esporta_excel,SIGNAL(triggered()),this,SLOT(export_excel()),Qt::UniqueConnection);
+	connect(esporta_pdf,SIGNAL(triggered()),this,SLOT(export_pdf()),Qt::UniqueConnection);
+	connect(stampa,SIGNAL(triggered()),this,SLOT(stampa_registro()),Qt::UniqueConnection);
+    ui->mese->clear();
+    ui->mese->addItem(getConfigurazioneSql("Esercizioconfigurazione").toString());
 	ui->mensile->setChecked(false);
 	ui->trim->setChecked(false);
       }
@@ -148,526 +156,197 @@ void reg_iva::stampa_registro()
     preview.setWindowFlags(Qt::Window);
     preview.setWindowTitle(qApp->translate("reg_iva","Anteprima di stampa."));
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
+    icon = QIcon::fromTheme("anteprima");
     preview.setWindowIcon(icon);
     connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_view(QPrinter*)));
     preview.exec();
 }
 
+//Fatture del periodo scelto (mese, trimestre o intero esercizio)
+QSqlQuery reg_iva::righe_registro() const
+{
+    const QString tabella = ui->tipo_fattura->currentIndex() == 0 ? "fatture_acq_righe" : "fatture_vendita_righe";
+    const QString ordine = ui->comboBox->currentIndex() == 0 ? data : id_fatt;
+
+    QString periodo;
+    if(ui->mensile->isChecked())
+        periodo = " AND MONTH(data)="+QString::number(1+ui->mese->currentIndex());
+    else if(ui->trim->isChecked())
+        periodo = " AND QUARTER(data)="+QString::number(1+ui->mese->currentIndex());
+
+    //Le fatture proforma non sono documenti fiscali
+    if(ui->tipo_fattura->currentIndex() != 0)
+        periodo += QString(" AND (id,anno_ins) NOT IN (SELECT id,anno_ins FROM fattura_vendita "
+                           "WHERE tipo_fattura='%1')").arg(Tipi::Proforma);
+
+    return DatabaseSql::selectQueryExec("SELECT * FROM "+tabella+" WHERE anno_ins='"+Defines::testoSql(ui->anno->text())+"'"
+                                        +periodo+" ORDER BY "+ordine+",id");
+}
+
 void reg_iva::preview_view(QPrinter *printer)
 {
-      Q_UNUSED(printer);
-      if(ui->mensile->isChecked() == true)
-      {
-	if(ui->comboBox->currentIndex() == 0 && ui->tipo_fattura->currentIndex() == 0)
-	{
-	  stampa_mese_print(printer,data,ui->tipo_fattura->currentIndex());
-	}
-	else{
-	  stampa_mese_print(printer,id_fatt,ui->tipo_fattura->currentIndex());
-	}
-      }
-      else if(ui->trim->isChecked() == true)
-      {
-	 if(ui->comboBox->currentIndex() == 0 && ui->tipo_fattura->currentIndex() == 0)
-	 {
-	    stampa_three_month_print(printer,data,ui->tipo_fattura->currentIndex());
-	 }
-	 else
-	 {
-	   stampa_three_month_print(printer,id_fatt,ui->tipo_fattura->currentIndex());
-	 }
-      }
-      else if(ui->annuale->isChecked() == true)
-      {
-	 if(ui->comboBox->currentIndex() == 0 && ui->tipo_fattura->currentIndex() == 0)
-	 {
-	    stampa_year_print(printer,data,ui->tipo_fattura->currentIndex());
-	 }
-	 else
-	 {
-	   stampa_year_print(printer,id_fatt,ui->tipo_fattura->currentIndex());
-	 }
-      }
-}
-
-void reg_iva::stampa_mese_print(QPrinter* print,QString numero,int id)
-{
-    Q_UNUSED(print);
-    Stampe *pr = new Stampe();
-    QSqlQuery query_mese_acq;
-    query_mese_acq.prepare("select DISTINCT * from fatture_acq_righe "
-			   "where MONTH(data)='"+QString::number(1+ui->mese->currentIndex())+"' AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'; ");
-    query_mese_acq.exec();
-    
-    QSqlQuery query_mese_vnd;
-    query_mese_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-			   "where MONTH(data)='"+QString::number(1+ui->mese->currentIndex())+"' AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"';");
-    query_mese_vnd.exec();    
-    if(id == 0)
-    {
-	pr->stampa_lista_iva_acq(print,query_mese_acq,ui->mese->currentText(),ui->iva_prec->text());
-    }
+    const QString periodo = ui->annuale->isChecked() ? QString() : ui->mese->currentText();
+    Stampe stampe;
+    if(ui->tipo_fattura->currentIndex() == 0)
+        stampe.stampa_lista_iva_acq(printer,righe_registro(),periodo,ui->iva_prec->text());
     else
-    {
-      pr->stampa_lista_iva_vnd(print,query_mese_vnd,ui->mese->currentText(),ui->iva_prec->text());
-    }
-}
-
-void reg_iva::stampa_three_month_print(QPrinter* print, QString numero, int id)
-{
-    Q_UNUSED(print);
-    Stampe *pr = new Stampe();
-    QSqlQuery query_three_month_acq, query_three_month_vnd;
-    if(ui->mese->currentText().contains(qApp->translate("reg_iva","Gennaio/Febbraio/Marzo")))
-    {
-        if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(3+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    pr->stampa_lista_iva_acq(print,query_three_month_acq,ui->mese->currentText(),ui->iva_prec->text());
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(3+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  pr->stampa_lista_iva_vnd(print,query_three_month_vnd,ui->mese->currentText(),ui->iva_prec->text());
-	}
-    }
-    else if(ui->mese->currentText().contains(qApp->translate("reg_iva","Aprile/Maggio/Giugno")))
-    {
-	if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(6+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    pr->stampa_lista_iva_acq(print,query_three_month_acq,ui->mese->currentText(),ui->iva_prec->text());
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(6+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  pr->stampa_lista_iva_vnd(print,query_three_month_vnd,ui->mese->currentText(),ui->iva_prec->text());
-	}
-    }
-    else if(ui->mese->currentText().contains(qApp->translate("reg_iva","Luglio/Agosto/Settembre")))
-    {
-       if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(9+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    pr->stampa_lista_iva_acq(print,query_three_month_acq,ui->mese->currentText(),ui->iva_prec->text());
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(9+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  pr->stampa_lista_iva_vnd(print,query_three_month_vnd,ui->mese->currentText(),ui->iva_prec->text());
-	}
-    }
-    else if(ui->mese->currentText().contains(qApp->translate("reg_iva","Ottobre/Novembre/Dicembre")))
-    {
-       if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(12+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    pr->stampa_lista_iva_acq(print,query_three_month_acq,ui->mese->currentText(),ui->iva_prec->text());
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(12+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  pr->stampa_lista_iva_vnd(print,query_three_month_vnd,ui->mese->currentText(),ui->iva_prec->text());
-	}
-    }
-}
-
-void reg_iva::stampa_year_print(QPrinter* print, QString numero, int id)
-{
-    Q_UNUSED(print);
-    Stampe *pr = new Stampe();
-    QSqlQuery query_mese_acq;
-    query_mese_acq.prepare("select DISTINCT * from fatture_acq_righe "
-			   "where anno_ins='"+ui->anno->text()+"' order by '"+numero+"'; ");
-    query_mese_acq.exec();
-    
-    QSqlQuery query_mese_vnd;
-    query_mese_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-			   "where anno_ins='"+ui->anno->text()+"' order by '"+numero+"';");
-    query_mese_vnd.exec();    
-    if(id == 0)
-    {
-	pr->stampa_lista_iva_acq(print,query_mese_acq,ui->mese->currentText(),ui->iva_prec->text());
-    }
-    else
-    {
-      pr->stampa_lista_iva_vnd(print,query_mese_vnd,ui->mese->currentText(),ui->iva_prec->text());
-    }
+        stampe.stampa_lista_iva_vnd(printer,righe_registro(),periodo,ui->iva_prec->text());
 }
 
 void reg_iva::export_pdf()
 {
-      QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("reg_iva","Esporta PDF"),
-                                                        "*.pdf", qApp->translate("reg_iva","Pdf Files(*.pdf);;Tutti i file(*.*)"));
+    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("reg_iva","Esporta PDF"),
+                                                    "*.pdf", qApp->translate("reg_iva","Pdf Files(*.pdf);;Tutti i file(*.*)"));
+    if(fileName.isEmpty())
+        return;
+    // Aggiunge estensione alla fine del file se non c'è
+    if(!fileName.endsWith(".pdf",Qt::CaseInsensitive))
+        fileName += ".pdf";
 
-        if (fileName.length() != 0) {
-                // Aggiunge estensione alla fine del file se non c'è
-                if (fileName.indexOf(".pdf") < 0) {
-                    fileName += ".pdf";
-                }
-            }
-
-     if(!fileName.isEmpty()){
-        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-        printer->setPageSize(QPrinter::A4);
-        printer->setOrientation(QPrinter::Landscape);
-	Q_UNUSED(printer);
-        printer->setOutputFileName(fileName);;
-      if(ui->mensile->isChecked() == true)
-      {
-	if(ui->comboBox->currentIndex() == 0)
-	{
-	  stampa_mese_print(printer,data,ui->tipo_fattura->currentIndex());
-	}
-	else{
-	  stampa_mese_print(printer,id_fatt,ui->tipo_fattura->currentIndex());
-	}
-      }
-      else if(ui->trim->isChecked() == true)
-      {
-	 if(ui->comboBox->currentIndex() == 0)
-	 {
-	    stampa_three_month_print(printer,data,ui->tipo_fattura->currentIndex());
-	 }
-	 else
-	 {
-	   stampa_three_month_print(printer,id_fatt,ui->tipo_fattura->currentIndex());
-	 }
-      }
-      else if(ui->annuale->isChecked() == true)
-      {
-	 if(ui->comboBox->currentIndex() == 0)
-	 {
-	    stampa_year_print(printer,data,ui->tipo_fattura->currentIndex());
-	 }
-	 else
-	 {
-	   stampa_year_print(printer,id_fatt,ui->tipo_fattura->currentIndex());
-	 }
-      }
-    }//fine isEmpty()
+    QPrinter printer(QPrinter::HighResolution);
+    printer.setOutputFormat(QPrinter::PdfFormat);
+    printer.setOutputFileName(fileName);
+    preview_view(&printer);
 }
 
 void reg_iva::export_excel()
 {
-      QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("reg_iva","Esporta Excel"),
-                                                            "*.xlsx", qApp->translate("reg_iva","XLSX(*.xlsx);;Tutti i file(*.*)"));
+    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("reg_iva","Esporta Excel"),
+                                                    "*.xlsx", qApp->translate("reg_iva","XLSX(*.xlsx);;Tutti i file(*.*)"));
+    if(fileName.isEmpty())
+        return;
+    // Aggiunge estensione alla fine del file se non c'è
+    if(!fileName.endsWith(".xlsx",Qt::CaseInsensitive))
+        fileName += ".xlsx";
 
+    Document excel;
+    excel_registro(excel);
 
-            if (fileName.length() != 0) {
-                // Aggiunge estensione alla fine del file se non c'è
-                if (fileName.indexOf(".xlsx") < 0) {
-                    fileName += ".xlsx";
-                }
+    try{
+        if(excel.saveAs(fileName))
+            QMessageBox::information(this,"FabariaGest",qApp->translate("reg_iva","File salvato correttamente"));
+        else
+            throw InvalidFile(qApp->translate("reg_iva","File non salvato").toStdString(),fileName);
+    }
+    catch(const std::bad_alloc &e)
+    {
+        throw InvalidFile(e.what(),fileName);
+    }
+}
+
+void reg_iva::excel_registro(Document &excel)
+{
+    const bool acquisti = ui->tipo_fattura->currentIndex() == 0;
+    const QString fattura = acquisti ? qApp->translate("reg_iva","Fattura di acquisto")
+                                     : qApp->translate("reg_iva","Fattura di vendita");
+
+    excel.addSheet(fattura);
+    excel.setRowHeight(1,30.0);
+    excel.write(1,4,qApp->translate("reg_iva","Registro IVA - ")+fattura);
+    const QString periodo = ui->annuale->isChecked() ? QString() : ui->mese->currentText()+" ";
+    excel.write(2,1,qApp->translate("reg_iva","Periodo:   ")+periodo+ui->anno->text());
+
+    excel.write(7,1,qApp->translate("reg_iva","Data Reg."));
+    excel.write(6,3,qApp->translate("reg_iva","Fattura"));
+    excel.write(7,3,qApp->translate("reg_iva","Num. Prog."));
+    if(acquisti){
+        excel.write(7,2,qApp->translate("reg_iva","Data Doc."));
+        excel.write(7,4,qApp->translate("reg_iva","Num. Fatt."));
+    }
+    excel.write(7,5,qApp->translate("reg_iva","Ragione sociale/ Nome e cognome"));
+    excel.write(7,6,qApp->translate("reg_iva","Importo"));
+    excel.write(7,7,qApp->translate("reg_iva","Imponibile"));
+    excel.write(7,8,qApp->translate("reg_iva","IVA"));
+
+    //Per ogni fattura: quote della merce per aliquota e quota delle spese
+    struct Fattura { QSqlRecord record; RigheDocumento::Totali merce, tutto; };
+    QList<Fattura> fatture;
+    QList<double> aliquote;
+    RigheDocumento::Documento documento;
+    documento.tabella = acquisti ? "fatture_righe_acq_art" : "fatture_righe_vendita_art";
+    QSqlQuery query = righe_registro();
+    while(query.next()){
+        Fattura f;
+        f.record = query.record();
+        documento.id = f.record.value("id").toInt();
+        const QMap<double,double> imponibili =
+                RigheDocumento::imponibiliPerAliquota(documento, f.record.value("anno_ins").toInt());
+        auto valore = [&](const char *nome){ return f.record.value(nome).toDouble(); };
+        const bool nota = valore("totale") < 0;
+        f.merce = RigheDocumento::calcolaTotali(imponibili, valore("sconto_1"), valore("sconto_2"),
+                                                valore("sconto_3"), 0, nota);
+        f.tutto = RigheDocumento::calcolaTotali(imponibili, valore("sconto_1"), valore("sconto_2"),
+                                                valore("sconto_3"), valore("spese_trasporto")+valore("spese_incasso"),
+                                                nota);
+        for(const RigheDocumento::QuotaIva &quota : f.merce.quote)
+            if(quota.aliquota > 0 && !aliquote.contains(quota.aliquota))
+                aliquote << quota.aliquota;
+        fatture << f;
+    }
+    //Prima l'aliquota scelta nelle preferenze, poi le altre dalla piu' alta
+    std::sort(aliquote.begin(), aliquote.end(), std::greater<double>());
+    const double scelta = settingsManager->generalValue("ListaIva/iva").toDouble();
+    const int posizione = aliquote.indexOf(scelta);
+    if(posizione > 0)
+        aliquote.move(posizione, 0);
+
+    const int primaAliquota = 9;
+    const int costi = primaAliquota + 2*aliquote.size();
+    const int esenti = costi + 2;
+    auto coppia = [&](int colonna, const QString &titolo){
+        excel.write(6,colonna,titolo);
+        excel.write(7,colonna,qApp->translate("reg_iva","Imponibile"));
+        excel.write(7,colonna+1,qApp->translate("reg_iva","IVA"));
+    };
+    for(int i = 0; i < aliquote.size(); ++i)
+        coppia(primaAliquota+2*i, qApp->translate("reg_iva","Aliquota ")+QString::number(aliquote.at(i))+" %");
+    coppia(costi, qApp->translate("reg_iva","Costi"));
+    excel.write(7,esenti,qApp->translate("reg_iva","Esenti/Non imponibili/Fuori campo"));
+
+    int riga = 8;
+    double iva = 0;
+    for(const Fattura &f : fatture){
+        const QSqlRecord record = f.record;
+        for(const RigheDocumento::QuotaIva &quota : f.merce.quote){
+            if(quota.aliquota > 0){
+                const int colonna = primaAliquota + 2*aliquote.indexOf(quota.aliquota);
+                excel.write(riga,colonna,quota.imponibile);
+                excel.write(riga,colonna+1,quota.imposta);
             }
-
-            //workbook excel;
-            Document excel;
-	    
-	    if(ui->mensile->isChecked() == true)
-	    {
-	       if(ui->comboBox->currentIndex() == 0)
-	       {
-		  stampa_mese_excel(excel,data,ui->tipo_fattura->currentIndex());
-	       }
-	       else{
-		  stampa_mese_excel(excel,id_fatt,ui->tipo_fattura->currentIndex());
-	       }
-	    }
-	    else if(ui->trim->isChecked() == true)
-	    {
-	      if(ui->comboBox->currentIndex() == 0)
-	       {
-		  stampa_three_month_excel(excel,data,ui->tipo_fattura->currentIndex());
-	       }
-	       else{
-		  stampa_three_month_excel(excel,id_fatt,ui->tipo_fattura->currentIndex());
-	       }
-	    }
-	    else if(ui->annuale->isChecked() == true)
-	    {
-		if(ui->comboBox->currentIndex() == 0)
-	       {
-		  stampa_year_excel(excel,data,ui->tipo_fattura->currentIndex());
-	       }
-	       else{
-		  stampa_year_excel(excel,id_fatt,ui->tipo_fattura->currentIndex());
-	       }
-	    }
-
-            try{
-                    int ris = excel.saveAs(fileName);
-                    if(ris )
-                        QMessageBox::information(this,"FabariaGest",qApp->translate("reg_iva","File salvato correttamente"));
-                    else
-                        throw InvalidFile(qApp->translate("reg_iva","File non salvato").toStdString(),fileName);
-            }
-            catch(exception e)
-            {
-                throw InvalidFile(e.what(),fileName);
-            }
-      
-}
-
-void reg_iva::stampa_mese_excel(Document &excel, QString numero, int id)
-{
-    QSqlQuery query_mese_acq;
-    query_mese_acq.prepare("select DISTINCT * from fatture_acq_righe "
-			   "where MONTH(data)='"+QString::number(1+ui->mese->currentIndex())+"' AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'; ");
-    query_mese_acq.exec();
-    
-    QSqlQuery query_mese_vnd;
-    query_mese_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-			   "where MONTH(data)='"+QString::number(1+ui->mese->currentIndex())+"' AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"';");
-    query_mese_vnd.exec();  
-      
-      if(id == 0)
-      {	    
-	 excel_fattura_acq(excel,query_mese_acq,qApp->translate("reg_iva","Fattura di acquisto"));
-      }
-      else
-      {
-	 excel_fattura_vnd(excel,query_mese_vnd,qApp->translate("reg_iva","Fattura di vendita"));
-      }
-}
-
-void reg_iva::stampa_three_month_excel(Document &excel, QString numero, int id)
-{
-    QSqlQuery query_three_month_acq, query_three_month_vnd;
-    if(ui->mese->currentText().contains(qApp->translate("reg_iva","Gennaio/Febbraio/Marzo")))
-    {
-        if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(3+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    excel_fattura_acq(excel,query_three_month_acq,qApp->translate("reg_iva","Fattura di acquisto"));
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(3+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  excel_fattura_vnd(excel,query_three_month_vnd,qApp->translate("reg_iva","Fattura di vendita"));
-	}
+            else
+                excel.write(riga,esenti,quota.imponibile);
+        }
+        excel.write(riga,costi,std::round((f.tutto.imponibile - f.merce.imponibile)*100)/100);
+        excel.write(riga,costi+1,std::round((f.tutto.iva - f.merce.iva)*100)/100);
+        excel.write(riga,1,record.value("data").toDate().toString("dd/MM/yyyy"));
+        excel.write(riga,3,record.value("id").toInt());
+        if(acquisti){
+            excel.write(riga,2,record.value("data_fattura").toDate().toString("dd/MM/yyyy"));
+            excel.write(riga,4,record.value("numero_fattura").toString());
+        }
+        excel.write(riga,5,record.value("fornitore").toString());
+        excel.write(riga,6,record.value("totale").toDouble());
+        excel.write(riga,7,record.value("prezzo_s_iva").toDouble());
+        excel.write(riga,8,record.value("iva").toDouble());
+        iva += record.value("iva").toDouble();
+        ++riga;
     }
-    else if(ui->mese->currentText().contains(qApp->translate("reg_iva","Aprile/Maggio/Giugno")))
-    {
-	if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(6+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    excel_fattura_acq(excel,query_three_month_acq,qApp->translate("reg_iva","Fattura di acquisto"));
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(6+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  excel_fattura_vnd(excel,query_three_month_vnd,qApp->translate("reg_iva","Fattura di vendita"));
-	}
-    }
-    else if(ui->mese->currentText().contains(qApp->translate("reg_iva","Luglio/Agosto/Settembre")))
-    {
-       if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(9+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    excel_fattura_acq(excel,query_three_month_acq,qApp->translate("reg_iva","Fattura di acquisto"));
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(9+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  excel_fattura_vnd(excel,query_three_month_vnd,qApp->translate("reg_iva","Fattura di vendita"));
-	}
-    }
-    else if(ui->mese->currentText().contains(qApp->translate("reg_iva","Ottobre/Novembre/Dicembre")))
-    {
-       if(id == 0){
-	    query_three_month_acq.prepare("select DISTINCT * from fatture_acq_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(12+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	    query_three_month_acq.exec();
-	    excel_fattura_acq(excel,query_three_month_acq,qApp->translate("reg_iva","Fattura di acquisto"));
-	}
-	else{
-	  query_three_month_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-				  "where data>=DATE(NOW() - INTERVAL '"+QString::number(12+ui->mese->currentIndex())+"' MONTH) AND anno_ins='"+ui->anno->text()+"' order by '"+numero+"'" );
-	  query_three_month_vnd.exec();
-	  excel_fattura_vnd(excel,query_three_month_vnd,qApp->translate("reg_iva","Fattura di vendita"));
-	}
-    }
-}
 
-void reg_iva::stampa_year_excel(Document &excel, QString numero, int id)
-{
-    QSqlQuery query_mese_acq;
-    query_mese_acq.prepare("select DISTINCT * from fatture_acq_righe "
-			   "where anno_ins='"+ui->anno->text()+"' order by '"+numero+"'; ");
-    query_mese_acq.exec();
-    
-    QSqlQuery query_mese_vnd;
-    query_mese_vnd.prepare("select DISTINCT * from fatture_vendita_righe "
-			   "where anno_ins='"+ui->anno->text()+"' order by '"+numero+"';");
-    query_mese_vnd.exec(); 
-    if(id == 0)
-      {	    
-	    excel_fattura_acq(excel,query_mese_acq,qApp->translate("reg_iva","Fattura di acquisto"));
-      }
-      else if(id==1)
-      {
-	    excel_fattura_vnd(excel,query_mese_vnd,qApp->translate("reg_iva","Fattura di vendita"));
-      }
-}
-
-void reg_iva::excel_fattura_acq(Document &excel, QSqlQuery query_mese_acq, QString fattura)
-{
-	    //File excel Fattura di acquisto
-	    excel.addSheet(fattura);
-        Format fm;
-        fm.setFontName("OpenSans");
-        fm.setFontBold(true);
-        fm.setFontSize(14);
-        excel.setRowHeight(1,30.0);
-	    for(int row=0; row < query_mese_acq.record().count(); row++){
-	    if(query_mese_acq.next()){
-	      QSqlRecord record_acq = query_mese_acq.record();
-	    if(!record_acq.isEmpty()){
-		 //Imposto header label per la descrizione
-		 excel.write(0,4,QString(qApp->translate("reg_iva","Registro IVA - ")+fattura));
-		 if(ui->mese->currentText() == ui->anno->text())
-            excel.write(2,1,QString(qApp->translate("reg_iva","Periodo:   ")+ui->anno->text()));
-         else
-            excel.write(2,1,QString("Periodo:   "+ui->mese->currentText()+ "  "+ui->anno->text()));
-		 excel.write(7,1,qApp->translate("reg_iva","Data Reg."));
-		 excel.write(7,2,qApp->translate("reg_iva","Data Doc."));
-		 excel.write(6,3,qApp->translate("reg_iva","Fattura"));
-		 excel.write(7,3,qApp->translate("reg_iva","Num. Prog."));
-		 excel.write(7,4,qApp->translate("reg_iva","Num. Fatt."));
-		 excel.write(7,5,qApp->translate("reg_iva","Ragione sociale/ Nome e cognome"));
-		 excel.write(7,6,qApp->translate("reg_iva","Importo"));
-		 excel.write(6,7,QString(qApp->translate("reg_iva","Aliquota ")+settingsManager->generalValue("ListaIva/iva").toString()+" %"));
-		 excel.write(7,7,qApp->translate("reg_iva","Imponibile"));
-		 excel.write(7,8,qApp->translate("reg_iva","IVA"));
-		 excel.write(6,9,QString(qApp->translate("reg_iva","Aliquota  %")));
-		 excel.write(7,9,qApp->translate("reg_iva","Imponibile"));
-		 excel.write(7,10,qApp->translate("reg_iva","IVA"));
-		 excel.write(6,11,QString(qApp->translate("reg_iva","Costi")));
-		 excel.write(7,11,qApp->translate("reg_iva","Imponibile"));
-		 excel.write(7,12,qApp->translate("reg_iva","IVA"));
-		 excel.write(7,13,qApp->translate("reg_iva","Esenti/Non imponibili/Fuori campo"));
-		 //Righe excel
-		 excel.write(8+row,1,record_acq.value("data").toString());
-		 excel.write(8+row,2,record_acq.value("data_fattura").toString());
-		 excel.write(8+row,3,record_acq.value("id").toString());
-		 excel.write(8+row,4,record_acq.value("numero_fattura").toString());
-		 excel.write(8+row,5,record_acq.value("fornitore").toString());
-		 excel.write(8+row,6,record_acq.value("totale").toString());
-		 excel.write(8+row,7,record_acq.value("prezzo_s_iva").toString());
-		 excel.write(8+row,8,record_acq.value("iva").toString());
-		 excel.write(8+row,9,"0.00");
-		 excel.write(8+row,10,"0.00");
-		 excel.write(8+row,11,"0.00");
-		 excel.write(8+row,12,"0.00");
-		 excel.write(8+row,13,"0.00");
-		 //Riepilogo dati
-         excel.addSheet(qApp->translate("reg_iva","Riepilogo"));
-		 excel.write(3,5,qApp->translate("reg_iva","Riepilogo fattura di acquisto"));
-		 QSqlQuery m_fatt_acq;
-		 m_fatt_acq.exec("select sum(iva) from fatture_acq_righe");
-		 if(m_fatt_acq.next())
-		 {
-            double somma = ui->iva_prec->text().toDouble()+m_fatt_acq.value(0).toDouble();  
-            excel.setRowHeight(5,50);
-            excel.setRowHeight(6,50);
-            excel.setRowHeight(7,50);
-            excel.setRowHeight(8,50);
-            excel.write(5,2,QString(qApp->translate("reg_iva","Iva per acquisti: € ")+QString::number(somma)));
-            excel.write(6,2,QString(qApp->translate("reg_iva","Iva a credito: € ")+QString::number(somma)));
-            excel.write(7,2,QString(qApp->translate("reg_iva","Iva a credito\n(Dal periodo precedente): € ")+ui->iva_prec->text()));
-            excel.write(8,2,QString(qApp->translate("reg_iva","Iva a credito: € ")+QString::number(somma)));
-		 }
-		}
-	     }
-	   }
-}
-
-void reg_iva::excel_fattura_vnd(Document &excel, QSqlQuery query_mese_vnd, QString fattura)
-{
-	   //File excel Fattura di di vendita
-	    excel.addSheet(fattura);
-        Format fm;
-        fm.setFontName("OpenSans");
-        fm.setFontBold(true);
-        fm.setFontSize(14);
-        excel.setRowHeight(1,30.0);
-	    for(int row=0; row < query_mese_vnd.record().count(); row++){
-	    if(query_mese_vnd.next()){
-	      QSqlRecord record_vnd = query_mese_vnd.record();
-	    if(!record_vnd.isEmpty()){
-		 //Imposto header label per la descrizione
-		 excel.write(0,4,QString(qApp->translate("reg_iva","Registro IVA - ")+fattura));
-         if(ui->mese->currentText() == ui->anno->text())
-            excel.write(2,1,QString(qApp->translate("reg_iva","Periodo:   ")+ui->anno->text()));
-         else
-            excel.write(2,1,QString(qApp->translate("reg_iva","Periodo:   ")+ui->mese->currentText()+ "  "+ui->anno->text()));
-		 excel.write(7,1,qApp->translate("reg_iva","Data Reg."));
-		 excel.write(7,2,qApp->translate("reg_iva","Data Doc."));
-		 excel.write(6,3,qApp->translate("reg_iva","Fattura"));
-		 excel.write(7,3,qApp->translate("reg_iva","Num. Prog."));
-		 excel.write(7,4,qApp->translate("reg_iva","Num. Fatt."));
-		 excel.write(7,5,qApp->translate("reg_iva","Ragione sociale/ Nome e cognome"));
-		 excel.write(7,6,qApp->translate("reg_iva","Importo"));
-		 excel.write(6,7,QString(qApp->translate("reg_iva","Aliquota ")+settingsManager->generalValue("ListaIva/iva").toString()+" %"));
-		 excel.write(7,7,qApp->translate("reg_iva","Imponibile"));
-		 excel.write(7,8,qApp->translate("reg_iva","IVA"));
-		 excel.write(6,9,QString(qApp->translate("reg_iva","Aliquota  %")));
-		 excel.write(7,9,qApp->translate("reg_iva","Imponibile"));
-		 excel.write(7,10,qApp->translate("reg_iva","IVA"));
-		 excel.write(6,11,QString(qApp->translate("reg_iva","Costi")));
-		 excel.write(7,11,qApp->translate("reg_iva","Imponibile"));
-		 excel.write(7,12,qApp->translate("reg_iva","IVA"));
-		 excel.write(7,13,qApp->translate("reg_iva","Esenti/Non imponibili/Fuori campo"));
-		 //Righe excel
-		 excel.write(8+row,1,record_vnd.value("data").toString());
-		 excel.write(8+row,2,record_vnd.value("data_fattura").toString());
-		 excel.write(8+row,3,record_vnd.value("id").toString());
-		 excel.write(8+row,4,record_vnd.value("numero_fattura").toString());
-		 excel.write(8+row,5,record_vnd.value("fornitore").toString());
-		 excel.write(8+row,6,record_vnd.value("totale").toString());
-		 excel.write(8+row,7,record_vnd.value("prezzo_s_iva").toString());
-		 excel.write(8+row,8,record_vnd.value("iva").toString());
-		 excel.write(8+row,9,"0.00");
-		 excel.write(8+row,10,"0.00");
-		 excel.write(8+row,11,"0.00");
-		 excel.write(8+row,12,"0.00");
-		 excel.write(8+row,13,"0.00");
-		 //Riepilogo dati
-        excel.addSheet(qApp->translate("reg_iva","Riepilogo"));
-		excel.write(3,5,qApp->translate("reg_iva","Riepilogo fattura di vendita"));
-		 QSqlQuery m_fatt_acq;
-		 m_fatt_acq.exec("select sum(iva) from fatture_vendita_righe");
-		 if(m_fatt_acq.next())
-		 {
-		 double somma = ui->iva_prec->text().toDouble()+m_fatt_acq.value(0).toDouble();  
-		excel.setRowHeight(5,50);
-		excel.setRowHeight(6,50);
-		excel.setRowHeight(7,50);
-		excel.setRowHeight(8,50);
-		excel.write(5,2,QString(qApp->translate("reg_iva","Iva per vendita: € ")+QString::number(somma)));
-		excel.write(6,2,QString(qApp->translate("reg_iva","Iva a debito: € ")+QString::number(somma)));
-		excel.write(7,2,QString(qApp->translate("reg_iva","Iva a debito\n(Dal periodo precedente): € ")+ui->iva_prec->text()));
-		excel.write(8,2,QString(qApp->translate("reg_iva","Iva a debito: € ")+QString::number(somma)));
-		 }
-		}
-	     }
-	   }
+    //Riepilogo delle sole fatture elencate
+    const double precedente = RigheDocumento::numero(ui->iva_prec->text());
+    auto importo = [](double valore){ return QString::number(valore,'f',2); };
+    excel.addSheet(qApp->translate("reg_iva","Riepilogo"));
+    excel.write(3,2,acquisti ? qApp->translate("reg_iva","Riepilogo fattura di acquisto")
+                             : qApp->translate("reg_iva","Riepilogo fattura di vendita"));
+    excel.write(5,2,(acquisti ? qApp->translate("reg_iva","Iva per acquisti: € ")
+                              : qApp->translate("reg_iva","Iva per vendita: € "))+importo(iva));
+    excel.write(6,2,(acquisti ? qApp->translate("reg_iva","Iva a credito\n(Dal periodo precedente): € ")
+                              : qApp->translate("reg_iva","Iva a debito\n(Dal periodo precedente): € "))+importo(precedente));
+    excel.write(7,2,(acquisti ? qApp->translate("reg_iva","Iva a credito: € ")
+                              : qApp->translate("reg_iva","Iva a debito: € "))+importo(iva+precedente));
+    excel.setRowHeight(6,35);
+    excel.setColumnWidth(2,50);
+    excel.selectSheet(fattura);
 }
 
 void reg_iva::add_combo_mese()

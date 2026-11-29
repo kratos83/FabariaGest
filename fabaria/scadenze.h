@@ -30,6 +30,8 @@ public:
     ~scadenze();
 
 public slots:
+    //Mostra e seleziona una sola scadenza
+    void mostra(int idScadenza);
     void lista();
     void lista_comp();
     void check_list();

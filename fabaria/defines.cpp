@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,126 +39,47 @@
 **
 ****************************************************************************/
 #include "defines.h"
+#include <QStandardPaths>
 #include "queryexception.h"
 #include "databasesql.h"
+#include <QIcon>
 
 using namespace QXlsx;
 using namespace DatabaseSql;
 
 QString Defines::getSystemInfo()
 {
-  QString os_type = "";
-#if defined(Q_OS_LINUX)
-    QString com_lsb = "lsb_release -d ";
-    QString com_uname = "uname -a";
-    QProcess *add_rel = new QProcess;
-    add_rel->setReadChannel(QProcess::StandardOutput);
-    add_rel->setProcessChannelMode(QProcess::MergedChannels);
-    add_rel->start(com_lsb);
-    add_rel->closeWriteChannel();
-    if(add_rel->state()!=QProcess::NotRunning){
-        add_rel->waitForReadyRead();
-        QByteArray result = add_rel->readAll();
-    QStringList list = QString(result).split(":");
-    QString text = list.at(1);
-        os_type += text;
-    }
-
-    os_type += " -- ";
-
-    QProcess *add_uname = new QProcess;
-    add_uname->setReadChannel(QProcess::StandardOutput);
-    add_uname->setProcessChannelMode(QProcess::MergedChannels);
-    add_uname->start(com_uname);
-    add_uname->closeWriteChannel();
-    if(add_uname->state()!=QProcess::NotRunning){
-        add_uname->waitForReadyRead();
-        QByteArray result = add_uname->readAll();
-        os_type += QString(result);
-    }
-
-#elif defined(Q_OS_WIN)
-    switch(QSysInfo::windowsVersion())
-    {
-      case QSysInfo::WV_XP:
-    os_type += WINDOWS_XP;
-      break;
-      case QSysInfo::WV_VISTA:
-    os_type += WINDOWS_VISTA;
-      break;
-      case QSysInfo::WV_WINDOWS7:
-    os_type += WINDOWS_SEVEN;
-      break;
-      case QSysInfo::WV_WINDOWS8:
-    os_type += WINDOWS_8;
-      break;
-      case QSysInfo::WV_WINDOWS8_1:
-    os_type += WINDOWS_8_1;
-      break;
-      case QSysInfo::WV_WINDOWS10:
-    os_type += WINDOWS_10;
-      break;
-      case QSysInfo::WV_NT_based:
-    os_type += _WINNT;
-      break;
-      default:
-      break;
-    }
-#elif defined(Q_OS_MACX)
-    QString com_uname = "uname -a";
-  QProcess *add_uname = new QProcess;
-  add_uname->setReadChannel(QProcess::StandardOutput);
-  add_uname->setProcessChannelMode(QProcess::MergedChannels);
-  add_uname->start(com_uname);
-  add_uname->closeWriteChannel();
-  if(add_uname->state()!=QProcess::NotRunning){
-      add_uname->waitForReadyRead();
-      QByteArray result = add_uname->readAll();
-      os_type += QString(result);
-  }
-#elif defined(Q_OS_FREEBSD)
-    QString com_uname = "uname -a";
-    QProcess *add_uname = new QProcess;
-    add_uname->setReadChannel(QProcess::StandardOutput);
-    add_uname->setProcessChannelMode(QProcess::MergedChannels);
-    add_uname->start(com_uname);
-    add_uname->closeWriteChannel();
-    if(add_uname->state()!=QProcess::NotRunning){
-        add_uname->waitForReadyRead();
-        QByteArray result = add_uname->readAll();
-        os_type += QString(result);
-    }
+#if defined(Q_OS_WIN)
+    return QSysInfo::prettyProductName();
+#else
+    //QSysInfo evita di lanciare processi esterni (lsb_release non e' sempre installato)
+    return QSysInfo::prettyProductName()+" -- "+QSysInfo::kernelType()+" "+QSysInfo::machineHostName()+" "
+           +QSysInfo::kernelVersion()+" "+QSysInfo::currentCpuArchitecture();
 #endif
-
-    return os_type;
 }
 
 QString Defines::getSystemRam()
 {
       QString os_ram = "";
 #if defined(Q_OS_LINUX)
-    QString com_ram = "head -3 /proc/meminfo";
-    QProcess *add_mem = new QProcess;
-    add_mem->setReadChannel(QProcess::StandardOutput);
-    add_mem->setProcessChannelMode(QProcess::MergedChannels);
-    add_mem->start(com_ram);
-    add_mem->closeWriteChannel();
-    if(add_mem->state()!=QProcess::NotRunning){
-        add_mem->waitForReadyRead();
-        QByteArray result = add_mem->readAll();
-    QStringList list = QString(result).split(":");
-    //Visualizzo la memoria totale
-    QStringList ram_tot = list.at(1).split("MemFree");
-    QStringList ram_tot_t = ram_tot.at(0).split("kB");
-    double ram_totale = ram_tot_t.at(0).toDouble()/1024/1024;
-    //Visualizzo la memoria libera
-    QStringList ram_av = list.at(3).split("kB");
-    double ram_libera = ram_av.at(0).toDouble()/1024/1024;
-    //Visualizzo la memoria utilizzata
-    double ram_utilizzata = ram_totale-ram_libera;
-    os_ram += qApp->translate("Defines","Memoria totale: ")+QString::number(ram_totale,'f',2)+" GB\n"+
-          qApp->translate("Defines","Memoria utilizzata: ")+QString::number(ram_utilizzata,'f',2)+" GB\n"+
-          qApp->translate("Defines","Memoria libera: ")+QString::number(ram_libera,'f',2)+" GB";
+    QFile meminfo("/proc/meminfo");
+    if(meminfo.open(QIODevice::ReadOnly | QIODevice::Text)){
+        double ram_totale = 0, ram_libera = 0;
+        //I file in /proc hanno dimensione zero: si legge tutto il contenuto in una volta
+        const QStringList righe = QString::fromLatin1(meminfo.readAll()).split('\n');
+        for(const QString &riga : righe){
+            //Formato: "MemTotal:       16314236 kB"
+            const double gb = riga.section(':',1).trimmed().section(' ',0,0).toDouble()/1024/1024;
+            if(riga.startsWith("MemTotal:"))
+                ram_totale = gb;
+            else if(riga.startsWith("MemAvailable:"))
+                ram_libera = gb;
+        }
+        //Visualizzo la memoria utilizzata
+        double ram_utilizzata = ram_totale-ram_libera;
+        os_ram += qApp->translate("Defines","Memoria totale: ")+QString::number(ram_totale,'f',2)+" GB\n"+
+              qApp->translate("Defines","Memoria utilizzata: ")+QString::number(ram_utilizzata,'f',2)+" GB\n"+
+              qApp->translate("Defines","Memoria libera: ")+QString::number(ram_libera,'f',2)+" GB";
     }
 #elif defined(Q_OS_WIN)
   MEMORYSTATUSEX memory_status;
@@ -166,17 +87,17 @@ QString Defines::getSystemRam()
   memory_status.dwLength = sizeof(MEMORYSTATUSEX);
   if (GlobalMemoryStatusEx(&memory_status)) {
     os_ram += QString(qApp->translate("Defines","\nMemoria totale: %1 GB")).arg(memory_status.ullTotalPhys / (1024 * 1024 *1024))+
-              QString(qApp->translate("Defines","\nMemoria utilizzata: %1 GB")).arg(memory_status.ullAvailVirtual / (1024 * 1024 *1024))+
+              QString(qApp->translate("Defines","\nMemoria utilizzata: %1 GB")).arg((memory_status.ullTotalPhys - memory_status.ullAvailPhys) / (1024 * 1024 *1024))+
              QString(qApp->translate("Defines","\nMemoria libera: %1 GB")).arg(memory_status.ullAvailPhys / (1024 * 1024 *1024));
   } else {
     os_ram += qApp->translate("Defines","Memoria sconosciuta");
   }
 #elif defined(Q_OS_MACX)
-  QString com_ram_freebsd = "sysctl hw.physmem hw.usermem";
+  QString com_ram_freebsd = "sysctl";
   QProcess *add_mem = new QProcess;
   add_mem->setReadChannel(QProcess::StandardOutput);
   add_mem->setProcessChannelMode(QProcess::MergedChannels);
-  add_mem->start(com_ram_freebsd);
+  add_mem->start(com_ram_freebsd,QStringList() << "hw.physmem" << "hw.usermem");
   add_mem->closeWriteChannel();
   if(add_mem->state()!=QProcess::NotRunning){
       add_mem->waitForReadyRead();
@@ -194,11 +115,11 @@ QString Defines::getSystemRam()
         qApp->translate("Defines","Memoria libera: ")+QString::number(ram_libera,'f',2)+" GB";
   }
 #elif defined(Q_OS_FREEBSD)
-  QString com_ram_freebsd = "sysctl hw.physmem hw.usermem";
+  QString com_ram_freebsd = "sysctl";
   QProcess *add_mem = new QProcess;
   add_mem->setReadChannel(QProcess::StandardOutput);
   add_mem->setProcessChannelMode(QProcess::MergedChannels);
-  add_mem->start(com_ram_freebsd);
+  add_mem->start(com_ram_freebsd,QStringList() << "hw.physmem" << "hw.usermem");
   add_mem->closeWriteChannel();
   if(add_mem->state()!=QProcess::NotRunning){
       add_mem->waitForReadyRead();
@@ -238,151 +159,155 @@ QString Defines::Base64ToAscii(QString String)
 void Defines::LOG_FILE(QString linea, const Defines::SOFT_LOG soft, QIODevice::OpenModeFlag flags)
 {
     Q_UNUSED(flags)
+    QString livello;
     if(soft == LOG_ERROR_ALL)
-        insertQueryLog("INSERT INTO fabarialog(log_error,logo_linea,dataLog) VALUES('"+qApp->translate("Defines","[ERRORE]: ")+"','"+linea+"','"+QDate::currentDate().toString("yyyy-MM-dd")+"')");
+        livello = qApp->translate("Defines","[ERRORE]: ");
     else if(soft == LOG_WARNING_ALL)
-        insertQueryLog("INSERT INTO fabarialog(log_error,logo_linea,dataLog) VALUES('"+qApp->translate("Defines","[ATTENZIONE]: ")+"','"+linea+"','"+QDate::currentDate().toString("yyyy-MM-dd")+"')");
+        livello = qApp->translate("Defines","[ATTENZIONE]: ");
     else if(soft == LOG_INFO_ALL)
-        insertQueryLog("INSERT INTO fabarialog(log_error,logo_linea,dataLog) VALUES('"+qApp->translate("Defines","[INFO]: ")+"','"+linea+"','"+QDate::currentDate().toString("yyyy-MM-dd")+"')");
+        livello = qApp->translate("Defines","[INFO]: ");
+    else
+        return;
+
+    DatabaseSql::insertQueryLog(livello, linea);
+}
+
+void Defines::segnalaErrore(const QString &messaggio)
+{
+    LOG_FILE(messaggio,LOG_ERROR_ALL,QIODevice::Append);
+    QMessageBox::critical(nullptr,"FabariaGest",messaggio);
 }
 
 QString Defines::GetCartellaDatabase()
 {
-    QString cartella_db="";
-    QSqlQuery query("SHOW VARIABLES WHERE Variable_Name LIKE 'datadir'");
-    query.exec();
-    if(query.next()){
-#if defined(Q_OS_LINUX)
-    cartella_db = query.value(1).toString()+"fabaria";
-#elif defined(Q_OS_WIN)
-    cartella_db = query.value(1).toString()+"fabaria";
-#elif defined(Q_OS_MACX)
-    cartella_db = query.value(1).toString()+"fabaria";
-#elif defined(Q_OS_FREEBSD)
-    cartella_db = query.value(1).toString()+"fabaria";
-#endif
-    }
-    else{
-    }
-    return cartella_db;
+    const QString cartella = DatabaseSql::selectQuery("SHOW VARIABLES WHERE Variable_Name LIKE 'datadir'",1).toString();
+    return cartella.isEmpty() ? cartella : cartella+"fabaria";
 }
 
 QString Defines::GetRunCommandMySql()
 {
-    QString cartella_db="";
-    QSqlQuery query("SHOW VARIABLES WHERE Variable_Name LIKE 'basedir'");
-    query.exec();
-    if(query.next()){
-#if defined(Q_OS_LINUX)
-    cartella_db = query.value(1).toString()+"/bin";
-#elif defined(Q_OS_WIN)
-    cartella_db = query.value(1).toString()+"\\bin";
-#elif defined(Q_OS_MACX)
-    cartella_db = query.value(1).toString()+"/bin";
-#elif defined(Q_OS_FREEBSD)
-    cartella_db = query.value(1).toString()+"/bin";
+    const QString cartella = DatabaseSql::selectQuery("SHOW VARIABLES WHERE Variable_Name LIKE 'basedir'",1).toString();
+    if(cartella.isEmpty())
+        return cartella;
+#if defined(Q_OS_WIN)
+    return cartella+"\\bin";
+#else
+    return cartella+"/bin";
 #endif
-    }
-    else{
-    }
-    return cartella_db;
 }
 
+//Mostra accanto al campo l'esito della verifica
+static void impostaEsito(QLabel *label, bool valido)
+{
+    label->setPixmap(QIcon::fromTheme(valido ? "pagato" : "nonpagato").pixmap(16,16));
+}
+
+static bool codiceFiscaleValido(const QString &code)
+{
+    static const int setdisp[] = { 1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20,
+            11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23 };
+
+    if(code.length() != 16)
+        return false;
+
+    const QByteArray cf = code.toUpper().toLatin1();
+    for(int i=0; i<16; i++){
+        const char c = cf.at(i);
+        if(!(c >= '0' && c <= '9') && !(c >= 'A' && c <= 'Z'))
+            return false;
+    }
+
+    int s = 0;
+    for(int i=1; i<=13; i+=2){
+        const char c = cf.at(i);
+        s += (c <= '9') ? c - '0' : c - 'A';
+    }
+    for(int i=0; i<=14; i+=2){
+        const char c = cf.at(i);
+        s += setdisp[(c <= '9') ? c - '0' : c - 'A'];
+    }
+
+    return s%26 + 'A' == cf.at(15);
+}
+
+static bool partitaIvaValida(const QString &code)
+{
+    if(code.length() != 11 || code == "00000000000")
+        return false;
+
+    int somma = 0;
+    for(int i=0; i<11; i++){
+        const ushort c = code.at(i).unicode();
+        if(c < '0' || c > '9')
+            return false;
+        if(i == 10)
+            break;
+        int cifra = c - '0';
+        //Le cifre in posizione pari (contando da 1) vanno raddoppiate
+        if(i%2 == 1){
+            cifra *= 2;
+            if(cifra > 9)
+                cifra -= 9;
+        }
+        somma += cifra;
+    }
+
+    return (10 - somma%10)%10 == code.at(10).unicode() - '0';
+}
 
 QString Defines::getVerificaCodiceFiscale(QString code, QLabel* label1)
 {
-  int s, i, c;
-    int setdisp[] = { 1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20,
-            11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23 };
-
-
-    if(code.length() == 0){
-        label1->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-close.png")).scaled(16,16));
-    }
-
-    if(code.length() != 16){
-        label1->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-close.png")).scaled(16,16));
-    }
-
-    for( i=0; i<16; i++ ){
-        c = toupper( code[i].toLatin1() );
-            if( !isdigit(c) && !( 'A'<=c && c<='Z' ) )
-                label1->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-close.png")).scaled(16,16));
-    }
-
-    s = 0;
-    for( i=1; i<=13; i+=2 ){
-        c = toupper( code[i].toLatin1() );
-           if( isdigit(c) )
-                s += c - '0';
-            else
-                s += c - 'A';
-    }
-
-    for( i=0; i<=14; i+=2 ){
-        c = toupper( code[i].toLatin1() );
-            if( isdigit(c) )  c = c - '0' + 'A';
-            s += setdisp[c - 'A'];
-    }
-
-    if( s%26 + 'A' != toupper( code[15].toLatin1() ) )
-    {
-        label1->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-close.png")).scaled(16,16));
-    }
-    else{
-        label1->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-ok-apply.png")).scaled(16,16));
-    }
-    
+    impostaEsito(label1, codiceFiscaleValido(code));
     return code;
 }
 
 QString Defines::getPartitaIva(QString code, QLabel *label)
 {
-  int i;
-    int p_pari = 0;
-    int p_dispari = 0;
-    int num_sup = 0;
-
-
-    if(code.length() == 0){
-        label->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-close.png")).scaled(16,16));
-    }
-
-    if(code.length() != 11 || code == "00000000000"){
-        label->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-close.png")).scaled(16,16));
-    }
-    else{
-        for(i=0; i<code.length();i++){
-            if(((i+1)%2)==0){
-                int k = toascii(code[i].toLatin1()) - toascii('0');
-                p_pari += k;
-                if(k>5)
-                    num_sup++;
-            }
-            else
-                p_dispari += toascii(code[i].toLatin1())- toascii('0');
-        }
-    }
-
-    int tot = p_pari + p_dispari + num_sup;
-    p_pari = tot % 10;
-    if(tot == ((10 -p_pari) %10) ){
-        label->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-close.png")).scaled(16,16));
-    }
-    else{
-        label->setPixmap(QPixmap(QString::fromUtf8(":/images/dialog-ok-apply.png")).scaled(16,16));
-    }
-    
+    impostaEsito(label, partitaIvaValida(code));
     return code;
 }
 
-void Defines::extractFileZip(QString zipFile, QString destDir)
+QString Defines::cartellaDownload()
+{
+    const QString cartella = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    QDir().mkpath(cartella);
+    return cartella;
+}
+
+bool Defines::extractFileZip(const QString &zipFile, const QString &destDir)
 {
     //Extract file into plugin
-    if(!zipFile.isNull())
-      JlCompress::extractDir(zipFile,destDir);
-    else
+    if(zipFile.isEmpty() || !QFile::exists(zipFile)){
       LOG_FILE(qApp->translate("Defines","File zip non trovato"),LOG_WARNING_ALL,QIODevice::Append);
+      return false;
+    }
+
+    QString program = "unzip";
+#if defined(Q_OS_WIN)
+    //Su Windows unzip viene distribuito insieme al programma
+    const QString bundled = QCoreApplication::applicationDirPath()+"/windows/unzip.exe";
+    if(QFile::exists(bundled))
+        program = bundled;
+#endif
+
+    QStringList argomenti = QStringList() << "-o" << zipFile << "-d" << destDir;
+#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD)
+    //Cartella di sistema: si chiedono i privilegi solo per l'estrazione
+    if(!QFileInfo(destDir).isWritable()){
+        argomenti.prepend(program);
+        program = "pkexec";
+    }
+#endif
+
+    QProcess unzip;
+    unzip.setProcessChannelMode(QProcess::MergedChannels);
+    unzip.start(program, argomenti);
+    if(!unzip.waitForStarted() || !unzip.waitForFinished(-1) ||
+       unzip.exitStatus() != QProcess::NormalExit || unzip.exitCode() != 0){
+      LOG_FILE(unzip.errorString()+" "+QString::fromLocal8Bit(unzip.readAll()),LOG_ERROR_ALL,QIODevice::Append);
+      return false;
+    }
+    return true;
 }
 
 QString Defines::getLineFromCommandOutput(QString command)
@@ -415,88 +340,49 @@ QString Defines::cartellaDoc()
     return cartella;
 }
 
+//Racchiude tra virgolette i campi che altrimenti spezzerebbero righe o colonne
+static QString campoCSV(QString campo)
+{
+    if(campo.contains(';') || campo.contains('"') || campo.contains('\n') || campo.contains('\r'))
+        campo = '"' + campo.replace('"',"\"\"") + '"';
+    return campo;
+}
+
 void Defines::esportaCSV(QString m_tarns, QTableView *table, QSqlQueryModel *model)
 {
-    QString fileName = QFileDialog::getSaveFileName(nullptr, qApp->translate(m_tarns.toStdString().c_str(),"Esporta CSV"),
-                                                    "*.csv", qApp->translate(m_tarns.toStdString().c_str(),"CSV(*.csv);;Tutti i file(*.*)"));
+    const QByteArray contesto = m_tarns.toUtf8();
+    QString fileName = QFileDialog::getSaveFileName(nullptr, qApp->translate(contesto.constData(),"Esporta CSV"),
+                                                    "*.csv", qApp->translate(contesto.constData(),"CSV(*.csv);;Tutti i file(*.*)"));
+    if (fileName.isEmpty())
+        return;
 
-    if (fileName.length() != 0) {
-            // Aggiunge estensione alla fine del file se non c'è
-            if (fileName.indexOf(".csv") < 0) {
-                fileName += ".csv";
-            }
-        }
+    // Aggiunge estensione alla fine del file se non c'è
+    if (!fileName.endsWith(".csv", Qt::CaseInsensitive))
+        fileName += ".csv";
 
-    int x = 0;
-    QString exportdata;
+    QVector<int> colonne;
+    for (int x = 0; x < model->columnCount(); ++x)
+        if (!table->isColumnHidden(x))
+            colonne << x;
 
-    int counthidden=0, jint = 0;
-
-    while (jint < model->columnCount()) {
-
-    counthidden+=table->isColumnHidden(jint);
-    jint++;
+    QFile file(fileName);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(nullptr,"FabariaGest",file.errorString());
+        return;
     }
 
+    //Le righe vengono scritte una alla volta per non tenere in memoria tutto il file
+    QStringList campi;
+    for (int x : colonne)
+        campi << campoCSV(model->headerData(x,Qt::Horizontal,Qt::DisplayRole).toString());
+    file.write(campi.join(';').toUtf8()+'\n');
 
-    int w = 1;
-    while (x < model->columnCount()){
-
-    if (!table->isColumnHidden(x)) {
-
-
-    exportdata.append(model->headerData(x,Qt::Horizontal,Qt::DisplayRole).toString());
-
-
-    if (model->columnCount() - w > counthidden)
-    exportdata.append(";");
-    else {
-    exportdata.append("\n");
-
+    for (int z = 0; z < model->rowCount(); ++z) {
+        campi.clear();
+        for (int x : colonne)
+            campi << campoCSV(model->data(model->index(z,x),Qt::DisplayRole).toString());
+        file.write(campi.join(';').toUtf8()+'\n');
     }
-    w++;
-    }
-    x++;
-
-    }
-
-    int z = 0;
-
-    w = 1;
-    while (z < model->rowCount()) {
-
-    x = 0;
-
-    w = 1;
-    while (x < model->columnCount()) {
-    if (!table->isColumnHidden(x)) {
-
-
-    exportdata.append(model->data(model->index(z,x),Qt::DisplayRole).toString());
-
-    if (model->columnCount() - w > counthidden)
-    exportdata.append(";");
-    else
-    exportdata.append("\n");
-
-    w++;
-    }
-    x++;
-
-    }
-
-    z++;
-    }
-
-    QFile file;
-    if (!fileName.isEmpty()) {
-     file.setFileName(fileName);
-            if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-                return;
-    }
-    QByteArray ttext;
-    ttext.append(exportdata);
-    file.write(ttext);
 }
 
 void Defines::esportaExcelDefine(QString m_trans, QSqlQueryModel *model)
@@ -505,12 +391,12 @@ void Defines::esportaExcelDefine(QString m_trans, QSqlQueryModel *model)
                                                             "*.xlsx", qApp->translate(m_trans.toStdString().c_str(),"XLSX(*.xlsx);;Tutti i file(*.*)"));
 
 
-            if (fileName.length() != 0) {
-                // Aggiunge estensione alla fine del file se non c'è
-                if (fileName.indexOf(".xlsx") < 0) {
-                    fileName += ".xlsx";
-                }
-            }
+            if (fileName.isEmpty())
+                return;
+
+            // Aggiunge estensione alla fine del file se non c'è
+            if (!fileName.endsWith(".xlsx", Qt::CaseInsensitive))
+                fileName += ".xlsx";
 
             Document excel;
             for(int i= 0; i < model->columnCount();++i){
@@ -534,7 +420,7 @@ void Defines::esportaExcelDefine(QString m_trans, QSqlQueryModel *model)
             else
                 throw InvalidFile(qApp->translate(m_trans.toStdString().c_str(),"File non salvato").toStdString(),fileName);
 	  }
-	  catch(exception e)
+	  catch(const std::bad_alloc &e)
 	  {
 	      throw InvalidFile(e.what(),fileName);
 	  }

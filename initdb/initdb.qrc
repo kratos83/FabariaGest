@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>images/backup_restor.png</file>
+        <file>installdb/install_db.sql</file>
+    </qresource>
+</RCC>

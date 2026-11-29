@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -45,6 +45,7 @@
 #include "queryexception.h"
 #include <QDebug>
 #include <QCompleter>
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -63,34 +64,31 @@ SelezionaMag::SelezionaMag(QWidget* parent) :
 
 void SelezionaMag::accetta()
 {
-    QSqlQuery Query,m_query;
-    m_query.prepare("select id from magazzino where predefinito='"+qApp->translate("SelezionaMag","Predefinito")+"'");
-    if(m_query.exec()){
+    QSqlQuery m_query;
+    QString Query;
+    m_query = DatabaseSql::selectQueryExec("select id from magazzino where predefinito='"+Defines::testoSql(qApp->translate("SelezionaMag","Predefinito"))+"'");
+    if(m_query.isActive()){
         if(m_query.next())
         {
-                Query.prepare("UPDATE magazzino SET  predefinito='' "
-                            "WHERE id='"+m_query.value(0).toString()+"'; UPDATE magazzino SET  predefinito='"+qApp->translate("SelezionaMag","Predefinito")+"' "
-                            "WHERE id='"+getId()+"'");
+                Query = "UPDATE magazzino SET  predefinito='' "
+                            "WHERE id='"+Defines::testoSql(m_query.value(0).toString())+"'; UPDATE magazzino SET  predefinito='"+Defines::testoSql(qApp->translate("SelezionaMag","Predefinito"))+"' "
+                            "WHERE id='"+Defines::testoSql(getId())+"'";
         }
         else{
-        Query.prepare("UPDATE magazzino SET  predefinito='"+qApp->translate("SelezionaMag","Predefinito")+"' "
-                        "WHERE id='"+getId()+"'");
+        Query = "UPDATE magazzino SET  predefinito='"+Defines::testoSql(qApp->translate("SelezionaMag","Predefinito"))+"' "
+                        "WHERE id='"+Defines::testoSql(getId())+"'";
         }
     }
          
     try{
-        if(Query.exec()){
-            settingsManager->setGeneralValue("Magazzino/id",getId());
+        DatabaseSql::updateQuery(Query, "magazzino");
+        settingsManager->setGeneralValue("Magazzino/id",getId());
         }
-        else{
-	    LOG_FILE(qApp->translate("SelezionaMag","Impossibile rendere predifinito magazzino"),LOG_ERROR_ALL,QIODevice::Append);
-	    LOG_FILE(Query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-	    throw InvalidQuery(QString(qApp->translate("SelezionaMag","Impossibile rendere predifinito magazzino\n")+Query.lastError().text()).toStdString().c_str());
-        }
-        }
-      catch(FabariaException e)
+      catch(const FabariaException &e)
       {
-	  LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+          //Messaggio all'utente; il resto della funzione non va eseguito
+          Defines::segnalaErrore(e.what());
+          return;
       }
     accept();
 }
@@ -99,10 +97,10 @@ void SelezionaMag::cerca()
 {
     QSqlQuery query;
         if(settingsManager->generalValue("Magazzino/id",QVariant()).toString() == "")
-            query.prepare("select * from magazzino where id='"+getId()+"' and predefinito='"+qApp->translate("SelezionaMag","Predefinito")+"'");
+            query = DatabaseSql::selectQueryExec("select * from magazzino where id='"+Defines::testoSql(getId())+"' and predefinito='"+Defines::testoSql(qApp->translate("SelezionaMag","Predefinito"))+"'");
         else
-            query.prepare("select * from magazzino where id='"+settingsManager->generalValue("Magazzino/id",QVariant()).toString()+"' and predefinito='"+qApp->translate("SelezionaMag","Predefinito")+"' ");
-        if(query.exec())
+            query = DatabaseSql::selectQueryExec("select * from magazzino where id='"+Defines::testoSql(settingsManager->generalValue("Magazzino/id",QVariant()).toString())+"' and predefinito='"+Defines::testoSql(qApp->translate("SelezionaMag","Predefinito"))+"' ");
+        if(query.isActive())
         {
             if(query.next())
                 ui->magCombo->setCurrentText(query.value("descrizione").toString());
@@ -111,9 +109,7 @@ void SelezionaMag::cerca()
 
 void SelezionaMag::comboString(QString mag)
 {
-    QSqlQuery Qctrl;
-    Qctrl.prepare("SELECT * FROM magazzino where descrizione='"+mag.replace("'","''")+"'");
-    Qctrl.exec();
+    QSqlQuery Qctrl = DatabaseSql::selectQueryExec("SELECT * FROM magazzino where descrizione='"+Defines::testoSql(mag)+"'");
     if(Qctrl.next()) //Se esiste già
     {
         setId(Qctrl.value("id").toString());
@@ -137,9 +133,7 @@ void SelezionaMag::rifiuta()
 
 void SelezionaMag::setCombo()
 {
-    QSqlQuery Qctrl;
-    Qctrl.prepare("SELECT * FROM magazzino");
-    Qctrl.exec();
+    QSqlQuery Qctrl = DatabaseSql::selectQueryExec("SELECT * FROM magazzino");
     QStringList list;
     while(Qctrl.next()) //Se esiste già
     {

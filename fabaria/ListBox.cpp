@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -173,9 +173,9 @@ void ListBox::Popup(const QPoint& pt)
         *  Immagini per il menu a tendina
         ************************************************************/
         QIcon icon;
-        icon.addFile(QString::fromUtf8(":/images/edit-delete.png"));
+        icon = QIcon::fromTheme("elimina");
         //QIcon icon_file;
-        //icon.addFile(QString::fromUtf8(":/images/edit-delete.png"));
+        //icon = QIcon::fromTheme("elimina");
 
         /***********************************************************
         *  @author Angelo Scarnà

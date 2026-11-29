@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "progressbar.h"
+#include "defines.h"
 #include <QByteArray>
 #include <stdio.h>
 #include <iostream>
@@ -113,17 +114,11 @@ bool progressbar::setItem(QTreeWidgetItem* item, int column, int progress)
 
 void progressbar::download()
 {
-  QProcess *lin_start = new QProcess(this);
-#if defined (Q_OS_LINUX)
-    lin_start->start("pkexec chmod 777 /opt/fabaria_gest");
-#elif defined (Q_OS_FREEBSD)
-    lin_start->start("pkexec chmod 777 /opt/fabaria_gest");
-#endif
     QUrl url(url_up+txts);
     QString filename = QFileInfo(url.path()).fileName();
     mCurrentRequest = QNetworkRequest(url);
-    output = new QFile(filename+".part");
-    output->open(QIODevice::ReadWrite);
+    output = new QFile(Defines::cartellaDownload()+"/"+filename+".part");
+    output->open(QIODevice::WriteOnly | QIODevice::Truncate);
     startNextDownload(mCurrentRequest);
 }
 
@@ -151,27 +146,19 @@ void progressbar::downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
 
 void progressbar::downloadFinished()
 {
+		downloadReadyRead();
 		output->close();
                 QUrl url(txts);
                 QString filename = QFileInfo(url.path()).fileName();
-                QDir *direct = new QDir( QCoreApplication::applicationDirPath() );
-#if defined(Q_OS_LINUX)
-                QString fileNames=direct->currentPath()+"/"+filename+".part";
-#elif defined(Q_OS_MACX)
-                QString fileNames=direct->currentPath()+"/"+filename+".part";
-#elif defined(Q_OS_WIN)
-                QString fileNames=direct->currentPath()+"\\"+filename+".part";
-#elif defined (Q_OS_FREEBSD)
-                QString fileNames=direct->currentPath()+"/"+filename+".part";
-#endif
-                
+                const QString scaricato = Defines::cartellaDownload()+"/"+filename;
+                const QString parziale = scaricato+".part";
 
                 if(currentDownload->error()){
-                    output->remove(fileNames);
+                    QFile::remove(parziale);
                 }
                 else{
-                output->rename(fileNames,filename);
-                downloadReadyRead();
+                QFile::remove(scaricato);
+                QFile::rename(parziale,scaricato);
                 ++downloadedCount;
 		emit finished();
                 install_package();
@@ -189,26 +176,23 @@ void progressbar::install_package()
    QUrl url(txts);
    QString filename = QFileInfo(url.path()).fileName();
 
-   QDir *direct = new QDir( QCoreApplication::applicationDirPath() );
-   QString file_dir=direct->currentPath()+"/"+filename;
-   QStringList fileNames=direct->entryList( QStringList("*.zip"), QDir::Files, QDir::Name);
-   fileNames << filename;
+   const QString file_dir = Defines::cartellaDownload()+"/"+filename;
 #if defined(Q_OS_LINUX)
     lin_start = new QProcess(this);
     connect(lin_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    lin_start->start("pkexec unzip -o "+file_dir+" -d /opt/fabaria_gest/");
+    lin_start->start("pkexec", QStringList() << "unzip" << "-o" << file_dir << "-d" << "/opt/fabaria_gest/");
 #elif defined(Q_OS_WIN)
     win_start = new QProcess(this);
     connect(win_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    win_start->start(QDir::currentPath()+"\\unzip -o "+file_dir+" -d "+QDir::currentPath()+"\\FabariaGest");
+    win_start->start(QDir::currentPath()+"\\windows\\unzip.exe", QStringList() << "-o" << file_dir << "-d" << QDir::currentPath()+"\\FabariaGest");
 #elif defined(Q_OS_MAC64)
     mac_start = new QProcess(this);
     connect(mac_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    mac_start->start("unzip -o "+file_dir+" -d /Application/FabariaGest/");
+    mac_start->start("unzip", QStringList() << "-o" << file_dir << "-d" << "/Application/FabariaGest/");
 #elif defined (Q_OS_FREEBSD)
    unix_start = new QProcess(this);
    connect(unix_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-   unix_start->start("pkexec unzip -o "+file_dir+" -d /opt/FabariaGest/");
+   unix_start->start("pkexec", QStringList() << "unzip" << "-o" << file_dir << "-d" << "/opt/FabariaGest/");
 #endif
 }
 

@@ -59,6 +59,8 @@ namespace Ui {
     class fornitori;
 }
 
+class PannelloSituazione;
+
 class fornitori : public QDialog, public Ui::fornitori
 {
     Q_OBJECT
@@ -67,29 +69,29 @@ public:
     explicit fornitori(QWidget *parent = 0);
     ~fornitori();
 
-private:
-    QSqlRelationalTableModel *mod_grid;
-
 public slots:
     void nuovo();
     void salva();
-    void inserisci();
-    void aggiorna();
     void elimina();
-    void clickgrid();
-    void cerca_query();
     void stampa();
     void lista();
-    void cerca_utente(const QString &);
     void leggi_codFis(const QString &);
     void leggi_codPartIva(const QString &);
-    void filtro();
-    void somma();
     void anteprima(QPrinter *);
     void esporta_excel();
-    void clear_text();
     void inst_cap();
     void inst_paese();
+
+private:
+    void carica(int riga);
+    void clear_text();
+    void somma();
+    void aggiorna_titolo();
+
+    QSqlRelationalTableModel *mod_grid;
+    QLabel *totale, *in_elenco;
+    PannelloSituazione *situazione;
+    bool modifica;          //la scheda mostra un fornitore gia' registrato
 
 signals:
     void vis_forn();

@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "scadenze.h"
+#include "tipi_documento.h"
 #include "ui_scadenze.h"
 #include "itdelegato.h"
 #include "mainwindow.h"
@@ -46,10 +47,12 @@
 #include "settingsmanager.h"
 #include "defines.h"
 #include "queryexception.h"
+#include "databasesql.h"
 
 using namespace std;
 using namespace Defines;
 using namespace QXlsx;
+using namespace DatabaseSql;
 
 scadenze::scadenze(QWidget *parent) :
     QDialog(parent)
@@ -93,6 +96,7 @@ scadenze::scadenze(QWidget *parent) :
     connect(esportaexcel,SIGNAL(clicked()),this,SLOT(esporta_excel_scadenze()));
     esportaexcel->setShortcut(qApp->translate("scadenze","Ctrl+L"));
     model = new QSqlRelationalTableModel(this);
+    tableView->setItemDelegateForColumn(2, new DelegatoTipo(tableView));
     local_settings = new QLocale(QLocale::system());
 
     QDate data;
@@ -105,6 +109,18 @@ scadenze::scadenze(QWidget *parent) :
      **************************************************************/
      list_r->setChecked(true);
      lista();
+}
+
+void scadenze::mostra(int idScadenza)
+{
+    checkBox->setChecked(true);
+    list_r->setChecked(false);
+    lista_comp();
+    model->setFilter("id="+QString::number(idScadenza));
+    if(model->rowCount() > 0){
+        tableView->selectRow(0);
+        clickgrid();
+    }
 }
 
 void scadenze::clickgrid()
@@ -132,7 +148,7 @@ void scadenze::check_list()
 
 void scadenze::lista(){
     model->setTable("scadenze");
-    model->setFilter("data_scadenza=CURDATE() and flag_sc='N' and doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("data_scadenza=CURDATE() and flag_sc='N' and doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("scadenze","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("scadenze","Cliente o fornitore"));
@@ -148,7 +164,7 @@ void scadenze::lista(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -176,7 +192,7 @@ void scadenze::clicca_fatture_pagate()
 void scadenze::lista_fatture_pagate(){
 
     model->setTable("scadenze");
-    model->setFilter("flag_sc='P' and doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("flag_sc='P' and doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("scadenze","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("scadenze","Cliente o fornitore"));
@@ -192,7 +208,7 @@ void scadenze::lista_fatture_pagate(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -208,7 +224,7 @@ void scadenze::lista_fatture_pagate(){
 void scadenze::lista_comp()
 {
     model->setTable("scadenze");
-    model->setFilter("doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("scadenze","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("scadenze","Cliente o fornitore"));
@@ -224,7 +240,7 @@ void scadenze::lista_comp()
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -239,7 +255,7 @@ void scadenze::lista_comp()
 
 void scadenze::scadenza_m_precedente(){
     model->setTable("scadenze");
-    model->setFilter("MONTH(data_scadenza)=month(now())-1 and flag_sc='N' and doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("MONTH(data_scadenza)=MONTH(CURDATE() - INTERVAL 1 MONTH) and flag_sc='N' and doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("scadenze","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("scadenze","Cliente o fornitore"));
@@ -255,7 +271,7 @@ void scadenze::scadenza_m_precedente(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -270,7 +286,7 @@ void scadenze::scadenza_m_precedente(){
 
 void scadenze::scadenza_m_successivo(){
     model->setTable("scadenze");
-    model->setFilter("MONTH(data_scadenza)=month(now())+1 and flag_sc='N' and doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("MONTH(data_scadenza)=MONTH(CURDATE() + INTERVAL 1 MONTH) and flag_sc='N' and doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("scadenze","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("scadenze","Cliente o fornitore"));
@@ -286,7 +302,7 @@ void scadenze::scadenza_m_successivo(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -302,7 +318,7 @@ void scadenze::scadenza_m_successivo(){
 void scadenze::scadenza_a_corrente(){
 
     model->setTable("scadenze");
-    model->setFilter("YEAR(data_scadenza)=YEAR(CURDATE()) and flag_sc='N' and doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("YEAR(data_scadenza)=YEAR(CURDATE()) and flag_sc='N' and doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("scadenze","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("scadenze","Cliente o fornitore"));
@@ -318,7 +334,7 @@ void scadenze::scadenza_a_corrente(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -334,7 +350,7 @@ void scadenze::scadenza_a_corrente(){
 void scadenze::situazione_fornitori(){
 
     model->setTable("scadenze");
-    model->setFilter("doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->setRelation(11,QSqlRelation("fornitori","id","ragione_sociale"));
     //Avvia selezione tabella
     model->select();
@@ -352,7 +368,7 @@ void scadenze::situazione_fornitori(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -367,7 +383,7 @@ void scadenze::situazione_fornitori(){
 
 void scadenze::situazione_clienti(){
     model->setTable("scadenze");
-    model->setFilter("doc_anno='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"' order by id");
+    model->setFilter("doc_anno='"+Defines::testoSql(getConfigurazioneSql("Esercizioconfigurazione").toString())+"' order by id");
     model->setRelation(11,QSqlRelation("clienti","id","nome"));
     //Avvia selezione tabella
     model->select();
@@ -385,7 +401,7 @@ void scadenze::situazione_clienti(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("scadenze","IBAN"));
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -405,34 +421,24 @@ void scadenze::aggiorna(){
         else{
         QSqlQuery querys;
         QString sql = "N"; QString sql1 = "P";
-        querys.prepare("select id from scadenze where id='"+id->text()+"'");
-        querys.exec();
+        querys = DatabaseSql::selectQueryExec("select id from scadenze where id='"+Defines::testoSql(id->text())+"'");
 
         if(querys.next()){
-            QSqlQuery query;
-            if(lib_rientro->isChecked() == true){
-                query.prepare("UPDATE scadenze SET cliente='"+cliente->text()+"', "
-                          "num_doc='"+libro->text()+"', flag_sc='"+sql+"' "
-                          " where id='"+id->text()+"'");
-            }
-            else{
-                query.prepare("UPDATE scadenze SET cliente='"+cliente->text()+"', "
-                          "num_doc='"+libro->text()+"', flag_sc='"+sql+"' "
-                          " where id='"+id->text()+"'");
-            }
-	  
+            QString query;
+            //La casella "Pagata" decide lo stato della scadenza
+            const QString stato = lib_rientro->isChecked() ? sql1 : sql;
+            query = "UPDATE scadenze SET cliente='"+Defines::testoSql(cliente->text())+"', "
+                      "num_doc='"+Defines::testoSql(libro->text())+"', flag_sc='"+Defines::testoSql(stato)+"' "
+                      " where id='"+Defines::testoSql(id->text())+"'";
+
 	  try{
-            if(query.exec()){
-                LOG_FILE(qApp->translate("scadenze","Aggionamento scadenze effettuato con successo"),LOG_INFO_ALL,QIODevice::Append);
-            }//fine if(query.exec())
-            else{
-                LOG_FILE(qApp->translate("scadenze","Impossibile aggionare le scadenze"),LOG_ERROR_ALL,QIODevice::Append);
-		throw InvalidQuery(query.lastError().text().toStdString().c_str());
-            }//fine else
+            DatabaseSql::updateQuery(query, "scadenze");//fine else
 	  }
-	  catch(FabariaException e)
+	  catch(const FabariaException &e)
 	  {
-	     LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	      //Messaggio all'utente; il resto della funzione non va eseguito
+	      Defines::segnalaErrore(e.what());
+	      return;
 	  }
         }//fine if(query.next())
         lista();
@@ -442,21 +448,14 @@ void scadenze::aggiorna(){
 
 void scadenze::cerca()
 {
-	QSqlQuery query;
-        query.prepare("select * from scadenze where id='"+id->text()+"'");
-        query.exec();
+	QSqlQuery query = DatabaseSql::selectQueryExec("select * from scadenze where id='"+Defines::testoSql(id->text())+"'");
 
         if(query.next()){
             id->setText(query.value(0).toString());
             cliente->setText(query.value(1).toString());
             libro->setText(query.value(3).toString());
             data_prestito->setDate(query.value(5).toDate());
-            if(query.value(9).toString().indexOf("N")){
-                lib_rientro->setChecked(true);
-            }
-            else{
-                lib_rientro->setChecked(false);
-            }
+            lib_rientro->setChecked(query.value(9).toString() == "P");
         }
         else{
             id->setText("");
@@ -470,8 +469,8 @@ void scadenze::cerca_fatture(const QString &){
             QString text;
             text = cerca_txt->text();
             QStringList list_st;
-            QSqlQuery querys("select cliente from scadenze");
-            if(querys.exec()){
+            QSqlQuery querys = DatabaseSql::selectQueryExec("select cliente from scadenze");
+            if(querys.isActive()){
             while(querys.next()){
                 list_st << querys.value(0).toString();
             }
@@ -487,10 +486,10 @@ void scadenze::cerca_fatture(const QString &){
             QString text1;
             text1 = cerca_txt->text();
             QStringList list_st1;
-            QSqlQuery querys1("select tipo_doc from scadenze");
-            if(querys1.exec()){
+            QSqlQuery querys1 = DatabaseSql::selectQueryExec("select distinct tipo_doc from scadenze");
+            if(querys1.isActive()){
             while(querys1.next()){
-                list_st1 << querys1.value(0).toString();
+                list_st1 << Tipi::nome(querys1.value(0).toString());
             }
             }
             QCompleter *complete1 = new QCompleter(list_st1,this);
@@ -510,26 +509,16 @@ void scadenze::elimina(){
         }
          else if (!id->text().isEmpty())
             {
-                QSqlQuery qctrl,query;
-                qctrl.prepare("SELECT * FROM scadenze WHERE id = '"+id->text()+"'");
-                qctrl.exec();
-                query.prepare("DELETE FROM scadenze WHERE id = '"+id->text()+"' LIMIT 1");
+                QString query = "DELETE FROM scadenze WHERE id = '"+Defines::testoSql(id->text())+"' LIMIT 1";
 
                 try{
-		  if (query.exec() && qctrl.exec()) //Se esito OK Eliminato da DB
-		  {
-		      LOG_FILE(qApp->translate("scadenze","Eliminazione scadenza avvenuta con successo..."),LOG_INFO_ALL,QIODevice::Append);
+                  DatabaseSql::eliminaQuery(query, "scadenze");
 		  }
-		  else
+		  catch(const FabariaException &e)
 		  {
-		  LOG_FILE(qApp->translate("scadenze","Impossibile eliminare la scadenza: ")+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		  LOG_FILE(qApp->translate("scadenze","Impossibile eliminare la scadenza: ")+qctrl.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		  throw error ? InvalidQuery(qctrl.lastError().text().toStdString().c_str()) : InvalidQuery(query.lastError().text().toStdString().c_str());
-		  }
-		  }
-		  catch(FabariaException e)
-		  {
-		    LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+		      //Messaggio all'utente; il resto della funzione non va eseguito
+		      Defines::segnalaErrore(e.what());
+		      return;
 		  }
 
             }
@@ -548,24 +537,22 @@ void scadenze::filtro(){
             MsgBox.exec();
         }
         else if(comboBox->currentIndex() == 0){
-            model->setFilter(QString("cliente = '" +cerca_txt->text()+"'").arg(cerca_txt->text()));
+            model->setFilter(QString("cliente = '" +Defines::testoSql(cerca_txt->text())+"'").arg(cerca_txt->text()));
         }
         else if(comboBox->currentIndex() == 1){
-            model->setFilter(QString("tipo_doc = '" +cerca_txt->text()+"'").arg(cerca_txt->text()));
+            model->setFilter("tipo_doc='"+Defines::testoSql(Tipi::codice(cerca_txt->text()))+"'");
         }
 }
 
 void scadenze::agg_riavvia_count(){
-    form->cl1->clear();
-    form->trayIcon->setVisible(false);
-    form->reload_all();
+    if(form)
+        form->reload_all();
     emit riavvia();
 }
 
 void scadenze::el_riavvia_count(){
-    form->cl1->clear();
-    form->trayIcon->setVisible(false);
-    form->reload_all();
+    if(form)
+        form->reload_all();
     emit riavvia();
 }
 
@@ -575,7 +562,7 @@ void scadenze::anteprima_di_stampa(){
     preview.setWindowFlags(Qt::Window);
     preview.setWindowTitle(qApp->translate("scadenze","Anteprima di stampa."));
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
+    icon = QIcon::fromTheme("anteprima");
     preview.setWindowIcon(icon);
     connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(stampa(QPrinter*)));
     preview.exec();
@@ -608,8 +595,8 @@ void scadenze::esporta_pdf_scadenze()
 
         if(!fileName.isEmpty()){
            QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-           printer->setPageSize(QPrinter::A4);
-           printer->setOrientation(QPrinter::Landscape);
+           printer->setPageSize(QPageSize(QPageSize::A4));
+           printer->setPageOrientation(QPageLayout::Landscape);
 	   Q_UNUSED(printer);
            printer->setOutputFileName(fileName);
            Stampe *ex_pdf = new Stampe();
@@ -652,7 +639,7 @@ void scadenze::esporta_excel_scadenze()
             else
                 throw InvalidFile(qApp->translate("scadenze","File non salvato").toStdString(),fileName);
 	  }
-	  catch(exception e)
+	  catch(const std::bad_alloc &e)
 	  {
 	      throw InvalidFile(e.what(),fileName);
 	  }

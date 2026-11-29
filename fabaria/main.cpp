@@ -16,17 +16,18 @@
 #include "mainwindow.h"
 #include "splashscreen.h"
 #include "settingsmanager.h"
-#include "../initdb/update_db.h"
 #include "../initdb/connessione.h"
 #include "fabariaapplication.h"
 #include "queryexception.h"
 #include "defines.h"
-#include "imposta_anno.h"
 #include "minitutorial.h"
 #include "splashscreen.h"
 //Classi C++
 #include <iostream>
 #include "databasesql.h"
+#include "tema.h"
+#include "versione.h"
+#include "aggiornamento_db.h"
 
 using namespace std;
 using namespace Defines;
@@ -38,61 +39,27 @@ static void addTutorial()
     mini->exec();
 }
 
-static void aggiorna_db()
+static void impostazioni()
 {
-    update_db *update = new update_db();
-    QMessageBox *box= new QMessageBox;
-    box->setWindowTitle("Fabaria Gest");
-    box->setText(qApp->translate("main","Aggiornamento database"));
-    box->setInformativeText(qApp->translate("main","Prima di effettuare l'aggiornamento al\ndatabase accertati di averne salvato\n"
-                            "una copia..."));
-    box->setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
-    box->setDefaultButton(QMessageBox::Ok);
-    int ret = box->exec();
-    switch(ret){
-    case QMessageBox::Ok:
-         //Open database update
-         update->exec();
-         box->close();
-         break;
-    case QMessageBox::Cancel:
-         //Close
-         box->close();
-         break;
-    }
-}
-
-static void anno()
-{
-        imposta_anno *m_anno = new imposta_anno;
-        m_anno->exec();
-}
-
-static void impostazioni(QSqlDatabase db)
-{
-    db.open();
-    /**********************************
-     *Impostazione della porta del db
-     **********************************/
-    if(getConfigurazioneSql("DatabaseServerPortaDB").toInt() == 0){
-        int x = 3306;
-        updateConfigurazione("DatabaseServerPortaDB='"+QString::number(x)+"'");
-    }
-
     /**********************************
      *Impostazione della versione
      **********************************/
-    if(getConfigurazioneSql("VersioneFabariaGest").toDouble() == 0 || 
-       getConfigurazioneSql("VersioneFabariaGest").toDouble() <= 2.0){
-        updateConfigurazione("VersioneFabariaGest='2.1'");
-    }
+    //La riga delle impostazioni deve esistere, altrimenti gli aggiornamenti non scrivono nulla
+    DatabaseSql::eseguiQuery("INSERT IGNORE INTO configurazione(id) VALUES(1)","configurazione",QVariantList());
+    //Il database segue la versione del programma, scritta in CMakeLists.txt
+    if(getConfigurazioneSql("VersioneFabariaGest").toString() != FABARIA_VERSIONE)
+        updateConfigurazione("VersioneFabariaGest='"+Defines::testoSql(FABARIA_VERSIONE)+"'");
 
     /**********************************
      *Impostazione dei backup
      **********************************/
+    //Senza un esercizio gli elenchi dei documenti resterebbero vuoti
+    if(getConfigurazioneSql("Esercizioconfigurazione").toInt() <= 0)
+        updateConfigurazione("Esercizioconfigurazione='"+QString::number(QDate::currentDate().year())+"'");
+
     if(getConfigurazioneSql("BackupDate").toString().length() == 0){
             QDate curDate = QDate::currentDate();
-             updateConfigurazione("BackupDate='"+curDate.toString("yyyy-MM-dd")+"'");
+             updateConfigurazione("BackupDate='"+Defines::testoSql(curDate.toString("yyyy-MM-dd"))+"'");
     }
 
     /**********************************
@@ -118,13 +85,12 @@ static void impostazioni(QSqlDatabase db)
     
     if(getConfigurazioneSql("CartellaLOG").toString() == "")
     {   
-	    updateConfigurazione("CartellaLOG='"+QDir::homePath()+"/fabaria/log/FABARIALOG.txt'");
+	    updateConfigurazione("CartellaLOG='"+Defines::testoSql(QDir::homePath())+"/fabaria/log/FABARIALOG.txt'");
     }
 }
 
-void traduzione(QSqlDatabase db)
+static void traduzione()
 {
-    db.open();
     // Traduzione
     QTranslator *translator = new QTranslator();
     QString locale = QLocale::system().name();
@@ -144,9 +110,12 @@ int main(int argc, char *argv[])
 {
 
   try{
-    FabariaApplication a(argc, argv);   
+    FabariaApplication a(argc, argv);
+    //Il tema va applicato prima di creare le finestre
+    Tema::applica(Tema::salvato());
     QPixmap image(":/images/splash.png");
     SplashScreen *splash = new SplashScreen(image,0);
+    SettingsManager *settings = new SettingsManager;
     splash->show();
 
     time_t t;
@@ -162,43 +131,54 @@ int main(int argc, char *argv[])
     
     connessione *conn = new connessione("inizio",0,Qt::FramelessWindowHint);
     QSqlDatabase db = QSqlDatabase::addDatabase("QMYSQL");
-        /*************************
-         *Impostazione del database
-        *************************/
-        //if(getConfigurazioneSql("DatabaseLocale").toString()== "locale"){
-            db.setHostName("127.0.0.1");
-            db.setDatabaseName("fabaria");
-            db.setUserName("fabaria");
-            db.setPassword("fabaria");
-        /*}
-        else if(getConfigurazioneSql("DatabaseLocale").toString()== "server"){
-            db.setHostName(getConfigurazioneSql("DatabaseServerIP").toString());
-            db.setPort(getConfigurazioneSql("DatabaseServerPortaDB").toInt());
-            db.setDatabaseName(getConfigurazioneSql("DatabaseServerNomeDB").toString());
-            db.setUserName(getConfigurazioneSql("DatabaseServerUserDB").toString());
-            db.setPassword(Base64ToAscii(getConfigurazioneSql("DatabaseServerPWD").toString()));
-        }*/
-     if(!db.open()){
+     /*************************
+     *Impostazione del database
+     *************************/
+     if(settings->generalValue("Database/databaselocale","locale").toString()== "locale"){
+         db.setHostName("localhost");
+         db.setDatabaseName("fabaria");
+         db.setUserName("fabaria");
+         db.setPassword("fabaria");
+     }
+     else if(settings->generalValue("Database/databaselocale","server").toString()== "server"){
+         db.setHostName(settings->generalValue("DatabaseServer/indirizzoip",QVariant()).toString());
+         db.setPort(settings->generalValue("DatabaseServer/portadb",QVariant()).toInt());
+         db.setDatabaseName(settings->generalValue("DatabaseServer/nomedb",QVariant()).toString());
+         db.setUserName(settings->generalValue("DatabaseServer/userdb",QVariant()).toString());
+         db.setPassword(Base64ToAscii(settings->generalValue("DatabaseServer/passdb",QVariant()).toString()));
+     }
+     const bool aperto = db.open();
+     //Senza database, o con un database ancora vuoto, si passa alla creazione
+     if(!aperto || !db.tables().contains("configurazione", Qt::CaseInsensitive)){
+         splash->hide();
          QMessageBox MsgBox;
-         MsgBox.setText(qApp->translate("main","Errore di connessione al DB"));
-         MsgBox.setInformativeText(qApp->translate("main","Controllare di aver installato MySql e di aver creato il DB fabaria"));
+         MsgBox.setText(aperto ? qApp->translate("main","Il database è vuoto")
+                               : qApp->translate("main","Errore di connessione al DB"));
+         MsgBox.setInformativeText(aperto ? qApp->translate("main","Ora viene creato.")
+                                   : qApp->translate("main","Controllare di aver installato MySql e di aver creato il DB fabaria"));
          MsgBox.setIcon(QMessageBox::Warning);
          MsgBox.exec();
-         conn->exec();
          qDebug() << db.lastError().text();
+         //Se il database viene creato il programma si riavvia
+         conn->exec();
+         delete splash;
+         return EXIT_FAILURE;
      }
      else
      {     
-        QString query = "SHOW TABLES LIKE 'fabarialog'";
-        if(!db.exec(query).next()){
-            aggiorna_db();
-	        LOG_FILE(qApp->translate("main","Aggiornamento database"),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
+        splash->showMessages(QString(qApp->translate("main","Connessione al database avvenuta con successo")));
+        a.processEvents();
+            //Un database di una versione precedente va prima aggiornato
+            splash->hide();
+            if(!AggiornamentoDb::all_avvio()){
+                delete splash;
+                return EXIT_FAILURE;
+            }
+            splash->show();
             //Visualizzo le impostazioni
-            impostazioni(db);
+            impostazioni();
             //Traduzione
-            traduzione(db);
+            traduzione();
              MainWindow *w = new MainWindow();
              w->leggi_posizione();
              w->show();
@@ -207,15 +187,16 @@ int main(int argc, char *argv[])
                     addTutorial();
              }
             LOG_FILE(qApp->translate("main","Avvio FabariaGest"),LOG_INFO_ALL,QIODevice::Append);
-	}
      }
 
      delete splash;
      
      return a.exec();
     }
-    catch(FabariaException e)
+    //Errori sorti durante l'avvio, prima del ciclo degli eventi
+    catch(const FabariaException &e)
     {
       qCritical() << qApp->translate("main","Software chiuso inaspettatamente") << e.what();
     }
+    return EXIT_FAILURE;
 }

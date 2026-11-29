@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -108,7 +108,7 @@ esistenza_all::esistenza_all(QWidget *parent) :
 void esistenza_all::vis_fatture_acq()
 {
     QSqlQuery query_acq;
-    query_acq.prepare("select count(id),sum(totale),data from fatture_acq where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+ui->anno->currentText()+"'");
+    query_acq.prepare("select count(id),sum(totale),data from fatture_acq where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+Defines::testoSql(ui->anno->currentText())+"'");
     query_acq.exec();
     double x[MAX_SIZE];
     double y[MAX_SIZE];
@@ -142,7 +142,7 @@ void esistenza_all::vis_fatture_acq()
 void esistenza_all::vis_fatture()
 {
     QSqlQuery query_vnd;
-    query_vnd.prepare("select count(id),sum(totale),data from fattura_vendita where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+ui->anno->currentText()+"'");
+    query_vnd.prepare("select count(id),sum(totale),data from fattura_vendita where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+Defines::testoSql(ui->anno->currentText())+"' and tipo_fattura<>'FP'");
     query_vnd.exec();
     double x[MAX_SIZE];
     double y[MAX_SIZE];
@@ -177,7 +177,7 @@ void esistenza_all::vis_fatture()
 void esistenza_all::vis_preventivi()
 {
     QSqlQuery query_prev;
-    query_prev.prepare("select count(id),sum(totale),data from preventivi where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+ui->anno->currentText()+"'");
+    query_prev.prepare("select count(id),sum(totale),data from preventivi where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+Defines::testoSql(ui->anno->currentText())+"'");
     query_prev.exec();
     double x[MAX_SIZE];
     double y[MAX_SIZE];
@@ -212,7 +212,7 @@ void esistenza_all::vis_preventivi()
 void esistenza_all::vis_ordini()
 {
     QSqlQuery query_ord;
-    query_ord.prepare("select count(id),sum(totale),data from ordine where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+ui->anno->currentText()+"'");
+    query_ord.prepare("select count(id),sum(totale),data from ordine where MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' and YEAR(data)='"+Defines::testoSql(ui->anno->currentText())+"'");
     query_ord.exec();
     double x[MAX_SIZE];
     double y[MAX_SIZE];

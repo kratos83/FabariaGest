@@ -41,6 +41,7 @@
 #ifndef FATT_ACQ_H
 #define FATT_ACQ_H
 
+#include <QPointer>
 #include "dialog_fattura_acq.h"
 #include "ui_fatt_acq.h"
 
@@ -54,6 +55,8 @@
 #include <QtWidgets/QMenu>
 #include <QtWidgets>
 
+
+class ElencoDocumento;
 
 namespace Ui {
     class fatt_acq;
@@ -72,21 +75,17 @@ public slots:
     void salva_fattura();
     void aggiorna_fattura();
     void agg_fatt(QModelIndex index);
-    void cerca();
     void lista();
-    void clickgrid();
     void elimina_fatt();
     void stampa_fatt();
     void elimina_riga();
     void preview_view(QPrinter *);
-    void filtro();
-    void cerca_dxt(const QString &);
 private:
     QSqlRelationalTableModel *mod_grid;
-    QSortFilterProxyModel *model;
+    ElencoDocumento *elenco_documento;
     dialog_fattura_acq *dg_acq;
 
 };
 
-extern fatt_acq *fattura_acquisto;
+extern QPointer<fatt_acq> fattura_acquisto;
 #endif // FATT_ACQ_H

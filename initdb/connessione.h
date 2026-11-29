@@ -22,28 +22,33 @@ class connessione : public QDialog, public Ui::connessione
     Q_OBJECT
 
 public:
-    explicit connessione(QString inizio_update,QWidget *parent,Qt::WindowFlags f = 0);
+    explicit connessione(QString inizio_update,QWidget *parent,Qt::WindowFlags f = Qt::WindowFlags());
     ~connessione();
-    void load_style(const QString &sheetName);
+
+    //Le istruzioni dello script di installazione, che descrive il database di questa versione.
+    //Vuoto, con il motivo in "motivo", se lo script non si trova
+    static QStringList istruzioni_installazione(QString *motivo = nullptr);
 
 private:
-    QSqlDatabase db;
+    bool crea_tabelle(QSqlDatabase db);
+    void elimina_tabelle(QSqlDatabase db);
+    void errore(const QString &testo, const QString &dettaglio);
+
     QTimer *timer;
     int prog;
     SettingsManager *manager;
     QString m_inizio;
 
 public slots:
-    void creadb(QSqlDatabase db, QString db_fabaria, int year);
-    void barra_progresso();
-    void crea_tabelle(const QString &sql) const;
+    bool creadb(QSqlDatabase db, QString db_fabaria, QString hostname, QString user, QString m_password, int year,
+                bool locale);
     void connettidatabase();
     void confread();
     bool add_vis_groupbox(bool vis);
     void vis_main();
     void messaggio();
     bool isNull();
-    QSqlDatabase connetti();
+    void connetti();
 
 
 protected:

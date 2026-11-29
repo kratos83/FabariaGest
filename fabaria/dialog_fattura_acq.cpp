@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,10 +39,16 @@
 **
 ****************************************************************************/
 #include "dialog_fattura_acq.h"
+#include "tipi_documento.h"
+#include "fatt_new.h"
 #include "ui_dialog_fattura_acq.h"
 #include "settingsmanager.h"
 #include "fatt_acq.h"
 #include "defines.h"
+#include "databasesql.h"
+
+using namespace Defines;
+using namespace DatabaseSql;
 
 dialog_fattura_acq::dialog_fattura_acq(QWidget *parent) :
     QDialog(parent)
@@ -71,56 +77,21 @@ void dialog_fattura_acq::interfaccia()
 
 void dialog_fattura_acq::add_nota_credito()
 {
-    close();
-    QString ft = tipo_fattura.Nota_di_credito;
-    ft = qApp->translate("dialog_fattura_acq","Nota di credito");
-    fatt_new *fs; 
-    QSqlQuery query("select max(id)+1 from fatture_acq where anno_ins='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"'");
-    query.exec();
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            fs = new fatt_new(this,ft,1);
-            fs->formatta_num();
-
-
-    connect(fs,SIGNAL(salvafatturanew()),fattura_acquisto,SLOT(lista()));
-    fs->exec();
-    }
-    else{
-            fs = new fatt_new(this,ft,query.value(0).toInt());
-            fs->formatta_num();
-
-            connect(fs,SIGNAL(salvafatturanew()),fattura_acquisto,SLOT(lista()));
-            fs->exec();
-        }
-    }
+    apri(Tipi::NotaDiCredito);
 }
 
 void dialog_fattura_acq::add_fattura_acq()
 {
+    apri(Tipi::FatturaAcquisto);
+}
+
+//Fattura di acquisto nuova del tipo scelto
+void dialog_fattura_acq::apri(const QString &tipo)
+{
     close();
-    QString ft = tipo_fattura.Fattura_acq;
-    ft = qApp->translate("dialog_fattura_acq","Fattura acquisto");
-    fatt_new *fs;
-    QSqlQuery query("select max(id)+1 from fatture_acq where anno_ins='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"'");
-    query.exec();
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            fs = new fatt_new(this,ft,1);
-            fs->formatta_num();
-
-
-    connect(fs,SIGNAL(salvafatturanew()),fattura_acquisto,SLOT(lista()));
-    fs->exec();
-    }
-    else{
-            fs = new fatt_new(this,ft,query.value(0).toInt());
-            fs->formatta_num();
-
-            connect(fs,SIGNAL(salvafatturanew()),fattura_acquisto,SLOT(lista()));
-            fs->exec();
-        }
-    }
+    fatt_new schermata(this, tipo);
+    schermata.nuovo();
+    schermata.exec();
 }
 
 void dialog_fattura_acq::not_selected()

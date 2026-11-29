@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,486 +39,451 @@
 **
 ****************************************************************************/
 #include "riep_agent.h"
-#include "ui_riep_agent.h"
-#include "itdelegato.h"
+#include "databasesql.h"
 #include "defines.h"
+#include "documenti.h"
+#include "print.h"
+#include "queryexception.h"
+#include "stampa_comune.h"
+#include "tabelle.h"
+#include "tipi_documento.h"
 
-using namespace Defines;
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QFileDialog>
+#include <QLocale>
+#include <QMessageBox>
+#include <QPrintPreviewDialog>
+#include <QPushButton>
+#include <QSet>
+#include <QTabWidget>
+#include <QtPrintSupport/QPrinter>
+
+#include <algorithm>
+#include <functional>
+
+using StampaComune::euro;
+using StampaComune::percento;
+
+namespace {
+
+QString tr_(const char *testo)
+{
+    return QApplication::translate("riep_agent", testo);
+}
+
+QString nome_mese(int mese)
+{
+    QString nome = QLocale(QLocale::Italian).standaloneMonthName(mese);
+    return nome.left(1).toUpper()+nome.mid(1);
+}
+
+QString documento(const Provvigioni::Voce &v)
+{
+    const QString tipo = v.conDocumento ? Tipi::nome(v.tipo) : tr_("Fattura eliminata");
+    return tipo+" "+tr_("n. %1").arg(v.numero)+"/"+QString::number(v.anno);
+}
+
+//Anteprima delle provvigioni da ricalcolare: cambiano solo quelle selezionate
+class Ricalcolo : public QDialog
+{
+public:
+    Ricalcolo(const QList<Provvigioni::Differenza> &differenze, QWidget *parent) :
+        QDialog(parent),
+        differenze(differenze)
+    {
+        setWindowTitle(tr_("Ricalcola provvigioni"));
+        resize(1150, 500);
+
+        QLabel *avviso = new QLabel(tr_(
+            "Sono elencate le provvigioni da pagare con un importo diverso da quello calcolato sulla merce "
+            "senza IVA e senza spese di trasporto e incasso. Cambiano solo quelle che selezioni; "
+            "quelle pagate non vengono toccate."), this);
+        avviso->setWordWrap(true);
+
+        tabella = Tabelle::crea({tr_("Agente"), tr_("Documento"), tr_("Cliente"), tr_("Merce senza IVA"),
+                                 tr_("%"), tr_("Importo registrato"), tr_("Importo ricalcolato")}, 2, this);
+        tabella->setSelectionMode(QAbstractItemView::NoSelection);
+        for(const Provvigioni::Differenza &d : differenze){
+            const Provvigioni::Voce &v = d.voce;
+            QTableWidgetItem *prima = new QTableWidgetItem(v.agente);
+            prima->setCheckState(Qt::Unchecked);
+            Tabelle::aggiungi(tabella, {prima, new QTableWidgetItem(documento(v)), new QTableWidgetItem(v.cliente),
+                Tabelle::numero(euro(v.merce), v.merce), Tabelle::numero(percento(v.percentuale), v.percentuale),
+                Tabelle::numero(euro(v.importo), v.importo), Tabelle::numero(euro(d.nuovo), d.nuovo)});
+        }
+
+        QPushButton *tutte = new QPushButton(tr_("Seleziona tutte"), this);
+        QDialogButtonBox *pulsanti = new QDialogButtonBox(this);
+        QPushButton *esegui = pulsanti->addButton(tr_("Ricalcola selezionate"), QDialogButtonBox::AcceptRole);
+        pulsanti->addButton(tr_("Annulla"), QDialogButtonBox::RejectRole);
+        esegui->setEnabled(false);
+
+        QHBoxLayout *sotto = new QHBoxLayout;
+        sotto->addWidget(tutte);
+        sotto->addStretch();
+        sotto->addWidget(pulsanti);
+
+        QVBoxLayout *disposizione = new QVBoxLayout(this);
+        disposizione->addWidget(avviso);
+        disposizione->addWidget(tabella);
+        disposizione->addLayout(sotto);
+
+        connect(tutte, &QPushButton::clicked, this, [this](){
+            for(int i = 0; i < tabella->rowCount(); ++i)
+                tabella->item(i, 0)->setCheckState(Qt::Checked);
+        });
+        connect(tabella, &QTableWidget::itemChanged, this, [this, esegui](){
+            esegui->setEnabled(!scelte().isEmpty());
+        });
+        connect(pulsanti, &QDialogButtonBox::accepted, this, &QDialog::accept);
+        connect(pulsanti, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    }
+
+    QList<Provvigioni::Differenza> scelte() const
+    {
+        QList<Provvigioni::Differenza> elenco;
+        for(int i = 0; i < tabella->rowCount(); ++i)
+            if(tabella->item(i, 0)->checkState() == Qt::Checked)
+                elenco << differenze.at(i);
+        return elenco;
+    }
+
+private:
+    const QList<Provvigioni::Differenza> differenze;
+    QTableWidget *tabella;
+};
+
+}
 
 riep_agent::riep_agent(QWidget *parent) :
-    QDialog(parent),
-    ui(new Ui::riep_agent)
+    QDialog(parent)
 {
-    ui->setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
-    
-    //Esco dalla finestra di dialogo
-    connect(ui->esci,SIGNAL(clicked()),this,SLOT(close()));
-    ui->esci->setShortcut(qApp->translate("riep_agent","Ctrl+E"));
-    
-    //Altre funzioni
-    connect(ui->tableView,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
-    connect(ui->cerca_txt,SIGNAL(textEdited(const QString &)),this,SLOT(cerca_utente(const QString &)));
-    
-    //Cerco all'interno della tabella
-    connect(ui->find_email,SIGNAL(clicked()),this,SLOT(filtro()));
-    ui->find_email->setShortcut(qApp->translate("riep_agent","Ctrl+F"));
-    
-    //Stampo lista riepilogo agenti
-    connect(ui->stampa,SIGNAL(clicked()),this,SLOT(anteprima()));
-    ui->stampa->setShortcut(qApp->translate("riep_agent","Ctrl+P"));
-    
-    //Esporto lista pdf riepilogo agenti
-    connect(ui->print_agente,SIGNAL(clicked()),this,SLOT(anteprima_agente()));
-    ui->print_agente->setShortcut(qApp->translate("riep_agent","Ctrl+Shift+P"));
-    
-    //Stampo un singolo agente
-    connect(ui->pdf_print,SIGNAL(clicked()),this,SLOT(stampa_pdf()));
-    ui->pdf_print->setShortcut(qApp->translate("riep_agent","Ctrl+D"));
-    
-    //Esporto in pdf un singolo agente
-    connect(ui->pdf_print_agente,SIGNAL(clicked()),this,SLOT(stampa_pdf_agente()));
-    ui->pdf_print_agente->setShortcut(qApp->translate("riep_agent","Ctrl+Shift+D"));
-    
-    //Agente pagato
-    connect(ui->ag_npag,SIGNAL(clicked()),this,SLOT(non_paga_conto()));
-    ui->ag_npag->setShortcut(qApp->translate("riep_agent","Ctrl+N"));
-    
-    //Agente non pagato
-    connect(ui->ag_pag,SIGNAL(clicked()),this,SLOT(salda_conto()));
-    ui->ag_pag->setShortcut(qApp->translate("riep_agent","Ctrl+C"));
-    
-    //Visualizza lista agenti pagati
-    connect(ui->agenti_pagati,SIGNAL(clicked()),this,SLOT(lista_ag_pag()));
-    
-    //Visualizza lista agenti non pagati
-    connect(ui->agenti_non_pagati,SIGNAL(clicked()),this,SLOT(lista_ag_npag()));
-    
-    //Visualizzo la lista completa
-    connect(ui->list_comp,SIGNAL(clicked()),this,SLOT(lista()));
-    
-    //Seleziona tutte le righe
-    connect(ui->sel_all,SIGNAL(clicked()),this,SLOT(seleziona_tutto()));
-    ui->sel_all->setShortcut(qApp->translate("riep_agent","Ctrl+A"));
-    
-    //Deseleziona tutte le righe
-    connect(ui->toolButton,SIGNAL(clicked()),this,SLOT(deseleziona_tutto()));
-    ui->toolButton->setShortcut(qApp->translate("riep_agent","Ctrl+M"));
-    
-    
-    /**************************************************
-     * Impostazione tabellare di dati sql
-     ***************************************************/
-    mod_grid = new QSqlRelationalTableModel;
-    
-    //Visualizzo lista
+    setWindowTitle(tr_("Situazione agenti"));
+    resize(1100, 700);
+
+    QLabel *titolo = new QLabel(tr_("Situazione agenti"), this);
+    QFont carattere = titolo->font();
+    carattere.setPointSize(14);
+    carattere.setBold(true);
+    titolo->setFont(carattere);
+
+    agente = new QComboBox(this);
+    agente->setObjectName("agente");
+    anno = new QComboBox(this);
+    anno->setObjectName("anno");
+    mese = new QComboBox(this);
+    mese->setObjectName("mese");
+    stato = new QComboBox(this);
+    stato->setObjectName("stato");
+
+    QHBoxLayout *filtri = new QHBoxLayout;
+    filtri->addWidget(titolo);
+    filtri->addStretch();
+    const QList<QPair<QString,QComboBox*> > campi{{tr_("Agente"), agente}, {tr_("Anno"), anno},
+                                                  {tr_("Mese"), mese}, {tr_("Stato"), stato}};
+    for(const QPair<QString,QComboBox*> &campo : campi){
+        filtri->addWidget(new QLabel(campo.first, this));
+        campo.second->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+        filtri->addWidget(campo.second);
+    }
+
+    QHBoxLayout *riquadri = new QHBoxLayout;
+    totale = Tabelle::riquadro(riquadri, tr_("Provvigioni"));
+    daPagare = Tabelle::riquadro(riquadri, tr_("Da pagare"));
+    pagate = Tabelle::riquadro(riquadri, tr_("Pagate"));
+    scelte = Tabelle::riquadro(riquadri, tr_("Selezionate"));
+
+    schede = new QTabWidget(this);
+    elenco = Tabelle::crea({tr_("Agente"), tr_("Documento"), tr_("Data"), tr_("Cliente"), tr_("Merce senza IVA"),
+                            tr_("%"), tr_("Provvigione"), tr_("Stato")}, 3, schede);
+    elenco->setObjectName("elenco");
+    perAgente = Tabelle::crea({tr_("Agente"), tr_("Documenti"), tr_("Merce senza IVA"), tr_("Provvigioni"),
+                               tr_("Pagate"), tr_("Da pagare")}, 0, schede);
+    perAgente->setObjectName("perAgente");
+    perAgente->setSelectionMode(QAbstractItemView::SingleSelection);
+    perAgente->setToolTip(tr_("Doppio clic per vedere i documenti dell'agente"));
+    elenco->horizontalHeader()->setSortIndicator(2, Qt::DescendingOrder);
+    perAgente->horizontalHeader()->setSortIndicator(0, Qt::AscendingOrder);
+    schede->addTab(elenco, tr_("Documenti"));
+    schede->addTab(perAgente, tr_("Per agente"));
+
+    auto pulsante = [this](const QString &testo, const char *icona, const QString &scorciatoia){
+        QPushButton *p = new QPushButton(QIcon::fromTheme(icona), testo, this);
+        p->setAutoDefault(false);
+        if(!scorciatoia.isEmpty())
+            p->setShortcut(QKeySequence(scorciatoia));
+        return p;
+    };
+    segnaPagate = pulsante(tr_("Segna pagate"), "pagato", QString());
+    segnaPagate->setObjectName("segnaPagate");
+    segnaDaPagare = pulsante(tr_("Segna da pagare"), "nonpagato", QString());
+    segnaDaPagare->setObjectName("segnaDaPagare");
+    QPushButton *ricalcoli = pulsante(tr_("Ricalcola..."), "aggiorna", QString());
+    ricalcoli->setObjectName("ricalcola");
+    ricalcoli->setToolTip(tr_("Ricalcola le provvigioni da pagare, con anteprima"));
+    soloSelezionate = new QCheckBox(tr_("Solo selezionate"), this);
+    soloSelezionate->setObjectName("soloSelezionate");
+    soloSelezionate->setToolTip(tr_("Anteprima e PDF con le sole righe selezionate"));
+    QPushButton *vedi = pulsante(tr_("Anteprima"), "stampa", "Ctrl+P");
+    vedi->setObjectName("anteprima");
+    QPushButton *pdf = pulsante(tr_("Esporta PDF"), "pdf", "Ctrl+D");
+    pdf->setObjectName("pdf");
+    QPushButton *esci = pulsante(tr_("Chiudi"), "esci", "Ctrl+E");
+
+    QHBoxLayout *pulsanti = new QHBoxLayout;
+    pulsanti->addWidget(segnaPagate);
+    pulsanti->addWidget(segnaDaPagare);
+    pulsanti->addWidget(ricalcoli);
+    pulsanti->addStretch();
+    pulsanti->addWidget(soloSelezionate);
+    pulsanti->addWidget(vedi);
+    pulsanti->addWidget(pdf);
+    pulsanti->addWidget(esci);
+
+    QVBoxLayout *disposizione = new QVBoxLayout(this);
+    disposizione->addLayout(filtri);
+    disposizione->addLayout(riquadri);
+    disposizione->addWidget(schede, 1);
+    disposizione->addLayout(pulsanti);
+
+    riempi_filtri();
+
+    for(QComboBox *casella : {agente, anno, mese, stato})
+        connect(casella, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &riep_agent::lista);
+    connect(elenco, &QTableWidget::itemSelectionChanged, this, &riep_agent::aggiorna_selezione);
+    connect(perAgente, &QTableWidget::cellDoubleClicked, this, &riep_agent::scegli_agente);
+    connect(segnaPagate, &QPushButton::clicked, this, &riep_agent::salda_conto);
+    connect(segnaDaPagare, &QPushButton::clicked, this, &riep_agent::non_paga_conto);
+    connect(ricalcoli, &QPushButton::clicked, this, &riep_agent::ricalcola);
+    connect(vedi, &QPushButton::clicked, this, &riep_agent::anteprima);
+    connect(pdf, &QPushButton::clicked, this, &riep_agent::stampa_pdf);
+    connect(esci, &QPushButton::clicked, this, &QDialog::close);
+
     lista();
 }
 
-void riep_agent::clickgrid()
+void riep_agent::riempi_filtri()
 {
-    QString id_new;
-    int riga = ui->tableView->selectionModel()->currentIndex().row();
-    QModelIndex elemento = mod_grid->index(riga,0,QModelIndex());
+    agente->addItem(tr_("Tutti gli agenti"), QString());
+    for(const QString &nome : Provvigioni::agenti())
+        agente->addItem(nome, nome);
 
-    id_new = mod_grid->data(elemento).toString();
-    cerca(id_new);
+    const int esercizio = Documenti::esercizio();
+    QList<int> anni = Provvigioni::anni();
+    if(!anni.contains(esercizio))
+        anni << esercizio;
+    std::sort(anni.begin(), anni.end(), std::greater<int>());
+    anno->addItem(tr_("Tutti gli anni"), 0);
+    for(int a : anni)
+        anno->addItem(QString::number(a), a);
+    anno->setCurrentIndex(anno->findData(esercizio));
+
+    mese->addItem(tr_("Tutti i mesi"), 0);
+    for(int m = 1; m <= 12; ++m)
+        mese->addItem(nome_mese(m), m);
+
+    stato->addItem(tr_("Tutte"), Provvigioni::Tutte);
+    stato->addItem(tr_("Da pagare"), Provvigioni::DaPagare);
+    stato->addItem(tr_("Pagate"), Provvigioni::Pagate);
 }
 
-void riep_agent::cerca(QString id)
+Provvigioni::Filtro riep_agent::filtro() const
 {
-	QSqlQuery query;
-        query.prepare("SELECT * FROM lista_riep_agenti WHERE id='"+id+"'");
-	query.exec();
-	
-    try{
-        if (query.next())
-        {
-            ui->editor->setText(qApp->translate("riep_agent","ID: ")+query.value(0).toString()+"\n"+
-                                qApp->translate("riep_agent","Agente: ")+query.value(1).toString()+"\n"+
-                                qApp->translate("riep_agent","Provvigione: ")+query.value(2).toString()+"\n"+
-                                qApp->translate("riep_agent","Importo: ")+query.value(3).toString()+"\n"+
-                                qApp->translate("riep_agent","ID fattura: ")+query.value(3).toString()+"\n"+
-                                qApp->translate("riep_agent","Pagata/Non pagata: ")+query.value(7).toString()+"\n" );
-        }
-        else{
-	  LOG_FILE(qApp->translate("riep_agent","Impossibile cercare(lista_riep_agenti::cerca)"),LOG_ERROR_ALL,QIODevice::Append);
-	  throw QueryException(query.lastError().text().toStdString().c_str());
-	}
-      }
-      catch(FabariaException e){
-	  LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-      }
-}
-
-void riep_agent::filtro()
-{
-    if(ui->cerca_txt->text().length() == 0){
-        lista();
-        QMessageBox MsgBox;
-        MsgBox.setWindowTitle("FabariaGest");
-        MsgBox.setText(qApp->translate("riep_agent","Avviso"));
-        MsgBox.setInformativeText(qApp->translate("riep_agent","Inserisci il testo nella casella cerca"));
-        MsgBox.setIcon(QMessageBox::Warning);
-        MsgBox.exec();
-    }
-    else if(ui->combo_cerca->currentIndex() == 0){
-    mod_grid->setFilter(QString("agente = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
-    }
-    else if(ui->combo_cerca->currentIndex() == 1){
-      mod_grid->setFilter(QString("data = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
-    }
-    else if(ui->combo_cerca->currentIndex() == 1){
-      mod_grid->setFilter(QString("MONTH(data) = '" +QString::number(ui->mese->currentIndex())+"'").arg(QString::number(ui->mese->currentIndex())));
-    }
-}
-
-void riep_agent::cerca_utente(const QString&)
-{
-    if(ui->combo_cerca->currentIndex() == 0){
-    QString text;
-    text = ui->cerca_txt->text();
-    QStringList list_st;
-    QSqlQuery querys("select agente from lista_riep_agenti");
-    if(querys.exec()){
-    while(querys.next()){
-        list_st << querys.value(0).toString();
-    }
-    }
-    QCompleter *complete = new QCompleter(list_st,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    ui->cerca_txt->setCompleter(complete);
-    if(text.length() == 0){
-        lista();
-    }
-    }
-    else if(ui->combo_cerca->currentIndex() == 1){
-        QString text1;
-        text1 = ui->cerca_txt->text();
-        QStringList list_st1;
-        QSqlQuery querys1("select data from lista_riep_agenti");
-        if(querys1.exec()){
-        while(querys1.next()){
-            list_st1 << querys1.value(0).toString();
-        }
-        }
-        QCompleter *complete1 = new QCompleter(list_st1,this);
-        complete1->setCaseSensitivity(Qt::CaseInsensitive);
-        ui->cerca_txt->setCompleter(complete1);
-        if(text1.length() == 0){
-            lista();
-        }
-    }
-    else if(ui->combo_cerca->currentIndex() == 2){
-        QMessageBox MsgBox;
-        MsgBox.setWindowTitle("FabariaGest");
-        MsgBox.setText("Avviso");
-        MsgBox.setInformativeText(qApp->translate("riep_agent","Seleziona un mese..."));
-        MsgBox.setIcon(QMessageBox::Warning);
-        MsgBox.exec();
-    }
-}
-
-void riep_agent::anteprima()
-{
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintPreviewDialog preview(&printer);
-    preview.setWindowFlags(Qt::Window);
-    preview.setWindowTitle(qApp->translate("riep_agent","Anteprima di stampa."));
-    QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
-    preview.setWindowIcon(icon);
-    connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_new(QPrinter*)));
-    preview.exec();
-}
-
-void riep_agent::preview_new(QPrinter* printer)
-{
-    Q_UNUSED(printer);
-    int riga = mod_grid->rowCount();
-    int colonna = mod_grid->columnCount();
-    QModelIndexList indexList = ui->tableView->selectionModel()->selectedRows();
-    QModelIndex index = mod_grid->index(riga,colonna);
-    Stampe *st_agente = new Stampe();
-    st_agente->stampa_riep_agenti(printer,mod_grid,indexList,&index,ui->mese->currentText());
-}
-
-void riep_agent::stampa_pdf()
-{
-    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("riep_agent","Esporta PDF"),
-                                                    "*.pdf",qApp->translate("riep_agent", "Pdf Files(*.pdf);;Tutti i file(*.*)"));
-  try{
-    if (fileName.length() != 0) {
-            // Aggiunge estensione alla fine del file se non c'è
-            if (fileName.indexOf(".pdf") < 0) {
-                fileName += ".pdf";
-            }
-        }
-       QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setPageSize(QPrinter::A4);
-       printer->setOrientation(QPrinter::Landscape);
-       Q_UNUSED(printer);
-       if(!fileName.isEmpty())
-	  printer->setOutputFileName(fileName);
-       else{
-		throw InvalidFile(qApp->translate("riep_agent","File non salvato").toStdString(),fileName);}
-       preview_new(printer);
-  }
-  catch(FabariaException e)
-  {
-    LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-  }
-}
-
-void riep_agent::anteprima_agente()
-{
-    if(!ui->tableView->selectionModel()->currentIndex().isValid()){
-            QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("riep_agent","Seleziona una o più righe da stampare...").toStdString().c_str()));
-        }
-        else{
-	    QPrinter printer(QPrinter::HighResolution);
-	    QPrintPreviewDialog preview(&printer);
-	    preview.setWindowFlags(Qt::Window);
-	    preview.setWindowTitle(qApp->translate("riep_agent","Anteprima di stampa."));
-	    QIcon icon;
-	    icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
-	    preview.setWindowIcon(icon);
-	    connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_new_agente(QPrinter*)));
-	    preview.exec();
-	}
-}
-
-void riep_agent::preview_new_agente(QPrinter* printer)
-{
-    int riga = mod_grid->rowCount();
-    int colonna = mod_grid->columnCount();
-    QModelIndexList indexList = ui->tableView->selectionModel()->selectedRows();
-    QModelIndex index = mod_grid->index(riga,colonna);
-    Stampe *st_agente = new Stampe();
-    st_agente->stampa_riep_agenti(printer,mod_grid,indexList,&index,ui->mese->currentText());
-}
-
-void riep_agent::stampa_pdf_agente()
-{
-    if(!ui->tableView->selectionModel()->currentIndex().isValid()){
-            QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("riep_agent","Seleziona una o più righe da esportare...").toStdString().c_str()));
-        }
-        else{
-	   QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("riep_agent","Esporta PDF"),
-                                                    "*.pdf", qApp->translate("riep_agent","Pdf Files(*.pdf);;Tutti i file(*.*)"));
-	    try{
-		if (fileName.length() != 0) {
-		  // Aggiunge estensione alla fine del file se non c'è
-		  if (fileName.indexOf(".pdf") < 0) {
-		      fileName += ".pdf";
-		  }
-		}
-		QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-		printer->setPageSize(QPrinter::A4);
-		printer->setOrientation(QPrinter::Landscape);
-		Q_UNUSED(printer);
-		if(!fileName.isEmpty())
-		printer->setOutputFileName(fileName);
-		else{
-		throw InvalidFile(qApp->translate("riep_agent","File non salvato").toStdString(),fileName);}
-       
-		preview_new_agente(printer);
-	    }
-	    catch(FabariaException e)
-	    {
-		LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-	    }
-      }
-}
-
-void riep_agent::salda_conto()
-{
-    if(!ui->tableView->selectionModel()->currentIndex().isValid()){
-            QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("riep_agent","Seleziona una o più righe da modificare...").toStdString().c_str()));
-        }
-        else{
-        QSqlQuery querys;
-        QString sql = "P";
-	QString id = mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),ui->tableView->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-        querys.prepare("select id from lista_riep_agenti where id='"+id+"'");
-        querys.exec();
-
-        if(querys.next()){
-            QSqlQuery query;
-            query.prepare("UPDATE lista_riep_agenti SET flag_agenti='"+sql+"' "
-                          " where id='"+id+"'");
-
-	  try{
-            if(query.exec()){
-		LOG_FILE(qApp->translate("riep_agent","Aggiornamento effettuato con successo(riep_agent)"),LOG_INFO_ALL,QIODevice::Append);
-            }//fine if(query.exec())
-            else{
-                LOG_FILE(qApp->translate("riep_agent","Impossibile aggiornare il record(riep_agent): ")+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-                throw InvalidQuery(qApp->translate("riep_agent","Impossibile aggiornare il record(riep_agent)").toStdString());
-            }//fine else
-	  }
-	  catch(FabariaException e)
-	  {
-	      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-	  }
-        }//fine if(query.next())
-        lista();
-        }
-}
-
-void riep_agent::non_paga_conto()
-{
-    if(!ui->tableView->selectionModel()->currentIndex().isValid()){
-            QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("riep_agent","Seleziona una o più righe da modificare...").toStdString().c_str()));
-        }
-        else{
-        QSqlQuery querys;
-        QString sql = "N";
-	QString id = mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),ui->tableView->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-        querys.prepare("select id from lista_riep_agenti where id='"+id+"'");
-        querys.exec();
-
-        if(querys.next()){
-            QSqlQuery query;
-            query.prepare("UPDATE lista_riep_agenti SET flag_agenti='"+sql+"' "
-                          " where id='"+id+"'");
-
-	  try{
-            if(query.exec()){
-                LOG_FILE(qApp->translate("riep_agent","Aggiornamento effettuato con successo(riep_agent)"),LOG_INFO_ALL,QIODevice::Append);
-            }//fine if(query.exec())
-            else{
-                LOG_FILE(qApp->translate("riep_agent","Impossibile aggiornare il record(riep_agent): ")+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-                throw InvalidQuery(qApp->translate("riep_agent","Impossibile aggiornare il record(riep_agent)").toStdString());
-            }//fine else
-	  }
-	  catch(FabariaException e)
-	  {
-	      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-	  }
-        }//fine if(query.next())
-        lista();
-        }
+    Provvigioni::Filtro f;
+    f.agente = agente->currentData().toString();
+    f.anno = anno->currentData().toInt();
+    f.mese = mese->currentData().toInt();
+    f.stato = static_cast<Provvigioni::Stato>(stato->currentData().toInt());
+    return f;
 }
 
 void riep_agent::lista()
 {
-    mod_grid->setTable("lista_riep_agenti");
-    mod_grid->select();
-    mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("riep_agent","ID"));
-    mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("riep_agent","Agente"));
-    mod_grid->setHeaderData(2,Qt::Horizontal,qApp->translate("riep_agent","Provvigione"));
-    mod_grid->setHeaderData(3,Qt::Horizontal,qApp->translate("riep_agent","Importo"));
-    mod_grid->setHeaderData(4,Qt::Horizontal,qApp->translate("riep_agent","ID fattura"));
-    mod_grid->setHeaderData(6,Qt::Horizontal,qApp->translate("riep_agent","Data"));
-    mod_grid->setHeaderData(7,Qt::Horizontal,qApp->translate("riep_agent","Pagata/Non pagata"));
-    
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->setSortingEnabled(true);
-    ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui->tableView->verticalHeader()->hide();
-    ui->tableView->setModel(mod_grid);
-    ui->tableView->setColumnHidden(5,true);
-    
-    ui->tableView->setAlternatingRowColors(true);
+    voci = Provvigioni::elenco(filtro());
 
-    ui->tableView->setItemDelegateForColumn(5, new coldxdelegato(this));
+    elenco->setSortingEnabled(false);
+    elenco->setRowCount(0);
+    for(int i = 0; i < voci.size(); ++i){
+        const Provvigioni::Voce &v = voci.at(i);
+        Tabelle::Cella *prima = new Tabelle::Cella(v.agente);
+        //La posizione nell'elenco letto resta con la riga anche dopo un riordino
+        prima->setData(Qt::UserRole+1, i);
+        Tabelle::aggiungi(elenco, {prima,
+            new Tabelle::Cella(documento(v), v.anno*1000000.0+v.numero),
+            new Tabelle::Cella(v.data.toString("dd/MM/yyyy"), v.data.toJulianDay()),
+            new Tabelle::Cella(v.cliente),
+            Tabelle::numero(v.conDocumento ? euro(v.merce) : QString(), v.merce),
+            Tabelle::numero(percento(v.percentuale), v.percentuale),
+            Tabelle::numero(euro(v.importo), v.importo),
+            new Tabelle::Cella(v.pagata ? tr_("Pagata") : tr_("Da pagare"))});
+    }
+    elenco->setSortingEnabled(true);
+
+    perAgente->setSortingEnabled(false);
+    perAgente->setRowCount(0);
+    for(const Provvigioni::Riepilogo &r : Provvigioni::per_agente(voci))
+        Tabelle::aggiungi(perAgente, {new Tabelle::Cella(r.agente),
+            Tabelle::numero(QString::number(r.documenti), r.documenti), Tabelle::numero(euro(r.merce), r.merce),
+            Tabelle::numero(euro(r.totale), r.totale), Tabelle::numero(euro(r.pagate), r.pagate),
+            Tabelle::numero(euro(r.daPagare), r.daPagare)});
+    perAgente->setSortingEnabled(true);
+
+    const Provvigioni::Riepilogo somme = Provvigioni::totali(voci);
+    totale->setText(euro(somme.totale));
+    daPagare->setText(euro(somme.daPagare));
+    pagate->setText(euro(somme.pagate));
+    aggiorna_selezione();
 }
 
-void riep_agent::lista_ag_npag()
+QList<Provvigioni::Voce> riep_agent::selezionate() const
 {
-    mod_grid->setTable("lista_riep_agenti");
-    mod_grid->setFilter("flag_agenti='N'");
-    mod_grid->select();
-    mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("riep_agent","ID"));
-    mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("riep_agent","Agente"));
-    mod_grid->setHeaderData(2,Qt::Horizontal,qApp->translate("riep_agent","Provvigione"));
-    mod_grid->setHeaderData(3,Qt::Horizontal,qApp->translate("riep_agent","Importo"));
-    mod_grid->setHeaderData(4,Qt::Horizontal,qApp->translate("riep_agent","ID fattura"));
-    mod_grid->setHeaderData(6,Qt::Horizontal,qApp->translate("riep_agent","Data"));
-    mod_grid->setHeaderData(7,Qt::Horizontal,qApp->translate("riep_agent","Pagata/Non pagata"));
-    
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->setSortingEnabled(true);
-    ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui->tableView->verticalHeader()->hide();
-    ui->tableView->setModel(mod_grid);
-    ui->tableView->setColumnHidden(5,true);
-    
-    ui->tableView->setAlternatingRowColors(true);
-
-    ui->tableView->setItemDelegateForColumn(5, new coldxdelegato(this));
+    QList<Provvigioni::Voce> scelte;
+    for(int riga = 0; riga < elenco->rowCount(); ++riga)
+        if(elenco->selectionModel()->isRowSelected(riga, QModelIndex()))
+            scelte << voci.at(elenco->item(riga, 0)->data(Qt::UserRole+1).toInt());
+    return scelte;
 }
 
-void riep_agent::lista_ag_pag()
+void riep_agent::aggiorna_selezione()
 {
-    mod_grid->setTable("lista_riep_agenti");
-    mod_grid->setFilter("flag_agenti='P'");
-    mod_grid->select();
-    mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("riep_agent","ID"));
-    mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("riep_agent","Agente"));
-    mod_grid->setHeaderData(2,Qt::Horizontal,qApp->translate("riep_agent","Provvigione"));
-    mod_grid->setHeaderData(3,Qt::Horizontal,qApp->translate("riep_agent","Importo"));
-    mod_grid->setHeaderData(4,Qt::Horizontal,qApp->translate("riep_agent","ID fattura"));
-    mod_grid->setHeaderData(6,Qt::Horizontal,qApp->translate("riep_agent","Data"));
-    mod_grid->setHeaderData(7,Qt::Horizontal,qApp->translate("riep_agent","Pagata/Non pagata"));
-    
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->setSortingEnabled(true);
-    ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui->tableView->verticalHeader()->hide();
-    ui->tableView->setModel(mod_grid);
-    ui->tableView->setColumnHidden(5,true);
-    
-    ui->tableView->setAlternatingRowColors(true);
-
-    ui->tableView->setItemDelegateForColumn(5, new coldxdelegato(this));
+    const QList<Provvigioni::Voce> elencate = selezionate();
+    scelte->setText(euro(Provvigioni::totali(elencate).totale)
+                    +(elencate.isEmpty() ? QString() : "  ("+QString::number(elencate.size())+")"));
+    bool daSaldare = false, saldate = false;
+    for(const Provvigioni::Voce &v : elencate)
+        (v.pagata ? saldate : daSaldare) = true;
+    segnaPagate->setEnabled(daSaldare);
+    segnaDaPagare->setEnabled(saldate);
 }
 
-void riep_agent::lista_mese()
+void riep_agent::scegli_agente(int riga)
 {
-    mod_grid->setTable("lista_riep_agenti");
-    mod_grid->setFilter("MONTH(data)='"+QString::number(ui->mese->currentIndex())+"' AND agente='"+ui->cerca_txt->text()+"'");
-    mod_grid->select();
-    mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("riep_agent","ID"));
-    mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("riep_agent","Agente"));
-    mod_grid->setHeaderData(2,Qt::Horizontal,qApp->translate("riep_agent","Provvigione"));
-    mod_grid->setHeaderData(3,Qt::Horizontal,qApp->translate("riep_agent","Importo"));
-    mod_grid->setHeaderData(4,Qt::Horizontal,qApp->translate("riep_agent","ID fattura"));
-    mod_grid->setHeaderData(6,Qt::Horizontal,qApp->translate("riep_agent","Data"));
-    mod_grid->setHeaderData(7,Qt::Horizontal,qApp->translate("riep_agent","Pagata/Non pagata"));
-    
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->setSortingEnabled(true);
-    ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui->tableView->verticalHeader()->hide();
-    ui->tableView->setModel(mod_grid);
-    ui->tableView->setColumnHidden(5,true);
-    
-    ui->tableView->setAlternatingRowColors(true);
-
-    ui->tableView->setItemDelegateForColumn(5, new coldxdelegato(this));
+    const int voce = agente->findData(perAgente->item(riga, 0)->text());
+    if(voce >= 0)
+        agente->setCurrentIndex(voce);
+    schede->setCurrentWidget(elenco);
 }
 
-void riep_agent::seleziona_tutto()
+void riep_agent::salda_conto()
 {
-    ui->tableView->selectAll();
+    segna(true);
 }
 
-void riep_agent::deseleziona_tutto()
+void riep_agent::non_paga_conto()
 {
-  ui->tableView->clearSelection();
+    segna(false);
 }
 
-riep_agent::~riep_agent()
+void riep_agent::segna(bool pagare)
 {
-    delete ui;
+    QList<Provvigioni::Voce> cambiano;
+    for(const Provvigioni::Voce &v : selezionate())
+        if(v.pagata != pagare)
+            cambiano << v;
+    if(cambiano.isEmpty())
+        return;
+
+    const QString domanda = (pagare ? tr_("Segnare come pagate %1 provvigioni, per un totale di %2?")
+                                    : tr_("Riportare da pagare %1 provvigioni, per un totale di %2?"))
+            .arg(cambiano.size()).arg(euro(Provvigioni::totali(cambiano).totale));
+    if(QMessageBox::question(this, "FabariaGest", domanda, QMessageBox::Yes | QMessageBox::No,
+                             QMessageBox::No) != QMessageBox::Yes)
+        return;
+
+    QList<int> id;
+    for(const Provvigioni::Voce &v : cambiano)
+        id << v.id;
+    try{
+        Provvigioni::segna(id, pagare);
+    }
+    catch(const FabariaException &e)
+    {
+        Defines::segnalaErrore(e.what());
+    }
+    lista();
+}
+
+void riep_agent::ricalcola()
+{
+    const QList<Provvigioni::Differenza> differenze = Provvigioni::da_ricalcolare();
+    if(differenze.isEmpty()){
+        QMessageBox::information(this, "FabariaGest",
+                                 tr_("Tutte le provvigioni da pagare hanno l'importo corretto."));
+        return;
+    }
+    Ricalcolo finestra(differenze, this);
+    if(finestra.exec() != QDialog::Accepted)
+        return;
+    try{
+        Provvigioni::ricalcola(finestra.scelte());
+    }
+    catch(const FabariaException &e)
+    {
+        Defines::segnalaErrore(e.what());
+    }
+    lista();
+}
+
+QList<Provvigioni::Voce> riep_agent::da_stampare()
+{
+    const QList<Provvigioni::Voce> scelte = soloSelezionate->isChecked() ? selezionate() : voci;
+    if(scelte.isEmpty())
+        QMessageBox::warning(this, "FabariaGest", soloSelezionate->isChecked()
+                             ? tr_("Seleziona le righe da stampare.") : tr_("Non ci sono provvigioni da stampare."));
+    return scelte;
+}
+
+QString riep_agent::periodo() const
+{
+    const Provvigioni::Filtro f = filtro();
+    QString testo = f.anno ? QString::number(f.anno) : tr_("Tutti gli anni");
+    if(f.mese)
+        testo = nome_mese(f.mese)+" - "+testo;
+    if(f.stato != Provvigioni::Tutte)
+        testo += " ("+stato->currentText().toLower()+")";
+    return testo;
+}
+
+void riep_agent::stampa(QPrinter *printer, const QList<Provvigioni::Voce> &daStampare)
+{
+    Stampe stampe;
+    stampe.stampa_riep_agenti(printer, daStampare, periodo());
+}
+
+void riep_agent::anteprima()
+{
+    const QList<Provvigioni::Voce> scelte = da_stampare();
+    if(scelte.isEmpty())
+        return;
+    QPrinter printer(QPrinter::HighResolution);
+    printer.setPageOrientation(QPageLayout::Landscape);
+    QPrintPreviewDialog preview(&printer, this);
+    preview.setWindowFlags(Qt::Window);
+    preview.setWindowTitle(tr_("Anteprima di stampa"));
+    preview.setWindowIcon(QIcon::fromTheme("anteprima"));
+    connect(&preview, &QPrintPreviewDialog::paintRequested, this,
+            [this, scelte](QPrinter *p){ stampa(p, scelte); });
+    preview.exec();
+}
+
+void riep_agent::stampa_pdf()
+{
+    const QList<Provvigioni::Voce> scelte = da_stampare();
+    if(scelte.isEmpty())
+        return;
+    QString file = QFileDialog::getSaveFileName(this, tr_("Esporta PDF"), "situazione_agenti.pdf",
+                                                tr_("Pdf Files(*.pdf);;Tutti i file(*.*)"));
+    //Annullando non si stampa nulla: senza nome del file la stampa andrebbe su carta
+    if(file.isEmpty())
+        return;
+    if(!file.endsWith(".pdf", Qt::CaseInsensitive))
+        file += ".pdf";
+    QPrinter printer(QPrinter::HighResolution);
+    printer.setOutputFormat(QPrinter::PdfFormat);
+    printer.setOutputFileName(file);
+    stampa(&printer, scelte);
 }

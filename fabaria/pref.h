@@ -59,7 +59,7 @@
 #include <QtGui>
 #include <QVector>
 #include <QtSql>
-
+#include "Process.h"
 
 class QPluginLoader;
 
@@ -90,7 +90,7 @@ public:
     SettingsManager *settings;
     QDir *dir;
     QSqlDatabase db;
-    QProcess *process;
+    Process *process;
 
 protected:
     void changeEvent(QEvent *e);

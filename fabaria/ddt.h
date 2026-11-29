@@ -41,6 +41,7 @@
 #ifndef DDT_H
 #define DDT_H
 
+#include <QPointer>
 #include <QDialog>
 #include <QtSql>
 #include <QtPrintSupport/QPrinter>
@@ -49,9 +50,10 @@
 #include <QtPrintSupport/QPrintPreviewDialog>
 #include <QtWidgets/QMenu>
 #include <QtWidgets>
-#include "ddt_righe.h"
 #include "email_send.h"
 #include "ui_ddt.h"
+
+class ElencoDocumento;
 
 namespace Ui {
 class ddt;
@@ -74,32 +76,26 @@ public slots:
     void elimina_ddt();
     void elimina_riga();
     void vis_dati_ddt_prodotti();
-    void cerca_ddt();
     void aggiorna_ddt_prodotti();
     void agg_ddt_prodotti(QModelIndex index);
-    void clickgrid_prodotti();
-    void filtro();
-    void cerca_dxt_prodotti(const QString &);
     void esporta_pdf_prodotti();
     void stampa_prodotti();
     void preview_prodotti(QPrinter *printer);
     void trasforma(QString fattura);
     void Popup(const QPoint& pt);
-    void tr_fattura(QString fattura);
     void invia_email();
     void insert_all_email(double id, QString fileName);
     void update_all_email(double id, QString fileName);
 
 private:
     QSqlRelationalTableModel *mod_grid;
-    QSortFilterProxyModel *model;
+    ElencoDocumento *elenco_documento;
     QAction* pAction1,*pAction2,*menu1,*menu2,*send_mail;
     QMenu *menu;
     email_send *email;;
-    ddt_righe *ddt_rg;
 
 };
 
-extern ddt *ddt_prodotti;
+extern QPointer<ddt> ddt_prodotti;
 
 #endif // DDT_H

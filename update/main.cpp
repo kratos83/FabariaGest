@@ -1,4 +1,5 @@
 #include <QApplication>
+#include "tema.h"
 #include <QStringList>
 #include <QTranslator>
 #include <QObject>
@@ -46,6 +47,7 @@ static bool parseArguments(const QStringList &argomento)
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
+    Tema::applica(Tema::salvato());
     SettingsManager *manager = new SettingsManager;
 
     /*

@@ -1,11 +1,11 @@
 project(backup_restore)
 
-cmake_minimum_required(VERSION 2.6)
+cmake_minimum_required(VERSION 3.10)
 
 set( CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/modules )
 
 if(WIN32)
-SET( CMAKE_CXX_FLAGS  "-std=c++11 -U__STRICT_ANSI__ -mwindows" )
+SET( CMAKE_CXX_FLAGS  "-std=c++14 -mwindows" )
 ENDIF()
 
 set(backup_restore "backup_restore")
@@ -43,6 +43,7 @@ qt5_wrap_cpp(backup_restore_mocs ${backup_restore_moc_hdrs})
 set(backup_restore_srcs 
 	db_bk_rs.cpp
 	main.cpp
+	tema.cpp
 )
 
 qt5_add_resources(RESOURCE_FILES images.qrc) 

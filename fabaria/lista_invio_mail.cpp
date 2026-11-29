@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -43,6 +43,7 @@
 
 #include "itdelegato.h"
 #include "defines.h"
+#include "databasesql.h"
 
 using namespace std;
 using namespace Defines;
@@ -59,10 +60,10 @@ lista_invio_mail::lista_invio_mail(QWidget *parent) :
     *  Immagini per il menu a tendina
     ************************************************************/
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/excel.png"));
+    icon = QIcon::fromTheme("excel");
 
     QIcon pdf;
-    pdf.addFile(QString::fromUtf8(":/images/pdf.png"));
+    pdf = QIcon::fromTheme("pdf");
     /*
      * Menu bottone trasforma
      */
@@ -138,11 +139,10 @@ void lista_invio_mail::lista()
 void lista_invio_mail::cerca()
 {
       	QSqlQuery query;
-	QString id = mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),ui->tableView->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-        query.prepare("SELECT * FROM lista_invio_mail WHERE id = '"+id+"'");
+	QString id = mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString();
+        query = DatabaseSql::selectQueryExec("SELECT * FROM lista_invio_mail WHERE id = '"+Defines::testoSql(id)+"'");
 
     try{
-        query.exec();
         if (query.next())
         {
             ui->editor->setText(qApp->translate("lista_invio_mail","ID: ")+query.value(0).toString()+"\n"+
@@ -150,12 +150,16 @@ void lista_invio_mail::cerca()
                                   qApp->translate("lista_invio_mail","Fornitore-cliente: ")+query.value(2).toString()+"\n"+
                                   qApp->translate("lista_invio_mail","Data spedizione: ")+query.value(3).toString()+"\n");
         }
-        else
+        else{
             LOG_FILE(qApp->translate("lista_invio_mail","Impossibile cercare(lista_invio_mail::cerca)"),LOG_ERROR_ALL,QIODevice::Append);
             throw QueryException(query.lastError().text().toStdString().c_str());
+        }
       }
-      catch(FabariaException e){
-            LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+      catch(const FabariaException &e)
+      {
+          //Messaggio all'utente; il resto della funzione non va eseguito
+          Defines::segnalaErrore(e.what());
+          return;
       }
 
 }
@@ -176,8 +180,8 @@ void lista_invio_mail::cerca_utente(const QString &)
     QString text;
     text = ui->cerca_txt->text();
     QStringList list_st;
-    QSqlQuery querys("select nome_file from lista_invio_mail");
-    if(querys.exec()){
+    QSqlQuery querys = DatabaseSql::selectQueryExec("select nome_file from lista_invio_mail");
+    if(querys.isActive()){
     while(querys.next()){
         list_st << querys.value(0).toString();
     }
@@ -193,8 +197,8 @@ void lista_invio_mail::cerca_utente(const QString &)
         QString text1;
         text1 = ui->cerca_txt->text();
         QStringList list_st1;
-        QSqlQuery querys1("select forn_cl from lista_invio_mail");
-        if(querys1.exec()){
+        QSqlQuery querys1 = DatabaseSql::selectQueryExec("select forn_cl from lista_invio_mail");
+        if(querys1.isActive()){
         while(querys1.next()){
             list_st1 << querys1.value(0).toString();
         }
@@ -211,8 +215,8 @@ void lista_invio_mail::cerca_utente(const QString &)
 	QString text2;
         text2 = ui->cerca_txt->text();
         QStringList list_st2;
-        QSqlQuery querys2("select data from lista_invio_mail");
-        if(querys2.exec()){
+        QSqlQuery querys2 = DatabaseSql::selectQueryExec("select data from lista_invio_mail");
+        if(querys2.isActive()){
         while(querys2.next()){
             list_st2 << querys2.value(0).toString().split(" ");
         }
@@ -238,13 +242,13 @@ void lista_invio_mail::filtro()
         MsgBox.exec();
     }
     else if(ui->combo_cerca->currentIndex() == 0){
-    mod_grid->setFilter(QString("nome_file = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
+    mod_grid->setFilter(QString("nome_file = '" +Defines::testoSql(ui->cerca_txt->text())+"'").arg(ui->cerca_txt->text()));
     }
     else if(ui->combo_cerca->currentIndex() == 1){
-    mod_grid->setFilter(QString("forn_cl = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
+    mod_grid->setFilter(QString("forn_cl = '" +Defines::testoSql(ui->cerca_txt->text())+"'").arg(ui->cerca_txt->text()));
     }
     else if(ui->combo_cerca->currentIndex() == 2){
-      mod_grid->setFilter(QString("data = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
+      mod_grid->setFilter(QString("data = '" +Defines::testoSql(ui->cerca_txt->text())+"'").arg(ui->cerca_txt->text()));
     }
 }
 
@@ -261,8 +265,8 @@ void lista_invio_mail::stampa_pdf()
             }
         }
        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setPageSize(QPrinter::A4);
-       printer->setOrientation(QPrinter::Landscape);
+       printer->setPageSize(QPageSize(QPageSize::A4));
+       printer->setPageOrientation(QPageLayout::Landscape);
        Q_UNUSED(printer);
        if(!fileName.isEmpty())
 	  printer->setOutputFileName(fileName);
@@ -272,9 +276,11 @@ void lista_invio_mail::stampa_pdf()
        Stampe *ex_pdf = new Stampe();
        ex_pdf->stampa_lista_email(printer,mod_grid);
   }
-  catch(FabariaException e)
+  catch(const FabariaException &e)
   {
-    LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+      //Messaggio all'utente; il resto della funzione non va eseguito
+      Defines::segnalaErrore(e.what());
+      return;
   }
 }
 
@@ -362,10 +368,10 @@ void lista_invio_mail::esporta_cvs()
       throw InvalidFile("Impossibile salvare il file",fileName);
     }
     QByteArray ttext;
-    ttext.append(exportdata);
+    ttext.append(exportdata.toUtf8());
     file.write(ttext);
   }
-  catch(exception e)
+  catch(const std::bad_alloc &e)
   {
     throw InvalidFile("Impossibile salvare il file",fileName);
   }
@@ -406,7 +412,7 @@ void lista_invio_mail::esporta_excel_email()
             else
                 throw InvalidFile(qApp->translate("lista_invio_mail","File non salvato").toStdString(),fileName);
 	  }
-	  catch(exception e)
+	  catch(const std::bad_alloc &e)
 	  {
 	      throw InvalidFile(e.what(),fileName);
 	  }
@@ -419,7 +425,7 @@ void lista_invio_mail::anteprima()
     preview.setWindowFlags(Qt::Window);
     preview.setWindowTitle(qApp->translate("lista_invio_mail","Anteprima di stampa."));
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
+    icon = QIcon::fromTheme("anteprima");
     preview.setWindowIcon(icon);
     connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_new(QPrinter*)));
     preview.exec();

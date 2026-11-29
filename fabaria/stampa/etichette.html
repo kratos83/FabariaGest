@@ -1,0 +1,14 @@
+<html>
+<head><meta charset="utf-8"><style type="text/css">{{{stile}}}</style></head>
+<body>
+<table width="100%" cellspacing="6" cellpadding="2">
+{{#file}}<tr>{{#etichette}}<td width="25%" align="center">
+  <span class="forte">{{nome}}</span><br>
+  <span class="nota">{{prezzo}}</span><br>
+  {{#barre}}<img src="{{barre}}" width="120" height="60"><br>{{numero}}<br>{{/barre}}
+  {{#qr}}<img src="{{qr}}" width="80" height="80">{{/qr}}
+</td>{{/etichette}}</tr>
+{{/file}}
+</table>
+</body>
+</html>

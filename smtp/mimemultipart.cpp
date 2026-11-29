@@ -19,6 +19,7 @@
 #include "mimemultipart.h"
 #include <QTime>
 #include <QCryptographicHash>
+#include <QRandomGenerator>
 
 const QString MULTI_PART_NAMES[] = {
     "multipart/mixed",         //    Mixed
@@ -37,7 +38,8 @@ MimeMultiPart::MimeMultiPart(MultiPartType type)
     this->cEncoding = _8Bit;
 
     QCryptographicHash md5(QCryptographicHash::Md5);
-    md5.addData(QByteArray().append(qrand()));
+    int m_rand = QRandomGenerator::global()->bounded( 8u, 18u );
+    md5.addData(QByteArray().append(m_rand));
     cBoundary = md5.result().toHex();
 }
 
@@ -58,12 +60,12 @@ void MimeMultiPart::prepare() {
 
     content = "";
     for (it = parts.begin(); it != parts.end(); it++) {
-        content += "--" + cBoundary + "\r\n";
+        content += QString("--" + cBoundary + "\r\n").toUtf8();
         (*it)->prepare();
-        content += (*it)->toString();
+        content += (*it)->toString().toUtf8();
     };
 
-    content += "--" + cBoundary + "--\r\n";
+    content += QString("--" + cBoundary + "--\r\n").toUtf8();
 
     MimePart::prepare();
 }

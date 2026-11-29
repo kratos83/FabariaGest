@@ -17,7 +17,6 @@ class license : public QDialog
 public:
     explicit license(QWidget *parent = 0);
     ~license();
-    void load_style(const QString &sheetName);
 
 public slots:
     void button();

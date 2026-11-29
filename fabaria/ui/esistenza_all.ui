@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>esistenza_all</class>
  <widget class="QDialog" name="esistenza_all">
@@ -48,7 +48,10 @@
    <item row="1" column="0" colspan="7">
     <widget class="QGroupBox" name="groupBox">
      <property name="title">
-      <string/>
+      <string />
+     </property>
+     <property name="senzatitolo" stdset="0">
+      <bool>true</bool>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
       <item row="3" column="0">
@@ -69,7 +72,7 @@
        <widget class="QComboBox" name="mese">
         <item>
          <property name="text">
-          <string/>
+          <string />
          </property>
         </item>
         <item>
@@ -156,7 +159,7 @@
        </widget>
       </item>
       <item row="0" column="3">
-       <widget class="QComboBox" name="anno"/>
+       <widget class="QComboBox" name="anno" />
       </item>
       <item row="5" column="0" colspan="3">
        <spacer name="horizontalSpacer">
@@ -190,15 +193,14 @@
          <string>Esporta in pdf</string>
         </property>
         <property name="icon">
-         <iconset resource="../fabaria.qrc">
-          <normaloff>:/images/pdf.png</normaloff>:/images/pdf.png</iconset>
+         <iconset theme="pdf" />
         </property>
        </widget>
       </item>
       <item row="4" column="0" colspan="5">
        <widget class="QLabel" name="label_stat">
         <property name="text">
-         <string/>
+         <string />
         </property>
        </widget>
       </item>
@@ -214,8 +216,7 @@
          <string>Esci</string>
         </property>
         <property name="icon">
-         <iconset resource="../fabaria.qrc">
-          <normaloff>:/images/dialog-close.png</normaloff>:/images/dialog-close.png</iconset>
+         <iconset theme="chiudi" />
         </property>
        </widget>
       </item>
@@ -232,7 +233,7 @@
   </customwidget>
  </customwidgets>
  <resources>
-  <include location="../fabaria.qrc"/>
+  <include location="../fabaria.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

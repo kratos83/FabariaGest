@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -40,203 +40,229 @@
 ****************************************************************************/
 #include "agenti.h"
 #include "ui_agenti.h"
-#include "itdelegato.h"
+#include "databasesql.h"
 #include "defines.h"
-#include "queryexception.h"
 #include "print.h"
+#include "queryexception.h"
+#include "scheda_comune.h"
+#include "stampa_comune.h"
+#include "tabelle.h"
 
 #include <QMessageBox>
-#include <QModelIndex>
-#include <QCompleter>
-#include "databasesql.h"
+#include <QShortcut>
 
 using namespace Defines;
-using namespace DatabaseSql;
 
 agenti::agenti(QWidget *parent) :
     QDialog(parent),
-    ui(new Ui::agenti)
+    ui(new Ui::agenti),
+    modifica(false)
 {
     ui->setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowTitle(qApp->translate("agenti","Agenti"));
+    //Premendo Invio in un campo non deve partire il primo pulsante
+    for(QPushButton *pulsante : findChildren<QPushButton*>())
+        pulsante->setAutoDefault(false);
 
-    //Esco dalla finestra di dialogo
-    connect(ui->esci,SIGNAL(clicked()),this,SLOT(close()));
-    ui->esci->setShortcut(tr("Ctrl+E"));
-
-    connect(ui->cerca,&QLineEdit::textChanged,this,&agenti::cerca_utente);
-
-    //Nuovo agente
-    connect(ui->nuovo,SIGNAL(clicked()),this,SLOT(nuovo()));
+    connect(ui->nuovo,&QPushButton::clicked,this,&agenti::nuovo);
     ui->nuovo->setShortcut(tr("Ctrl+N"));
-
-    //Elimina agente
-    connect(ui->elimina,SIGNAL(clicked()),this,SLOT(elimina()));
-    ui->elimina->setShortcut(tr("Ctrl+D"));
-
-    //Inserisci agente
-    connect(ui->salva,SIGNAL(clicked()),this,SLOT(inserisci()));
+    connect(ui->salva,&QPushButton::clicked,this,&agenti::salva);
     ui->salva->setShortcut(tr("Ctrl+S"));
-    connect(ui->tableView,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
-
-    //Aggiora agente
-    connect(ui->aggiorna,SIGNAL(clicked()),this,SLOT(aggiorna()));
-    ui->aggiorna->setShortcut(tr("Ctrl+M"));
-
-    //Stampa lista agenti
-    connect(ui->stampa,SIGNAL(clicked()),this,SLOT(stampa()));
+    connect(ui->elimina,&QPushButton::clicked,this,&agenti::elimina);
+    ui->elimina->setShortcut(tr("Ctrl+D"));
+    connect(ui->stampa,&QPushButton::clicked,this,&agenti::stampa);
     ui->stampa->setShortcut(tr("Ctrl+P"));
+    connect(ui->esci,&QPushButton::clicked,this,&agenti::close);
+    ui->esci->setShortcut(tr("Ctrl+E"));
+    connect(new QShortcut(QKeySequence(tr("Ctrl+F")),this),&QShortcut::activated,this,[this](){
+        ui->cerca->setFocus();
+        ui->cerca->selectAll();
+    });
+    connect(ui->pdf,&QPushButton::clicked,this,&agenti::esporta_pdf);
+    ui->pdf->setShortcut(tr("Ctrl+Shift+P"));
 
-    //Esporta pdf agenti
-    connect(ui->pdf,SIGNAL(clicked()),this,SLOT(esporta_pdf()));
-    ui->pdf->setShortcut(tr("Ctrl+F"));
+    //Ricerca di CAP e località nell'elenco dei comuni
+    QAction *cerca_cap = ui->cap->addAction(QIcon::fromTheme("cerca"),QLineEdit::TrailingPosition);
+    cerca_cap->setToolTip(qApp->translate("agenti","Seleziona cap"));
+    connect(cerca_cap,&QAction::triggered,this,&agenti::inst_cap);
+    QAction *cerca_comune = ui->localita->addAction(QIcon::fromTheme("cerca"),QLineEdit::TrailingPosition);
+    cerca_comune->setToolTip(qApp->translate("agenti","Seleziona località"));
+    connect(cerca_comune,&QAction::triggered,this,&agenti::instPaese);
 
-    //Leggo il cap
-    m_cap = ui->cap->addAction(QIcon(":/images/edit-find.png"),QLineEdit::TrailingPosition);
-    m_cap->setToolTip(qApp->translate("agenti","Seleziona cap"));
-    m_cap->setCheckable(true);
-    m_cap->setChecked(false);
-    connect(m_cap,&QAction::toggled,this,&agenti::inst_cap);
+    totale = Tabelle::riquadro(ui->riquadri,tr("Agenti"));
+    da_pagare = Tabelle::riquadro(ui->riquadri,tr("Provvigioni da pagare"));
+    in_elenco = Tabelle::riquadro(ui->riquadri,tr("In elenco"));
+    situazione = new PannelloSituazione(SchedaComune::Agente,this);
+    ui->posto_attivita->addWidget(situazione);
 
-    //Leggo la città
-    m_comuni = ui->localita->addAction(QIcon(":/images/edit-find.png"),QLineEdit::TrailingPosition);
-    m_comuni->setToolTip(qApp->translate("agenti","Seleziona località"));
-    m_comuni->setCheckable(true);
-    m_comuni->setChecked(false);
-    connect(m_comuni,&QAction::toggled,this,&agenti::instPaese);
+    mod_grid = new QSqlRelationalTableModel(this);
+    mod_grid->setTable("lista_agenti");
+    const QStringList titoli{tr("Codice"),tr("Nome"),tr("Cognome"),tr("Indirizzo"),tr("Località"),tr("CAP"),tr("Prov."),
+                             tr("Telefono"),tr("E-mail"),tr("Note"),tr("Provv. %"),tr("Data")};
+    for(int c = 0; c < titoli.size(); ++c)
+        mod_grid->setHeaderData(c,Qt::Horizontal,titoli.at(c));
+    ui->tableView->setModel(mod_grid);
+    SchedaComune::preparaElenco(ui->tableView,{0,2,1,4,7,8,10},{2,8});
+    ui->tableView->horizontalHeader()->setSortIndicator(0,Qt::AscendingOrder);
+    ui->tableView->setSortingEnabled(true);
+    SchedaComune::quandoScelta(ui->tableView,[this](int riga){ carica(riga); });
+    SchedaComune::proporzioni(ui->divisore,3,2);
+    connect(ui->cerca,&QLineEdit::textChanged,this,&agenti::lista);
+    connect(ui->nome,&QLineEdit::textChanged,this,&agenti::aggiorna_titolo);
+    connect(ui->cognome,&QLineEdit::textChanged,this,&agenti::aggiorna_titolo);
 
-    //Inizializza la lista:
-    mod_grid = new QSqlRelationalTableModel();
-    //Disabilito id edit
-    ui->id_agenti->setEnabled(false);
-
-    //Setto al 10% la commissione
-    ui->commissione->setText("10%");
-
-    //Setto le funzioni da rendere avviabili all'avvio
     lista();
-    somma();
     nuovo();
+}
+
+agenti::~agenti()
+{
+    delete ui;
+}
+
+void agenti::lista()
+{
+    //La scheda aperta resta quella, anche se l'elenco cambia
+    mod_grid->setFilter(SchedaComune::condizioneRicerca(
+            {"id","nome","cognome","localita","telefono","email","note"},ui->cerca->text()));
+    mod_grid->select();
+    SchedaComune::leggiTutto(mod_grid);
+    somma();
+    if(modifica){
+        const QSignalBlocker blocco(ui->tableView->selectionModel());
+        SchedaComune::seleziona(ui->tableView,0,ui->id_agenti->text());
+        ui->tableView->viewport()->update();
+    }
+}
+
+void agenti::somma()
+{
+    totale->setText(DatabaseSql::selectQuery("select count(*) from lista_agenti",0).toString());
+    da_pagare->setText(StampaComune::euro(DatabaseSql::selectQuery(
+            "select coalesce(sum(importo),0) from lista_riep_agenti where coalesce(flag_agenti,'N')<>'P'",0)));
+    in_elenco->setText(QString::number(mod_grid->rowCount()));
+}
+
+static QString prossimo_codice()
+{
+    return DatabaseSql::selectQuery("select coalesce(max(id),0)+1 from lista_agenti",0).toString();
 }
 
 void agenti::nuovo()
 {
+    modifica = false;
     clear_text();
-    if(selectQuery("select count(id)+1 from lista_agenti",0).toString() == "0")
-            ui->id_agenti->setText("1");
-    else {
-        QString text = selectQuery("select count(id)+1 from lista_agenti",0).toString();
-        ui->id_agenti->setText(text);
-    }
-}
-
-void agenti::inserisci()
-{
-    insertQuery("INSERT INTO lista_agenti "
-                  "VALUES ('"+ui->id_agenti->text()+"','"+ui->nome->text().replace("'","''")+"','"+ui->cognome->text().replace("'","''")+"','"+ui->indirizzo->text().replace("'","''")+"',"
-                  "'"+ui->localita->text().replace("'","''")+"','"+ui->cap->text()+"','"+ui->prov->text()+"','"+ui->telefono->text()+"',"
-                  "'"+ui->email->text()+"','"+ui->note->text().replace("'","''")+"','"+ui->commissione->text().remove("%")+"','"+QDate::currentDate().toString("yyyy/MM/dd")+"')","lista_agenti");
-    emit save_agent();
-    lista();
-    somma();
-    nuovo();
-}
-
-void agenti::aggiorna()
-{
-    updateQuery("UPDATE lista_agenti SET nome='"+ui->nome->text().replace("'","''")+"', cognome='"+ui->cognome->text().replace("'","''")+"', note='"+ui->note->text().replace("'","''")+"', "
-                  " indirizzo='"+ui->indirizzo->text().replace("'","''")+"', cap='"+ui->cap->text()+"', localita='"+ui->localita->text().replace("'","''")+"', prov='"+ui->prov->text()+"', "
-                  " telefono='"+ui->telefono->text()+"', provvigione='"+ui->commissione->text().remove("%")+"', email='"+ui->email->text().replace("'","''")+"', data='"+QDate::currentDate().toString("yyyy/MM/dd")+"' "
-                  "WHERE id='"+ui->id_agenti->text()+"'","lista_agenti");
-    emit save_agent();
-    lista();
-    somma();
-    nuovo();
-}
-
-void agenti::elimina()
-{
-    QString flag_controllo = "NO";
-
-    if(!ui->tableView->selectionModel()->currentIndex().isValid()) {
-        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("agenti","Selezionare una riga da eliminare..."));
-    }
-    else if (!ui->id_agenti->text().isEmpty())
-    {
-        eliminaQuery("DELETE FROM lista_agenti WHERE id='"+ui->id_agenti->text()+"'","lista_agenti");
-    }
-    emit save_agent();
-    lista();
-    somma();
-    nuovo();
-}
-
-void agenti::cerca_utente(const QString &)
-{
-    QString text;
-    text = ui->cerca->text();
-    QStringList list_st;
-    list_st = selectQueryWhile("select concat(cognome,' ', nome) from lista_agenti",0);
-    QCompleter *complete = new QCompleter(list_st,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    ui->cerca->setCompleter(complete);
-    filtro(text);
-}
-
-void agenti::cerca_query()
-{
-    ui->dettagli->setText(qApp->translate("agenti","ID: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","Nome: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),1),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","cognome: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),2),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","Indirizzo: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),3),Qt::DisplayRole).toString()+"\n"+
-                          QString::fromUtf8(qApp->translate("agenti","Località: ").toStdString().c_str())+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),4),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","CAP: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),5),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","Provincia: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),6),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","Telefono: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),7),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","E-mail: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),8),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","Note: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),9),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("agenti","Provvigione: ")+mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),10),Qt::DisplayRole).toString()+"\n");
-
-        ui->nome->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),1),Qt::DisplayRole).toString());
-        ui->cognome->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),2),Qt::DisplayRole).toString());
-        ui->indirizzo->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),3),Qt::DisplayRole).toString());
-        ui->localita->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),4),Qt::DisplayRole).toString());
-        ui->cap->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),5),Qt::DisplayRole).toString());
-        ui->prov->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),6),Qt::DisplayRole).toString());
-        ui->telefono->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),7),Qt::DisplayRole).toString());
-        ui->email->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),8),Qt::DisplayRole).toString());
-        ui->note->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),9),Qt::DisplayRole).toString());
-        ui->commissione->setText(mod_grid->data(mod_grid->index(ui->tableView->selectionModel()->currentIndex().row(),10),Qt::DisplayRole).toString());
+    ui->id_agenti->setText(prossimo_codice());
+    //Commissione proposta per un nuovo agente
+    ui->commissione->setText("10");
+    situazione->pulisci();
+    ui->tabWidget->setCurrentIndex(0);
+    ui->tableView->selectionModel()->clear();
+    ui->elimina->setEnabled(false);
+    aggiorna_titolo();
+    ui->cognome->setFocus();
 }
 
 void agenti::clear_text()
 {
-    ui->id_agenti->clear();
-    ui->nome->clear();
-    ui->cognome->clear();
-    ui->indirizzo->clear();
-    ui->localita->clear();
-    ui->cap->clear();
-    ui->prov->clear();
-    ui->telefono->clear();
-    ui->email->clear();
-    ui->note->clear();
-    ui->cerca->clear();
-    ui->dettagli->clear();
+    for(QLineEdit *campo : {ui->id_agenti,ui->nome,ui->cognome,ui->indirizzo,ui->localita,ui->cap,ui->prov,
+                            ui->telefono,ui->email,ui->note,ui->commissione})
+        campo->clear();
 }
 
-void agenti::filtro(QString m_text)
+void agenti::carica(int riga)
 {
-    qDebug() << m_text;
-    if(m_text.length() == 0) {
-        lista();
-        ui->tabWidget->setCurrentIndex(0);
+    const QSqlRecord r = mod_grid->record(riga);
+    auto testo = [&](const char *colonna){ return r.value(colonna).toString(); };
+    modifica = true;
+    ui->id_agenti->setText(testo("id"));
+    ui->nome->setText(testo("nome"));
+    ui->cognome->setText(testo("cognome"));
+    ui->indirizzo->setText(testo("indirizzo"));
+    ui->localita->setText(testo("localita"));
+    ui->cap->setText(testo("cap"));
+    ui->prov->setText(testo("prov"));
+    ui->telefono->setText(testo("telefono"));
+    ui->email->setText(testo("email"));
+    ui->note->setText(testo("note"));
+    ui->commissione->setText(QString::number(r.value("provvigione").toDouble()));
+    ui->elimina->setEnabled(true);
+    aggiorna_titolo();
+    situazione->mostra(ui->id_agenti->text().toInt(),ui->nome->text()+" "+ui->cognome->text());
+}
+
+void agenti::aggiorna_titolo()
+{
+    const QString nome = (ui->nome->text()+" "+ui->cognome->text()).trimmed();
+    if(modifica)
+        ui->titolo_scheda->setText(nome);
+    else
+        ui->titolo_scheda->setText(nome.isEmpty() ? tr("Nuovo agente") : tr("Nuovo agente: %1").arg(nome));
+    ui->salva->setEnabled(!nome.isEmpty());
+}
+
+void agenti::salva()
+{
+    if(!ui->salva->isEnabled()){
+        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("agenti","Inserisci correttamente i dati"));
+        return;
     }
-    else {
-        ui->tabWidget->setCurrentIndex(1);
-        mod_grid->setFilter(QString("concat(cognome,' ',nome)='" +m_text+"'").arg(m_text));
+    //Un nuovo agente prende il primo codice libero al momento del salvataggio
+    if(!modifica)
+        ui->id_agenti->setText(prossimo_codice());
+    const QVariantList dati{ui->nome->text(),ui->cognome->text(),ui->indirizzo->text(),ui->localita->text(),
+                            ui->cap->text(),ui->prov->text(),ui->telefono->text(),ui->email->text(),
+                            ui->note->text(),ui->commissione->text().remove('%'),QDate::currentDate()};
+    try{
+        if(modifica)
+            DatabaseSql::updateQuery("UPDATE lista_agenti SET nome=?,cognome=?,indirizzo=?,localita=?,cap=?,prov=?,"
+                                     "telefono=?,email=?,note=?,provvigione=?,data=? "
+                                     "WHERE id=?","lista_agenti",
+                                     QVariantList(dati) << ui->id_agenti->text());
+        else
+            DatabaseSql::insertQuery("INSERT INTO lista_agenti(nome,cognome,indirizzo,localita,cap,prov,telefono,"
+                                     "email,note,provvigione,data,id) "
+                                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)","lista_agenti",
+                                     QVariantList(dati) << ui->id_agenti->text());
     }
+    catch(const FabariaException &e){
+        //Messaggio all'utente; i dati restano nella scheda
+        Defines::segnalaErrore(e.what());
+        return;
+    }
+    const QString salvato = ui->id_agenti->text();
+    modifica = false;
+    lista();
+    //La scheda salvata resta aperta
+    SchedaComune::seleziona(ui->tableView,0,salvato);
+    if(!modifica)
+        nuovo();
+    emit save_agent();
+}
+
+void agenti::elimina()
+{
+    if(!modifica){
+        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("agenti","Selezionare una riga da eliminare..."));
+        return;
+    }
+    if(QMessageBox::question(this,"FabariaGest",
+                             tr("Eliminare l'agente \"%1\"? Le provvigioni registrate restano.")
+                                     .arg(ui->titolo_scheda->text()),
+                             QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes)
+        return;
+    try{
+        DatabaseSql::eliminaQuery("DELETE FROM lista_agenti WHERE id=?","lista_agenti",QVariantList() << ui->id_agenti->text());
+    }
+    catch(const FabariaException &e){
+        Defines::segnalaErrore(e.what());
+        return;
+    }
+    modifica = false;
+    lista();
+    nuovo();
+    emit save_agent();
 }
 
 void agenti::stampa()
@@ -250,67 +276,8 @@ void agenti::stampa()
 
 void agenti::anteprima(QPrinter* printer)
 {
-    Q_UNUSED(printer);
-    printer->setResolution(90);
-    printer->setPageMargins(10.0,10.0,10.0,10.0,QPrinter::Millimeter);
-    printer->setPaperSize(QPrinter::A4);
-    printer->setOrientation(QPrinter::Landscape);
-    QString id,nome,cognome,indirizzo,localita,cap,provincia,telefono,email,note,provvigione,tabella;
-    QFile file(":/stampa/agenti.html");
-    file.open(QIODevice::ReadOnly | QIODevice::Text);
-    while(!file.atEnd())
-    {
-        tabella = file.readAll();
-        for(int i = 0; i < mod_grid->rowCount(); ++i)
-        {
-            QSqlRecord record = mod_grid->record(i);
-            if(!record.isEmpty())
-            {
-                id = record.value("id").toString();
-                nome = record.value("nome").toString();
-                cognome = record.value("cognome").toString();
-                indirizzo = record.value("indirizzo").toString();
-                localita = record.value("localita").toString();
-                cap = record.value("cap").toString();
-                provincia = record.value("prov").toString();
-                telefono = record.value("telefono").toString();
-                email = record.value("email").toString();
-                note = record.value("note").toString();
-                provvigione = record.value("provvigione").toString();
-                tabella.replace("LIST AGENT",qApp->translate("agenti","LISTA AGENTI"));
-                tabella.replace("ID",qApp->translate("agenti","Id"));
-                tabella.replace("NAME",qApp->translate("agenti","Nome"));
-                tabella.replace("COGNOME",qApp->translate("agenti","Cognome"));
-                tabella.replace("ADDRESS",qApp->translate("agenti","Indirizzo"));
-                tabella.replace("CITY",qApp->translate("agenti","Città"));
-                tabella.replace("CAP",qApp->translate("agenti","C.A.P."));
-                tabella.replace("PROVINCIA",qApp->translate("agenti","Provincia"));
-                tabella.replace("TELEFONO",qApp->translate("agenti","Telefono"));
-                tabella.replace("NOTE",qApp->translate("agenti","Note"));
-                tabella.replace("PROVVIGIONE",qApp->translate("agenti","Provvigione"));
-                tabella.replace("EMAIL",qApp->translate("agenti","email"));
-                tabella.replace("<td id=\"id\" valign=\"top\" align=\"center\">","<td id=\"id\" valign=\"top\" align=\"center\">"+id+"<br>");
-                tabella.replace("<td id=\"name\" valign=\"top\" align=\"center\">","<td id=\"name\" valign=\"top\" align=\"center\">"+nome+"<br>");
-                tabella.replace("<td id=\"surname\" valign=\"top\" align=\"center\">","<td id=\"surname\" valign=\"top\" align=\"center\">"+cognome+"<br>");
-                tabella.replace("<td id=\"address\" valign=\"top\" align=\"center\">","<td id=\"address\" valign=\"top\" align=\"center\">"+indirizzo+"<br>");
-                tabella.replace("<td id=\"city\" valign=\"top\" align=\"center\">","<td id=\"city\" valign=\"top\" align=\"center\">"+localita+"<br>");
-                tabella.replace("<td id=\"cap\" valign=\"top\" align=\"center\">","<td id=\"cap\" valign=\"top\" align=\"center\">"+cap+"<br>");
-                tabella.replace("<td id=\"provincia\" valign=\"top\" align=\"center\">","<td id=\"provincia\" valign=\"top\" align=\"center\">"+provincia+"<br>");
-                tabella.replace("<td id=\"telefono\" valign=\"top\" align=\"center\">","<td id=\"telefono\" valign=\"top\" align=\"center\">"+telefono+"<br>");
-                tabella.replace("<td id=\"note\" valign=\"top\" align=\"center\">","<td id=\"note\" valign=\"top\" align=\"center\">"+note+"<br>");
-                tabella.replace("<td id=\"provvigione\" valign=\"top\" align=\"center\">","<td id=\"provvigione\" valign=\"top\" align=\"center\">"+provvigione+"%"+"<br>");
-                tabella.replace("<td id=\"email\" valign=\"top\" align=\"center\">","<td id=\"email\" valign=\"top\" align=\"center\">"+email+"<br>");
-            }
-        }
-    }
-    QTextDocument *doc = new QTextDocument;
-    QSizeF paperSize;
-    paperSize.setWidth(printer->width());
-    paperSize.setHeight(printer->height());
-    doc->setHtml(tabella);
-    doc->setPageSize(paperSize);
-    doc->print(printer);
-    file.close();
+    Stampe stampe;
+    stampe.stampa_agenti(printer, mod_grid);
 }
 
 void agenti::esporta_pdf()
@@ -326,59 +293,10 @@ void agenti::esporta_pdf()
     }
     if(!fileName.isEmpty()){
         QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-        printer->setPageSize(QPrinter::A4);
-        printer->setOrientation(QPrinter::Landscape);
-        Q_UNUSED(printer);
+        printer->setOutputFormat(QPrinter::PdfFormat);
         printer->setOutputFileName(fileName);
         anteprima(printer);
     }
-}
-
-void agenti::clickgrid()
-{
-    QString id_new;
-    int riga = ui->tableView->selectionModel()->currentIndex().row();
-    QModelIndex elemento = mod_grid->index(riga,0,QModelIndex());
-
-    id_new = mod_grid->data(elemento).toString();
-    ui->id_agenti->setText(id_new);
-
-    cerca_query();
-}
-
-void agenti::somma()
-{
-    ui->totale_list->clear();
-    ui->totale_list->setText(QString::fromUtf8("N°  ")+QString::number(mod_grid->rowCount()));
-}
-
-void agenti::lista()
-{
-    mod_grid->setTable("lista_agenti");
-    mod_grid->select();
-    mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("agenti","ID"));
-    mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("agenti","Nome"));
-    mod_grid->setHeaderData(2,Qt::Horizontal,qApp->translate("agenti","Cognome"));
-    mod_grid->setHeaderData(3,Qt::Horizontal,qApp->translate("agenti","Indirizzo"));
-    mod_grid->setHeaderData(4,Qt::Horizontal,QString::fromUtf8(qApp->translate("agenti","Località").toStdString().c_str()));
-    mod_grid->setHeaderData(5,Qt::Horizontal,qApp->translate("agenti","CAP"));
-    mod_grid->setHeaderData(6,Qt::Horizontal,qApp->translate("agenti","PROV"));
-    mod_grid->setHeaderData(7,Qt::Horizontal,qApp->translate("agenti","Telefono"));
-    mod_grid->setHeaderData(8,Qt::Horizontal,qApp->translate("agenti","E-mail"));
-    mod_grid->setHeaderData(9,Qt::Horizontal,qApp->translate("agenti","Note"));
-    mod_grid->setHeaderData(10,Qt::Horizontal,qApp->translate("agenti","Provvigione"));
-
-    ui->tableView->setModel(mod_grid);
-    ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    ui->tableView->setSelectionMode(QAbstractItemView::MultiSelection);
-    ui->tableView->setSortingEnabled(true);
-    ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui->tableView->verticalHeader()->hide();
-    ui->tableView->setColumnHidden(11,true);
-    ui->tableView->setModel(mod_grid);
-
-    ui->tableView->setItemDelegateForColumn(12,new coldxdelegato(this));
 }
 
 void agenti::inst_cap()
@@ -400,9 +318,4 @@ void agenti::inst_paese(QString m_com, QString m_pr, QString m_cp)
     ui->localita->setText(m_com);
     ui->prov->setText(m_pr);
     ui->cap->setText(m_cp);
-}
-
-agenti::~agenti()
-{
-    delete ui;
 }

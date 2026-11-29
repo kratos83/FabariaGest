@@ -1,0 +1,61 @@
+<html>
+<head><meta charset="utf-8"><style type="text/css">{{{stile}}}</style></head>
+<body>
+
+<table width="100%" cellspacing="0" cellpadding="0">
+<tr>
+  <td width="55%" valign="top">
+    <span class="azienda">{{azienda_nome}}</span><br>
+    <span class="nota">{{azienda_dettagli}}</span>
+  </td>
+  <td width="45%" valign="top" align="right">
+    <span class="titolo">Inventario magazzino</span><br>
+    <span class="nota">in data {{data_inventario}}</span>
+  </td>
+</tr>
+</table>
+<hr>
+
+<table width="100%" cellspacing="0" cellpadding="3">
+<thead>
+<tr bgcolor="#1f3a5f">
+  <th width="9%" align="left">Codice</th>
+  <th width="13%" align="left">Barcode</th>
+  <th width="28%" align="left">Prodotto</th>
+  <th width="5%" align="left">U.M.</th>
+  <th width="8%" align="right">Quantità</th>
+  <th width="11%" align="right">Prezzo unitario</th>
+  <th width="6%" align="right">Iva</th>
+  <th width="10%" align="right">Imponibile</th>
+  <th width="10%" align="right">Totale</th>
+</tr>
+</thead>
+{{#righe}}<tr bgcolor="{{sfondo}}">
+  <td>{{cod_articolo}}</td>
+  <td>{{codbarre}}</td>
+  <td>{{nome_articolo}}</td>
+  <td>{{unita}}</td>
+  <td align="right">{{quantita}}</td>
+  <td align="right">{{prezzo_unitario}}</td>
+  <td align="right">{{iva}}</td>
+  <td align="right">{{imponibile}}</td>
+  <td align="right">{{totale}}</td>
+</tr>
+{{/righe}}
+</table>
+
+<br>
+<table width="100%" cellspacing="0" cellpadding="0">
+<tr><td width="60%"></td><td width="40%">
+<table width="100%" cellspacing="0" cellpadding="4" bgcolor="#eef2f7">
+<tr><td>Imponibile</td><td align="right">{{somma_imponibile}}</td></tr>
+<tr><td>Iva</td><td align="right">{{somma_iva}}</td></tr>
+<tr><td class="grande">Totale</td><td align="right" class="grande">{{somma}}</td></tr>
+</table>
+</td></tr>
+</table>
+
+<br>
+<p align="center" class="nota">{{pie_pagina}}</p>
+</body>
+</html>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>MiniTutorial</class>
  <widget class="QDialog" name="MiniTutorial">
@@ -32,8 +32,7 @@
       <string>Chiudi</string>
      </property>
      <property name="icon">
-      <iconset resource="../fabaria.qrc">
-       <normaloff>:/images/dialog-close.png</normaloff>:/images/dialog-close.png</iconset>
+      <iconset theme="chiudi" />
      </property>
     </widget>
    </item>
@@ -56,15 +55,17 @@
       <string>Indietro</string>
      </property>
      <property name="icon">
-      <iconset resource="../fabaria.qrc">
-       <normaloff>:/images/go-previous.png</normaloff>:/images/go-previous.png</iconset>
+      <iconset theme="indietro" />
      </property>
     </widget>
    </item>
    <item row="0" column="0" colspan="4">
     <widget class="QGroupBox" name="groupBox">
      <property name="title">
-      <string/>
+      <string />
+     </property>
+     <property name="senzatitolo" stdset="0">
+      <bool>true</bool>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
       <item row="0" column="0">
@@ -83,7 +84,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label">
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="pixmap">
              <pixmap resource="../fabaria.qrc">:/images/mini_tutorial/azienda.png</pixmap>
@@ -96,7 +97,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_2">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;In FabariaGest puoi inserire più aziende e gestirle in maniera comoda e sicura.&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;Non solo, quando viene salvata un'azienda, la si può rendere predefinita&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;oppure usando l'apposito pulsante.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;In FabariaGest puoi inserire più aziende e gestirle in maniera comoda e sicura.&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Non solo, quando viene salvata un'azienda, la si può rendere predefinita&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;oppure usando l'apposito pulsante.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -107,7 +108,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label_3">
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="pixmap">
              <pixmap resource="../fabaria.qrc">:/images/mini_tutorial/sel_azienda.png</pixmap>
@@ -120,7 +121,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_4">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;In questo passaggio si seleziona l'azienda e la si rende predefinita.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;In questo passaggio si seleziona l'azienda e la si rende predefinita.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -131,7 +132,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label_5">
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="pixmap">
              <pixmap resource="../fabaria.qrc">:/images/mini_tutorial/gui_magazzino.png</pixmap>
@@ -147,7 +148,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_6">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;Si possono creare un'infinità di magazzini e gestirli singolarmente.&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;FabariaGest se non esiste nessun magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;ti chiederà di crearne uno.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Si possono creare un'infinità di magazzini e gestirli singolarmente.&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;FabariaGest se non esiste nessun magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;ti chiederà di crearne uno.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -158,7 +159,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label_7">
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="pixmap">
              <pixmap resource="../fabaria.qrc">:/images/mini_tutorial/crea_magazzino.png</pixmap>
@@ -171,7 +172,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_8">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;Nell creazione di un magazzino, durante la procedura di salvataggio,&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;vi chiederà se renderlo predefinito oppure no.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Nell creazione di un magazzino, durante la procedura di salvataggio,&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;vi chiederà se renderlo predefinito oppure no.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -182,7 +183,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label_9">
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="pixmap">
              <pixmap resource="../fabaria.qrc">:/images/mini_tutorial/sel_magazzino.png</pixmap>
@@ -195,7 +196,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_10">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;Nella finestra &amp;quot;Seleziona magazzino&amp;quot; si ha&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;la possibilità di rendere predefinito il magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;desiderato. Infatti ogni articolo si inserisce nel&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;deposito selezionato di default.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Nella finestra &amp;quot;Seleziona magazzino&amp;quot; si ha&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;la possibilità di rendere predefinito il magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;desiderato. Infatti ogni articolo si inserisce nel&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;deposito selezionato di default.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -206,7 +207,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label_11">
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="pixmap">
              <pixmap resource="../fabaria.qrc">:/images/mini_tutorial/fatture_ddt_prev_ordini.png</pixmap>
@@ -219,7 +220,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_12">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;A partire dalle Fatture d'acquisto, dalle Fatture di vendita,&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;dagli ordini, dai preventivi e dai D.D.T. possono essere inserite&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;le righe manualmente. Inoltre se manca il deposito magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;sarà richiesto la creazione del medesimo.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;A partire dalle Fatture d'acquisto, dalle Fatture di vendita,&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;dagli ordini, dai preventivi e dai D.D.T. possono essere inserite&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;le righe manualmente. Inoltre se manca il deposito magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;sarà richiesto la creazione del medesimo.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -230,7 +231,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label_13">
             <property name="text">
-             <string/>
+             <string />
             </property>
             <property name="pixmap">
              <pixmap resource="../fabaria.qrc">:/images/mini_tutorial/fatture_ddt_prev_ordini_insert_row.png</pixmap>
@@ -246,7 +247,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_14">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;Quando viene inserita una riga manualmete,&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;per renderla definitiva all'interno del database è obbligatorio&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:10pt; font-weight:600;&quot;&gt;cliccare il tasto destro del mouse.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Quando viene inserita una riga manualmete,&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;per renderla definitiva all'interno del database è obbligatorio&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;cliccare il tasto destro del mouse.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -263,8 +264,7 @@
       <string>Avanti</string>
      </property>
      <property name="icon">
-      <iconset resource="../fabaria.qrc">
-       <normaloff>:/images/go-next.png</normaloff>:/images/go-next.png</iconset>
+      <iconset theme="avanti" />
      </property>
     </widget>
    </item>
@@ -284,7 +284,7 @@
   <tabstop>avvio</tabstop>
  </tabstops>
  <resources>
-  <include location="../fabaria.qrc"/>
+  <include location="../fabaria.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

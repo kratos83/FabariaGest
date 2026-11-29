@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,10 +38,10 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "banche.h"
 #include "ui_banche.h"
 #include "itdelegato.h"
-#include "pdf_export.h"
 #include <QMessageBox>
 #include <QtGui>
 #include "settingsmanager.h"
@@ -50,6 +50,7 @@
 #include "Debug.h"
 #include <QCompleter>
 #include "databasesql.h"
+#include "print.h"
 
 using namespace Defines;
 using namespace DatabaseSql;
@@ -66,14 +67,14 @@ banche::banche(QWidget *parent) :
     connect(tableView,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
     connect(pdf_ex,SIGNAL(clicked()),this,SLOT(esporta_pdf()));
     //Leggo il cap
-    m_cap = cap->addAction(QIcon(":/images/edit-find.png"),QLineEdit::TrailingPosition);
+    m_cap = cap->addAction(QIcon::fromTheme("cerca"),QLineEdit::TrailingPosition);
     m_cap->setToolTip(qApp->translate("azienda","Seleziona cap"));
     m_cap->setCheckable(true);
     m_cap->setChecked(false);
     connect(m_cap,&QAction::toggled,this,&banche::inst_cap);
 
     //Leggo la città
-    m_comuni = citta->addAction(QIcon(":/images/edit-find.png"),QLineEdit::TrailingPosition);
+    m_comuni = citta->addAction(QIcon::fromTheme("cerca"),QLineEdit::TrailingPosition);
     m_comuni->setToolTip(qApp->translate("azienda","Seleziona località"));
     m_comuni->setCheckable(true);
     m_comuni->setChecked(false);
@@ -82,14 +83,15 @@ banche::banche(QWidget *parent) :
 
     lista();
     nuovo();
+    SchedaComune::ricercaRapida(this,tableView);
 }
 
 void banche::nuovo(){
-    if(selectQuery("SELECT max(id+1) from banca",0).toString() == "0"){
+    if(selectQuery("select coalesce(max(id),0)+1 from banca",0).toString() == "0"){
               id->setText("1");
     }
     else{
-        id->setText(selectQuery("SELECT max(id+1) from banca",0).toString());
+        id->setText(selectQuery("select coalesce(max(id),0)+1 from banca",0).toString());
     }
     iban->clear();
     banca->clear();
@@ -114,8 +116,8 @@ void banche::clicca(){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("banche","Inserisci correttamente i dati"));
     }
     else{
-        updateQuery("UPDATE banca SET iban='"+iban->text()+"', nome_banca ='"+banca->text()+"', cap='"+cap->text()+"', comune='"+citta->text()+"', indirizzo='"+indirizzo->text()+"' "
-                    " where id='"+id->text()+"'","banca");
+        updateQuery("UPDATE banca SET iban='"+Defines::testoSql(iban->text())+"', nome_banca ='"+Defines::testoSql(banca->text())+"', cap='"+Defines::testoSql(cap->text())+"', comune='"+Defines::testoSql(citta->text())+"', indirizzo='"+Defines::testoSql(indirizzo->text())+"' "
+                    " where id='"+Defines::testoSql(id->text())+"'","banca");
         
         lista();
         nuovo();
@@ -129,7 +131,7 @@ void banche::inserisci(){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("banche","Inserisci correttamente i dati"));
     }
     else{
-        insertQuery("INSERT INTO banca VALUES('"+id->text()+"','"+iban->text()+"','"+banca->text()+"', '"+cap->text()+"','"+indirizzo->text()+"','"+citta->text()+"')","banca");
+        insertQuery("INSERT INTO banca VALUES('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(iban->text())+"','"+Defines::testoSql(banca->text())+"', '"+Defines::testoSql(cap->text())+"','"+Defines::testoSql(indirizzo->text())+"','"+Defines::testoSql(citta->text())+"')","banca");
         
         lista();
         emit banca_add();
@@ -141,7 +143,7 @@ void banche::elimina(){
 
     if (!iban->text().isEmpty())
     {   
-        eliminaQuery("DELETE FROM banca WHERE id = '"+id->text()+"' LIMIT 1","banca");
+        eliminaQuery("DELETE FROM banca WHERE id = '"+Defines::testoSql(id->text())+"' LIMIT 1","banca");
     }
     lista();
     emit banca_add();
@@ -173,12 +175,7 @@ void banche::lista(){
 
     tableView->setModel(model);
 
-    tableView->setColumnWidth(0, 200);
-    tableView->setColumnWidth(1, 200);
-    tableView->setColumnWidth(2, 50);
-    tableView->setColumnWidth(3, 100);
-    tableView->setColumnWidth(4, 100);
-    tableView->setColumnWidth(5,200);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
 
     tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
     tableView->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -214,53 +211,9 @@ void banche::esporta_pdf()
         }
     if(!fileName.isEmpty()){
        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setPageSize(QPrinter::A4);
-       printer->setOrientation(QPrinter::Landscape);
-       Q_UNUSED(printer);
-        printer->setResolution(90);
         printer->setOutputFileName(fileName);
-        printer->setPageMargins(10.0,10.0,10.0,10.0,QPrinter::Millimeter);
-        QString id,nome_banca,iban,indirizzo,localita,cap,tabella;
-        QFile file(":/stampa/banche.html");
-        file.open(QIODevice::ReadOnly | QIODevice::Text);
-        while(!file.atEnd())
-        {
-            tabella = file.readAll();
-            for(int i = 0; i < model->rowCount(); ++i)
-            {
-                QSqlRecord record = model->record(i);
-                if(!record.isEmpty())
-                {
-                    id = record.value("id").toString();
-                    nome_banca = record.value("nome_banca").toString();
-                    iban = record.value("iban").toString();
-                    indirizzo = record.value("indirizzo").toString();
-                    localita = record.value("localita").toString();
-                    cap = record.value("cap").toString();
-                    tabella.replace("LISTA BANCHE",qApp->translate("agenti","LISTA BANCHE"));
-                    tabella.replace("ID",qApp->translate("agenti","Id"));
-                    tabella.replace("NAME_BANCA",qApp->translate("agenti","Banca"));
-                    tabella.replace("IBAN",qApp->translate("agenti","Iban"));
-                    tabella.replace("ADDRESS",qApp->translate("agenti","Indirizzo"));
-                    tabella.replace("CAP",qApp->translate("agenti","C.A.P."));
-                    tabella.replace("CITY",qApp->translate("agenti","Città"));
-                    tabella.replace("<td id=\"id\" valign=\"top\" align=\"center\">","<td id=\"id\" valign=\"top\" align=\"center\">"+id+"<br>");
-                    tabella.replace("<td id=\"name_banca\" valign=\"top\" align=\"center\">","<td id=\"name_banca\" valign=\"top\" align=\"center\">"+nome_banca+"<br>");
-                    tabella.replace("<td id=\"iban\" valign=\"top\" align=\"center\">","<td id=\"iban\" valign=\"top\" align=\"center\">"+iban+"<br>");
-                    tabella.replace("<td id=\"address\" valign=\"top\" align=\"center\">","<td id=\"address\" valign=\"top\" align=\"center\">"+indirizzo+"<br>");
-                    tabella.replace("<td id=\"cap\" valign=\"top\" align=\"center\">","<td id=\"cap\" valign=\"top\" align=\"center\">"+cap+"<br>");
-                    tabella.replace("<td id=\"city\" valign=\"top\" align=\"center\">","<td id=\"city\" valign=\"top\" align=\"center\">"+localita+"<br>");
-                }
-            }
-        }
-        QTextDocument *doc = new QTextDocument;
-        QSizeF paperSize;
-        paperSize.setWidth(printer->width());
-        paperSize.setHeight(printer->height());
-        doc->setHtml(tabella);
-        doc->setPageSize(paperSize);
-        doc->print(printer);
-        file.close();
+        Stampe stampe;
+        stampe.stampa_banche(printer, model);
     }
 }
 

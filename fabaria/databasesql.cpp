@@ -74,20 +74,14 @@ void DatabaseSql::insertPreferenze(QString m_preferenze)
     QSqlQuery query;
     qDebug() << m_preferenze;
     query.prepare("INSERT INTO preferenze VALUES('1',"+m_preferenze+");");
-    try{
-        if(query.exec())
-        {
-            LOG_FILE("Inserimento effettuato con successo in preferenze",LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE("Impossibile inserire in preferenze",LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
+    if(query.exec())
     {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE("Inserimento effettuato con successo in preferenze",LOG_INFO_ALL,QIODevice::Append);
+    }
+    else{
+        LOG_FILE("Impossibile inserire in preferenze",LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
+		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
     }
 }
 
@@ -96,20 +90,14 @@ void DatabaseSql::updatePreferenze(QString m_preferenze)
     QSqlQuery query;
     qDebug() << m_preferenze;
     query.prepare("UPDATE preferenze SET "+m_preferenze+" WHERE id='1'");
-    try{
-        if(query.exec())
-        {
-            LOG_FILE("Aggiornamento effettuato con successo in preferenze",LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE("Impossibile aggiornare in preferenze",LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
+    if(query.exec())
     {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE("Aggiornamento effettuato con successo in preferenze",LOG_INFO_ALL,QIODevice::Append);
+    }
+    else{
+        LOG_FILE("Impossibile aggiornare in preferenze",LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
+		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
     }
 }
 
@@ -189,20 +177,14 @@ void DatabaseSql::insertConfigurazione(QString m_configurazione)
 {
     QSqlQuery query;
     query.prepare("INSERT INTO configurazione VALUES("+m_configurazione+")");
-    try{
-        if(query.exec())
-        {
-            LOG_FILE("Inserimento effettuato con successo in configurazione",LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE("Impossibile inserire in configurazione",LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		    throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
+    if(query.exec())
     {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE("Inserimento effettuato con successo in configurazione",LOG_INFO_ALL,QIODevice::Append);
+    }
+    else{
+        LOG_FILE("Impossibile inserire in configurazione",LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
+		    throw InvalidQuery(query.lastError().text().toStdString().c_str());   
     }
 }
 
@@ -210,212 +192,207 @@ void DatabaseSql::updateConfigurazione(QString m_configurazione)
 {
      QSqlQuery query;
     query.prepare("UPDATE configurazione SET "+m_configurazione+" WHERE id='1'");
-    try{
-        if(query.exec())
-        {
-            LOG_FILE("Aggiornamento effettuato con successo in configurazione",LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE("Impossibile aggiornare in configurazione",LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		    throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
+    if(query.exec())
     {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE("Aggiornamento effettuato con successo in configurazione",LOG_INFO_ALL,QIODevice::Append);
+    }
+    else{
+        LOG_FILE("Impossibile aggiornare in configurazione",LOG_ERROR_ALL,QIODevice::Append);
+        LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
+		    throw InvalidQuery(query.lastError().text().toStdString().c_str());   
     }
 }
 
-QStringList DatabaseSql::selectQueryWhile(QString query_select, int m_value)
+//Esegue la query, associando gli eventuali valori ai segnaposto
+static bool esegui(QSqlQuery &query, const QString &testo, const DatabaseSql::Valori &valori)
+{
+    //Senza valori l'esecuzione e' diretta: un solo scambio con il server e
+    //sono ammesse piu' istruzioni separate da ";"
+    if(valori.inOrdine.isEmpty() && valori.perNome.isEmpty())
+        return query.exec(testo);
+    if(!query.prepare(testo))
+        return false;
+    for(const QVariant &valore : valori.inOrdine)
+        query.addBindValue(valore);
+    for(auto it = valori.perNome.constBegin(); it != valori.perNome.constEnd(); ++it)
+        query.bindValue(it.key(), it.value());
+    return query.exec();
+}
+
+//Registra l'errore e lo restituisce come eccezione
+static InvalidQuery registraErrore(const QSqlQuery &query, const QString &messaggio)
+{
+    const QString errore = query.lastError().text();
+    LOG_FILE(messaggio,LOG_ERROR_ALL,QIODevice::Append);
+    LOG_FILE(errore,LOG_ERROR_ALL,QIODevice::Append);
+    return InvalidQuery(errore.toStdString());
+}
+
+QSqlQuery DatabaseSql::selectQueryExec(const QString &query_select, const Valori &valori)
 {
     QSqlQuery query;
+    if(!esegui(query, query_select, valori))
+        registraErrore(query, "Impossibile selezionare");
+    return query;
+}
+
+QStringList DatabaseSql::selectQueryWhile(const QString &query_select, int m_value, const Valori &valori)
+{
+    QSqlQuery query;
+    if(!esegui(query, query_select, valori))
+        throw registraErrore(query, "Impossibile selezionare");
+
     QStringList m_select;
-    query.prepare(query_select);
-    try{
-        if(query.exec())
-        {
-          while(query.next()){
-            m_select << query.value(m_value).toString();
-          }
-        }
-        else{
-            LOG_FILE("Impossibile selezionare",LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
-    {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-    }
+    while(query.next())
+        m_select << query.value(m_value).toString();
     return m_select;
 }
 
-QSqlRecord DatabaseSql::selectQueryWhileList(QString query_select)
+QSqlRecord DatabaseSql::selectQueryWhileList(const QString &query_select)
 {
     QSqlQueryModel query;
     QSqlRecord m_select;
     query.setQuery(query_select);
-    try{
-        for(int i=0; i < query.rowCount(); i++)
-        {
-            m_select = query.record(i);
-        }
-    }
-    catch(FabariaException e)
+    for(int i=0; i < query.rowCount(); i++)
     {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        m_select = query.record(i);
     }
     return m_select;
 }
 
-QVariant DatabaseSql::selectQuery(QString query_select, int m_value)
+QVariant DatabaseSql::selectQuery(const QString &query_select, int m_value, const Valori &valori)
+{
+    QSqlQuery query = selectQueryExec(query_select, valori);
+    return query.next() ? query.value(m_value) : QVariant();
+}
+
+QVariant DatabaseSql::selectQueryString(const QString &query_select, const QString &m_value, const Valori &valori)
+{
+    QSqlQuery query = selectQueryExec(query_select, valori);
+    return query.next() ? query.value(m_value) : QVariant();
+}
+
+void DatabaseSql::insertQuery(const QString &query_insert, const QString &m_table, const Valori &valori)
 {
     QSqlQuery query;
-    QVariant m_select;
-    query.prepare(query_select);
-    try{
-        if(query.exec())
-        {   if(query.next())
-              m_select = query.value(m_value);
-            else return m_select == "";
-        }          
-        else{
-            return m_select = query.lastError().text();
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
-    {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-    }
-    return m_select;
+    if(!esegui(query, query_insert, valori))
+        throw registraErrore(query, "Impossibile inserire in "+m_table);
+    LOG_FILE("Inserimento effettuato con successo in "+m_table,LOG_INFO_ALL,QIODevice::Append);
 }
 
-QVariant DatabaseSql::selectQueryString(QString query_select, QString m_value)
+void DatabaseSql::updateQuery(const QString &query_update, const QString &m_table, const Valori &valori)
 {
     QSqlQuery query;
-    QVariant m_select;
-    query.prepare(query_select);
-    try{
-        if(query.exec())
-        {   
-            if(query.next())
-              m_select = query.value(m_value);
-            else return m_select == "";
-        }
-        else{
-            return m_select = query.lastError().text();
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
-    {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-    }
-    return m_select;
+    if(!esegui(query, query_update, valori))
+        throw registraErrore(query, "Impossibile aggiornare "+m_table);
+    LOG_FILE("Aggiornamento effettuato con successo in "+m_table,LOG_INFO_ALL,QIODevice::Append);
 }
 
-void DatabaseSql::insertQuery(QString query_insert, QString m_table)
-{
-   QSqlQuery query;
-    query.prepare(query_insert);
-    try{
-        if(query.exec())
-        {
-            LOG_FILE(QString("Inserimento effettuato con successo in "+m_table),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE(QString("Impossibile inserire in "+m_table),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
-    {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-    }
-}
-
-void DatabaseSql::insertQueryLog(QString query_insert)
-{
-  QSqlQuery query;
-    query.prepare(query_insert);
-    try{
-        if(query.exec())
-        {
-            qDebug() << QString("Inserimento effettuato con successo in "+query_insert);
-        }
-        else{
-            qDebug() << QString("Impossibile inserire in "+query_insert);
-            qDebug() << query.lastError().text();
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
-    {
-        qDebug() << QString(e.what());
-    }
-}
-
-void DatabaseSql::updateQuery(QString query_update, QString m_table)
-{
-   QSqlQuery query;
-    query.prepare(query_update);
-    try{
-        if(query.exec())
-        {
-            LOG_FILE(QString("Aggiornamento effettuato con successo in "+m_table),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE(QString("Aggiornamento inserire in "+m_table),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
-    {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-    }
-}
-
-void DatabaseSql::eliminaQuery(QString query_elimina, QString m_table)
+void DatabaseSql::eliminaQuery(const QString &query_elimina, const QString &m_table, const Valori &valori)
 {
     QSqlQuery query;
-    query.prepare(query_elimina);
-    try{
-        if(query.exec())
-        {
-            LOG_FILE(QString("Aggiornamento effettuato con successo in "+m_table),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE(QString("Aggiornamento inserire in "+m_table),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		        throw InvalidQuery(query.lastError().text().toStdString().c_str());   
-        }
-    }
-    catch(FabariaException e)
-    {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-    }
+    if(!esegui(query, query_elimina, valori))
+        throw registraErrore(query, "Impossibile eliminare da "+m_table);
+    LOG_FILE("Eliminazione effettuata con successo da "+m_table,LOG_INFO_ALL,QIODevice::Append);
 }
 
-void DatabaseSql::queryExec(QString query, QString table_or_sql)
+void DatabaseSql::queryExec(const QString &query, const QString &table_or_sql, const Valori &valori)
 {
-   QSqlQuery query_ex;
-   query_ex.prepare(query);
-   try{
-      if(query_ex.exec())
-          qDebug() << QString("Query exec effettuata correttamente: "+table_or_sql);
-      else{
-          qDebug() << QString("Query exec non effettuata correttamente: "+table_or_sql);
-          qDebug() << query_ex.lastError().text();
-		      throw InvalidQuery(query_ex.lastError().text().toStdString().c_str()); 
-      }
-   }
-   catch(FabariaException e)
-   {
-      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-   }
+    QSqlQuery query_ex;
+    if(!esegui(query_ex, query, valori))
+        throw registraErrore(query_ex, "Query non effettuata correttamente: "+table_or_sql);
+    qDebug() << QString("Query exec effettuata correttamente: "+table_or_sql);
+}
+
+bool DatabaseSql::eseguiQuery(const QString &query, const QString &m_table, const Valori &valori,
+                              QString *errore)
+{
+    QSqlQuery query_ex;
+    if(esegui(query_ex, query, valori))
+        return true;
+    if(errore)
+        *errore = query_ex.lastError().text();
+    registraErrore(query_ex, "Query non riuscita su "+m_table);
+    return false;
+}
+
+namespace {
+
+//Stato della transazione in corso
+int annidamento = 0;
+bool daAnnullare = false;
+//Righe di log da scrivere a transazione conclusa, perche' un annullamento non le cancelli
+QList<QPair<QString,QString> > logInAttesa;
+
+void scrivi_log_in_attesa()
+{
+    const QList<QPair<QString,QString> > righe = logInAttesa;
+    logInAttesa.clear();
+    for(const QPair<QString,QString> &riga : righe)
+        DatabaseSql::insertQueryLog(riga.first, riga.second);
+}
+
+//Chiude la transazione piu' esterna annullando le scritture
+void annulla()
+{
+    QSqlDatabase::database().rollback();
+    scrivi_log_in_attesa();
+}
+
+}
+
+DatabaseSql::Transazione::Transazione() :
+    confermata(false)
+{
+    if(annidamento == 0){
+        daAnnullare = false;
+        QSqlDatabase db = QSqlDatabase::database();
+        if(!db.transaction())
+            throw InvalidQuery(db.lastError().text().toStdString().c_str());
+    }
+    ++annidamento;
+}
+
+DatabaseSql::Transazione::~Transazione()
+{
+    if(confermata)
+        return;
+    daAnnullare = true;
+    if(--annidamento == 0)
+        annulla();
+}
+
+void DatabaseSql::Transazione::conferma()
+{
+    if(confermata)
+        return;
+    if(annidamento > 1){
+        --annidamento;
+        confermata = true;
+        return;
+    }
+    QSqlDatabase db = QSqlDatabase::database();
+    if(daAnnullare)
+        throw InvalidQuery("Una delle scritture non e' riuscita: le modifiche sono state annullate");
+    if(!db.commit()){
+        const QString errore = db.lastError().text();
+        LOG_FILE("Conferma della transazione non riuscita: "+errore,LOG_ERROR_ALL,QIODevice::Append);
+        throw InvalidQuery(errore.toStdString().c_str());
+    }
+    annidamento = 0;
+    confermata = true;
+    scrivi_log_in_attesa();
+}
+
+void DatabaseSql::insertQueryLog(const QString &livello, const QString &linea)
+{
+    if(annidamento > 0){
+        logInAttesa << qMakePair(livello, linea);
+        return;
+    }
+    //Non passa da LOG_FILE: un errore del log non deve generare altro log
+    QSqlQuery query;
+    if(!esegui(query, "INSERT INTO fabarialog(log_error,logo_linea,dataLog) VALUES(?,?,?)",
+               QVariantList() << livello << linea << QDate::currentDate().toString("yyyy-MM-dd")))
+        qWarning() << "LOG_FILE:" << query.lastError().text() << linea;
 }

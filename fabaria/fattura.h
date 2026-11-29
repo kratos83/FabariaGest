@@ -41,6 +41,7 @@
 #ifndef FATTURA_H
 #define FATTURA_H
 
+#include <QPointer>
 #include <QtSql>
 #include <QtGui>
 #include <QtPrintSupport/QPrinter>
@@ -55,6 +56,8 @@
 #include "fattura_elettronica.h"
 #include "ui_fattura.h"
 
+
+class ElencoDocumento;
 
 namespace Ui {
 class fattura;
@@ -80,12 +83,8 @@ public slots:
     void elimina_fattura();
     void elimina_riga();
     void vis_dati_fattura_prodotti();
-    void cerca_prodotti();
     void aggiorna_fattura_prodotti();
     void agg_fatt_prodotti(QModelIndex index);
-    void clickgrid_prodotti();
-    void filtro();
-    void cerca_dxt_prodotti(const QString &);
     void esporta_pdf_prodotti();
     void stampa_prodotti();
     void preview_prodotti(QPrinter *printer);
@@ -99,7 +98,7 @@ public slots:
 
 private:
     QSqlRelationalTableModel *mod_grid;
-    QSortFilterProxyModel *model;
+    ElencoDocumento *elenco_documento;
     dialog_fattura *dg;
     fattura_elettronica *fatt_elet;
     QAction *esporta_fattura,*esporta_pdf,*send_mail;
@@ -109,5 +108,5 @@ private:
 };
 
 //Esterno fattura
-extern fattura *fatt_vendita;
+extern QPointer<fattura> fatt_vendita;
 #endif // FATTURA_H

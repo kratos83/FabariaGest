@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -42,8 +42,11 @@
   Classi FabariaGest
  ********************************/
 #include "ui_mainwindow.h"
-#include "DropboxFabaria.h"
 #include "mainwindow.h"
+#include "pannello_scadenze.h"
+#include "ricalcola_importi.h"
+#include "rientro_magazzino.h"
+#include "statistiche.h"
 #include "classe.h"
 #include "about.h"
 #include "user.h"
@@ -51,7 +54,9 @@
 #include "esci.h"
 #include "pluginmanager.h"
 #include "luxuryim.h"
-#include "button.h"
+#include "barra_laterale.h"
+#include "aggiornamento_db.h"
+#include "tema.h"
 #include "minitutorial.h"
 #include "../initdb/connessione.h"
 
@@ -72,6 +77,8 @@
 #include <QDesktopServices>
 #include <QApplication>
 #include <QProcess>
+#include <QTimer>
+#include <QShortcut>
 
 /*******************************
   Classi c++
@@ -80,13 +87,14 @@
 #include <iostream>
 #include "defines.h"
 #include "databasesql.h"
+#include "versione.h"
 
 using namespace Defines;
 using namespace DatabaseSql;
 
 MainWindow *form = 0;
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
+MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), mdiArea(0)
 {
     if(form)
         delete form;
@@ -99,10 +107,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     interfaccia();
     read();
     core();
-    orologio();
     createStatusBar();
     gestioneplugin();
-    load_style(getPreferenzeSql("SelTema").toString());
+    Tema::applica(getPreferenzeSql("SelTema").toString());
+    aggiorna_barra();
 
 }
 void MainWindow::createActions(){
@@ -170,27 +178,27 @@ void MainWindow::interfaccia(){
     pluginDir = new QDir( QCoreApplication::applicationDirPath()+"/plugin/" );
     loader = new QPluginLoader;
 
-    mdiArea = new QMdiArea(this);
+    //Menu laterale a sinistra, finestre di lavoro a destra
+    QWidget *centro = new QWidget(this);
+    barra = new BarraLaterale(centro);
+    mdiArea = new QMdiArea(centro);
     mdiArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     mdiArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    mdiArea->dumpObjectTree();
-    setCentralWidget(mdiArea);
-
-    cl1 = new classe(this);
-    cl2 = new classe(this);
-    cl3 = new classe(this);
-    cl4 = new classe(this);
-    cl5 = new classe(this);
-
-    dockWidget->setObjectName("Top");
-    dockWidget->setFloating(false);
-    dockWidget->setTitleBarWidget(new QWidget);
-    dock = new QDockWidget(this);
-    dock->setObjectName("Top");
-    dock->setFloating(false);
-    dock->setTitleBarWidget(new QWidget);
-    dock->setWidget(tabWidget);
-    addDockWidget(Qt::TopDockWidgetArea, dock);
+    mdiArea->setBackground(palette().window());
+    QHBoxLayout *affiancate = new QHBoxLayout(centro);
+    affiancate->setContentsMargins(0,0,0,0);
+    affiancate->setSpacing(0);
+    affiancate->addWidget(barra);
+    affiancate->addWidget(mdiArea, 1);
+    setCentralWidget(centro);
+    connect(barra,&BarraLaterale::home,this,&MainWindow::vai_home);
+    connect(barra,&BarraLaterale::sostieni,this,&MainWindow::open_link);
+    //Il menu laterale resta aperto o chiuso come l'ultima volta
+    barra->imposta_chiusa(settingsManager->generalValue("Interfaccia/menuLateraleChiuso",false).toBool());
+    connect(barra,&BarraLaterale::chiusa_cambiata,this,[this](bool chiusa){
+        settingsManager->setGeneralValue("Interfaccia/menuLateraleChiuso",chiusa);
+    });
+    connect(new QShortcut(QKeySequence(Qt::Key_F9),this),&QShortcut::activated,barra,&BarraLaterale::alterna);
 
     connect(actionAbout_2,SIGNAL(triggered()),this,SLOT(onactionAbout()));
     actionAbout_2->setIconVisibleInMenu(true);
@@ -209,15 +217,7 @@ void MainWindow::interfaccia(){
     actionAbout_Qt->setIconVisibleInMenu(true);
     connect(actionPreferenze,SIGNAL(triggered()),this,SLOT(settings()));
     actionPreferenze->setIconVisibleInMenu(true);
-    connect(preferenze_2,SIGNAL(clicked()),this,SLOT(settings()));
-    connect(about_luxury_2,SIGNAL(clicked()),this,SLOT(onactionAbout()));
     connect(actionCaterorie_libri,SIGNAL(triggered()),this,SLOT(categorie()));;
-    connect(about_qt_2,SIGNAL(clicked()),this,SLOT(onactiondatabasetriggered()));
-    connect(categoria_2,SIGNAL(clicked()),this,SLOT(categorie()));
-    connect(cl2_2,SIGNAL(clicked()),this,SLOT(gest_fatt_acq()));
-    connect(scadenze_2,SIGNAL(clicked()),this,SLOT(gest_fattura_v()));
-    connect(clienti_3,SIGNAL(clicked()),this,SLOT(onclienti()));
-    connect(libri_2,SIGNAL(clicked()),this,SLOT(onarticoli()));
     connect(actionCalcola_codicefiscale,SIGNAL(triggered()),this,SLOT(gest_codfisc()));
     connect(actionAnagrafica_pagamenti,SIGNAL(triggered()),this,SLOT(gest_pagamento()));
     connect(actionCausali_di_trasporto,SIGNAL(triggered()),this,SLOT(gest_causali()));
@@ -229,7 +229,6 @@ void MainWindow::interfaccia(){
     connect(actionFattura_di_vendita_2,SIGNAL(triggered()),this,SLOT(gest_fattura_v()));
     connect(actionCarico_magazzino,SIGNAL(triggered()),this,SLOT(vis_carico_magazzino()));
     connect(actionScarico_magazzino,SIGNAL(triggered()),this,SLOT(vis_scarico_magazzino()));
-    connect(cod_fiscale,SIGNAL(clicked()),this,SLOT(gest_codfisc()));
     connect(actionInstalla_plugin,SIGNAL(triggered()),this,SLOT(installa_plugin()));
     connect(actionGestione_misure,SIGNAL(triggered()),this,SLOT(gest_misure()));
     connect(actionGestione_scadenze,SIGNAL(triggered()),this,SLOT(gest_scadenze()));
@@ -240,87 +239,28 @@ void MainWindow::interfaccia(){
     connect(actionAnagrafica_listini,SIGNAL(triggered()),this,SLOT(gest_listini()));
     connect(actionGestione_ordini,SIGNAL(triggered()),this,SLOT(gest_ordini()));
     connect(actionGestione_DDT,SIGNAL(triggered()),this,SLOT(gest_ddt()));
-    connect(esci_fabaria,SIGNAL(clicked()),this,SLOT(onclose()));
-    connect(ana_forn,SIGNAL(clicked()),this,SLOT(gest_fornitori()));
-    connect(ana_pagam,SIGNAL(clicked()),this,SLOT(gest_pagamento()));
-    connect(ana_iva,SIGNAL(clicked()),this,SLOT(gest_iva()));
-    connect(ana_causali,SIGNAL(clicked()),this,SLOT(gest_causali()));
-    connect(ana_banche,SIGNAL(clicked()),this,SLOT(gest_banca()));
-    connect(ana_azienda,SIGNAL(clicked()),this,SLOT(azienda_cod()));
-    connect(ana_listini,SIGNAL(clicked()),this,SLOT(gest_listini()));
-    connect(scadenze_gest,SIGNAL(clicked()),this,SLOT(gest_scadenze()));
-    connect(misura_gest,SIGNAL(clicked()),this,SLOT(gest_misure()));
-    connect(ch_ann_cont,SIGNAL(clicked()),this,SLOT(gest_anno_cont()));
-    connect(sel_anno_es,SIGNAL(clicked()),this,SLOT(gest_sel_anno()));
-    connect(preventivi_gest,SIGNAL(clicked()),this,SLOT(gest_preventivi()));
-    connect(ordine_gest,SIGNAL(clicked()),this,SLOT(gest_ordini()));
-    connect(doc_trasporto,SIGNAL(clicked()),this,SLOT(gest_ddt()));
-    connect(caric_maga,SIGNAL(clicked()),this,SLOT(vis_carico_magazzino()));
-    connect(scar_maga,SIGNAL(clicked()),this,SLOT(vis_scarico_magazzino()));
-    connect(riba_em,SIGNAL(clicked()),this,SLOT(gest_dist_riba()));
-    connect(install_plugin,SIGNAL(clicked()),this,SLOT(installa_plugin()));
     connect(actionAggiorna_database,SIGNAL(triggered()),this,SLOT(aggiorna_database()));
-    connect(agg_database,SIGNAL(clicked()),this,SLOT(aggiorna_database()));
     connect(actionVisualizza_storico_email,SIGNAL(triggered()),this,SLOT(vis_storico_mail()));
-    connect(storico_mail,SIGNAL(clicked()),this,SLOT(vis_storico_mail()));
     connect(actionRicerca_aggiornamento,SIGNAL(triggered()),this,SLOT(gest_update()));
-    connect(agg_button,SIGNAL(clicked()),this,SLOT(gest_update()));
-    connect(vis_statistiche,SIGNAL(clicked()),this,SLOT(gest_esistenza()));
-    connect(actionVisualizza_statitiche,SIGNAL(triggered()),this,SLOT(gest_esistenza()));
+    connect(actionVisualizza_statitiche,SIGNAL(triggered()),this,SLOT(gest_statistiche()));
     connect(actionRegistro_iva,SIGNAL(triggered()),this,SLOT(gest_registro_iva()));
-    connect(registro_iva,SIGNAL(clicked()),this,SLOT(gest_registro_iva()));
     connect(actionAnagrafica_agenti,SIGNAL(triggered()),this,SLOT(gest_agenti()));
-    connect(button_agenti,SIGNAL(clicked()),this,SLOT(gest_agenti()));
     connect(actionSituazione_agenti_2,SIGNAL(triggered()),this,SLOT(gest_riep_agenti()));
-    connect(sit_agent,SIGNAL(clicked()),this,SLOT(gest_riep_agenti()));
-    connect(actionBackup_e_ripristino_con_DropBox,SIGNAL(triggered()),this,SLOT(gest_dropbox()));
-    connect(add_dropbox,SIGNAL(clicked()),this,SLOT(gest_dropbox()));
     connect(actionSeleziona_azienda,SIGNAL(triggered()),this,SLOT(selAzienda()));
-    connect(sel_azienda,SIGNAL(clicked()),this,SLOT(selAzienda()));
-    connect(crea_magazzino,SIGNAL(clicked()),this,SLOT(createMagazzino()));
     connect(actionCrea_magazzino,SIGNAL(triggered()),this,SLOT(createMagazzino()));
-    connect(sel_magazzino,SIGNAL(clicked()),this,SLOT(setMagazzino()));
     connect(actionSeleziona_magazzino,SIGNAL(triggered()),this,SLOT(setMagazzino()));
     onwid();
     azienda_ok();
-    reload_data();
-    reload_lista_cmq();
-    reload_data_anno();
-    reload_data_mese_prec();
-    reload_data_mese_succ();
+    //Controllo dei documenti salvati con importi errati
+    QAction *ricalcolo = menuStrumenti_2->addAction(QIcon::fromTheme("aggiorna"),
+            qApp->translate("MainWindow","Ricalcola importi dei documenti..."));
+    connect(ricalcolo,&QAction::triggered,this,&MainWindow::gest_ricalcolo);
+    QAction *rientro = menuStrumenti_2->addAction(QIcon::fromTheme("aggiorna"),
+            qApp->translate("MainWindow","Rimetti in magazzino la merce di preventivi e ordini..."));
+    connect(rientro,&QAction::triggered,this,&MainWindow::gest_rientro);
     createActions();
     createTrayIcon();
-    conf_link();
-    animationIn(tabWidget);
     connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),this,SLOT(messageClicked(QSystemTrayIcon::ActivationReason)));
-}
-
-void MainWindow::animationIn(QWidget* wid)
-{
-    QGraphicsOpacityEffect *eff = new QGraphicsOpacityEffect(this);
-    wid->setGraphicsEffect(eff);
-    QPropertyAnimation *animation = new QPropertyAnimation(eff, "opacity");
-    animation->setDuration(5000);
-    animation->setStartValue(0.0);
-    animation->setEndValue(1.0);
-    animation->setEasingCurve(QEasingCurve::OutBack);
-    animation->start(QPropertyAnimation::DeleteWhenStopped);
-    if(animation->endValue() == 1.0)
-        wid->setVisible(true);
-}
-
-void MainWindow::conf_link()
-{	
-     label_donate = new classe(groupBox);
-     label_donate->setObjectName(QString::fromUtf8("label_donate"));
-     label_donate->setMaximumSize(QSize(16777215, 80));
-     label_donate->setCursor(QCursor(Qt::PointingHandCursor));
-     label_donate->setPixmap(QPixmap(QString::fromUtf8(":/images/paypal.png")));
-     label_donate->setAlignment(Qt::AlignCenter);
-
-     gridLayout_4->addWidget(label_donate, 5, 1, 3, 1);
-     
-     connect(label_donate,SIGNAL(clicked()),this,SLOT(open_link()));
 }
 
 void MainWindow::open_link()
@@ -329,232 +269,38 @@ void MainWindow::open_link()
       QDesktopServices::openUrl(QUrl(apri_link));
 }
 
-void MainWindow::orologio(){
-    cl = new AnalogClock(dockWidget);
-    cl->show();
-}
-
 void MainWindow::onwid(){
 
-    QMdiSubWindow *s = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    s->setWidget(groupBox);
+    //Pagina iniziale con le scadenze
+    QWidget *pagina = new QWidget;
+    pannello_scadenze = new PannelloScadenze(pagina);
+    QVBoxLayout *disposizione = new QVBoxLayout(pagina);
+    disposizione->addWidget(pannello_scadenze);
+    connect(pannello_scadenze,&PannelloScadenze::apriGestione,this,&MainWindow::gest_scadenze);
+    connect(pannello_scadenze,&PannelloScadenze::apriScadenza,this,&MainWindow::apri_scadenza);
 
-    mdiArea->addSubWindow(s);
+    pagina_iniziale = new QMdiSubWindow(this,Qt::FramelessWindowHint);
+    pagina_iniziale->setWidget(pagina);
+    mdiArea->addSubWindow(pagina_iniziale);
+    pagina->showMaximized();
+}
 
-    groupBox->showMaximized();
+void MainWindow::vai_home()
+{
+    mdiArea->setActiveSubWindow(pagina_iniziale);
+    pagina_iniziale->showMaximized();
+}
+
+void MainWindow::aggiorna_barra()
+{
+    barra->popola({{menuAnagrafica,"utenti"}, {menuDocumenti,"documento"}, {menuMagazzino,"magazzino"},
+                   {menuGestione,"calendario"}, {menuGestione_iva,"grafico"}, {menuStrumenti_2,"impostazioni"},
+                   {menuInformazioni,"informazioni"}}, close_ac);
 }
 
 void MainWindow::reload_all()
 {
-      reload_data();
-      reload_data_anno();
-      reload_data_mese_prec();
-      reload_data_mese_succ();
-      reload_lista_cmq();
-}
-
-void MainWindow::reload_data(){
-    QString str,str2, st1,st;
-    QSqlQuery query;
-    connect(cl1,SIGNAL(clicked()),this,SLOT(gest_scadenze()));
-    cl1->clear();
-    query.exec("select count(id),DATEDIFF(data_scadenza,CURDATE()),tipo_doc,num_doc from scadenze where flag_sc='N'");
-      while(query.next()){
-
-        if(query.value(1).toInt() == 0){
-            cl1->clear();
-            st.clear();
-            str = query.value(0).toString();
-            st = qApp->translate("MainWindow","Vi sono ")+str+ qApp->translate("MainWindow"," scadenze");
-            cl1->setText(st);
-        }
-        else if(query.value(1).toString().mid(0, 1) == "-")
-        {
-            cl1->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Sono passati ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl1->setText(st1);
-        }
-        else{
-            cl1->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Mancano ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl1->setText(st1);
-            }
-    }
-    cl1->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-    QFont font("Arial",14,75);
-    font.setUnderline(true);
-    cl1->setFont(font);
-    cl1->setCursor(QCursor(Qt::PointingHandCursor));
-    cl1->show();
-    gridLayout_15->addWidget(cl1,6, 0, 1, 8);
-}
-
-void MainWindow::reload_data_mese_prec()
-{
-    QString str,str2, st1,st;
-    QSqlQuery query;
-    connect(cl2,SIGNAL(clicked()),this,SLOT(gest_scadenze_1()));
-    cl2->clear();
-    query.exec("select count(id),DATEDIFF(data_scadenza,CURDATE()),tipo_doc,num_doc from scadenze where MONTH(data_scadenza)=month(now())-1 and flag_sc='N' and doc_anno='"+getConfigurazioneSql("EsercizioConfigurazione").toString()+"' order by id");
-      while(query.next()){
-
-        if(query.value(1).toInt() == 0){
-            cl2->clear();
-            st.clear();
-            str = query.value(0).toString();
-            st = qApp->translate("MainWindow","Vi sono ")+str+ qApp->translate("MainWindow"," scadenze");
-            cl2->setText(st);
-        }
-        else if(query.value(1).toString().mid(0, 1) == "-")
-        {
-            cl1->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Sono passati ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl1->setText(st1);
-        }
-        else{
-            cl2->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Mancano ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl2->setText(st1);
-            }
-    }
-    cl2->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-    QFont font("Arial",14,75);
-    font.setUnderline(true);
-    cl2->setFont(font);
-    cl2->setCursor(QCursor(Qt::PointingHandCursor));
-    cl2->show();
-    gridLayout_10->addWidget(cl2);
-}
-
-void MainWindow::reload_data_mese_succ()
-{
-    QString str,str2, st1,st;
-    QSqlQuery query;
-    connect(cl3,SIGNAL(clicked()),this,SLOT(gest_scadenze_2()));
-    cl3->clear();
-    query.exec("select count(id),DATEDIFF(data_scadenza,CURDATE()),tipo_doc,num_doc from scadenze where MONTH(data_scadenza)=month(now())+1 and flag_sc='N' and doc_anno='"+getConfigurazioneSql("EsercizioConfigurazione").toString()+"' order by id");
-      while(query.next()){
-
-        if(query.value(1).toInt() == 0){
-            cl3->clear();
-            st.clear();
-            str = query.value(0).toString();
-            st = qApp->translate("MainWindow","Vi sono ")+str+ qApp->translate("MainWindow"," scadenze");
-            cl3->setText(st);
-        }
-        else if(query.value(1).toString().mid(0, 1) == "-")
-        {
-            cl1->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Sono passati ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl1->setText(st1);
-        }
-        else{
-            cl3->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Mancano ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl3->setText(st1);
-            }
-    }
-    cl3->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-    QFont font("Arial",14,75);
-    font.setUnderline(true);
-    cl3->setFont(font);
-    cl3->setCursor(QCursor(Qt::PointingHandCursor));
-    cl3->show();
-    gridLayout_12->addWidget(cl3);
-}
-
-void MainWindow::reload_data_anno()
-{
-    QString str,str2, st1,st;
-    QSqlQuery query;
-    connect(cl4,SIGNAL(clicked()),this,SLOT(gest_scadenze_3()));
-    cl4->clear();
-    query.exec("select count(id),DATEDIFF(data_scadenza,CURDATE()),tipo_doc,num_doc from scadenze where YEAR(data_scadenza)=YEAR(CURDATE()) and flag_sc='N' and doc_anno='"+getConfigurazioneSql("EsercizioConfigurazione").toString()+"' order by id");
-      while(query.next()){
-
-        if(query.value(1).toInt() == 0){
-            cl4->clear();
-            st.clear();
-            str = query.value(0).toString();
-            st = qApp->translate("MainWindow","Vi sono ")+str+ qApp->translate("MainWindow"," scadenze");
-            cl4->setText(st);
-        }
-        else if(query.value(1).toString().mid(0, 1) == "-")
-        {
-            cl1->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Sono passati ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl1->setText(st1);
-        }
-        else{
-            cl4->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Mancano ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl4->setText(st1);
-            }
-    }
-    cl4->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-    QFont font("Arial",14,75);
-    font.setUnderline(true);
-    cl4->setFont(font);
-    cl4->setCursor(QCursor(Qt::PointingHandCursor));
-    cl4->show();
-    gridLayout_17->addWidget(cl4);
-}
-
-void MainWindow::reload_lista_cmq()
-{
-    QString str,str2, st1,st;
-    QSqlQuery query;
-    connect(cl5,SIGNAL(clicked()),this,SLOT(gest_scadenze_4()));
-    cl5->clear();
-    query.exec("select count(id),tipo_doc,num_doc from scadenze where doc_anno='"+getConfigurazioneSql("EsercizioConfigurazione").toString()+"' order by id");
-      while(query.next()){
-
-        if(query.value(1).toInt() == 0){
-            cl5->clear();
-            st.clear();
-            str = query.value(0).toString();
-            st = qApp->translate("MainWindow","Vi sono ")+str+ qApp->translate("MainWindow"," scadenze");
-            cl5->setText(st);
-        }
-        else if(query.value(1).toString().mid(0, 1) == "-")
-        {
-            cl1->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Sono passati ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl1->setText(st1);
-        }
-        else{
-            cl5->setText("");
-            st1.clear();
-            str2 = query.value(1).toString();
-            st1 = qApp->translate("MainWindow","Mancano ")+str2+qApp->translate("MainWindow"," giorni alla scadenza della ")+query.value(2).toString()+QString::fromUtf8(" \u00B0 ")+query.value(3).toString();
-            cl5->setText(st1);
-            }
-    }
-    cl5->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-    QFont font("Arial",14,75);
-    font.setUnderline(true);
-    cl5->setFont(font);
-    cl5->setCursor(QCursor(Qt::PointingHandCursor));
-    cl5->show();
-    gridLayout_8->addWidget(cl5);
+    pannello_scadenze->aggiorna();
 }
 
 void MainWindow::gest_scadenze()
@@ -562,31 +308,6 @@ void MainWindow::gest_scadenze()
     sc_fatt = new scadenze(this);
     sc_fatt->setWindowModality(Qt::WindowModal);
 
-    if(cl1->isChecked())
-    {
-        sc_fatt->checkBox->setChecked(false);
-        sc_fatt->list_r->setChecked(true);
-        sc_fatt->lista();
-    }
-    QMdiSubWindow *ws_az = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    ws_az->setWidget(sc_fatt);
-    mdiArea->addSubWindow(ws_az);
-    connect(sc_fatt,SIGNAL(destroyed()),ws_az,SLOT(deleteLater()));
-    sc_fatt->showMaximized();
-    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura gestione scadenze...."));
-
-}
-
-void MainWindow::gest_scadenze_1(){
-    sc_fatt = new scadenze(this);
-    sc_fatt->setWindowModality(Qt::WindowModal);
-
-    if(cl2->isChecked())
-    {
-        sc_fatt->scad_m_p->setChecked(true);
-        sc_fatt->list_r->setChecked(false);
-    }
-
     QMdiSubWindow *ws_az = new QMdiSubWindow(this,Qt::FramelessWindowHint);
     ws_az->setWidget(sc_fatt);
     mdiArea->addSubWindow(ws_az);
@@ -595,63 +316,22 @@ void MainWindow::gest_scadenze_1(){
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura gestione scadenze...."));
 }
 
-void MainWindow::gest_scadenze_2(){
-
-    sc_fatt = new scadenze(this);
-    sc_fatt->setWindowModality(Qt::WindowModal);
-
-    if(cl3->isChecked())
-    {
-        sc_fatt->scad_m_s->setChecked(true);
-        sc_fatt->scad_m_p->setChecked(false);
-        sc_fatt->list_r->setChecked(false);
-    }
-
-    QMdiSubWindow *ws_az = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    ws_az->setWidget(sc_fatt);
-    mdiArea->addSubWindow(ws_az);
-    connect(sc_fatt,SIGNAL(destroyed()),ws_az,SLOT(deleteLater()));
-    sc_fatt->showMaximized();
-    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura gestione scadenze...."));
+void MainWindow::gest_rientro()
+{
+    RientroMagazzino finestra(this);
+    finestra.exec();
 }
 
-void MainWindow::gest_scadenze_3(){
-
-    sc_fatt = new scadenze(this);
-    sc_fatt->setWindowModality(Qt::WindowModal);
-
-    if(cl2->isChecked())
-    {
-        sc_fatt->scad_a_c->setChecked(true);
-        sc_fatt->scad_m_s->setChecked(false);
-        sc_fatt->list_r->setChecked(false);
-    }
-
-    QMdiSubWindow *ws_az = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    ws_az->setWidget(sc_fatt);
-    mdiArea->addSubWindow(ws_az);
-    connect(sc_fatt,SIGNAL(destroyed()),ws_az,SLOT(deleteLater()));
-    sc_fatt->showMaximized();
-    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura gestione scadenze...."));
+void MainWindow::gest_ricalcolo()
+{
+    RicalcolaImporti finestra(this);
+    finestra.exec();
 }
 
-void MainWindow::gest_scadenze_4(){
-
-    sc_fatt = new scadenze(this);
-    sc_fatt->setWindowModality(Qt::WindowModal);
-
-    if(cl5->isChecked())
-    {
-        sc_fatt->checkBox->setChecked(true);
-        sc_fatt->list_r->setChecked(false);
-        sc_fatt->lista_comp();
-    }
-    QMdiSubWindow *ws_az = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    ws_az->setWidget(sc_fatt);
-    mdiArea->addSubWindow(ws_az);
-    connect(sc_fatt,SIGNAL(destroyed()),ws_az,SLOT(deleteLater()));
-    sc_fatt->showMaximized();
-    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura gestione scadenze...."));
+void MainWindow::apri_scadenza(int id)
+{
+    gest_scadenze();
+    sc_fatt->mostra(id);
 }
 
 void MainWindow::gestioneplugin(){
@@ -661,7 +341,6 @@ void MainWindow::gestioneplugin(){
     connect(manager,SIGNAL(pluginLoad(QObject*,QTreeWidgetItem*)),this,SLOT(pluginLoad(QObject*,QTreeWidgetItem*)));
     connect(manager,SIGNAL(pluginUnload(QObject*,QTreeWidgetItem*)),this,SLOT(pluginUnload(QObject*,QTreeWidgetItem*)));
 
-    connect(gest_plugin,SIGNAL(clicked()),manager,SLOT(exec()));
     connect(actionGestione_plugin,SIGNAL(triggered()),manager,SLOT(exec()));
 
     manager->leggiplugin();
@@ -721,99 +400,32 @@ bool MainWindow::loadImPlugin(QObject *plug){
 void MainWindow::populateMenus(QObject *plugin){
     Interface_plugin *in = qobject_cast<Interface_plugin *>(plugin);
 
-    if(in->name_menu() == qApp->translate("MainWindow","Strumenti")){
-        addToButton(plugin,in->icona(),in->nameplugin(),strumenti,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuStrumenti_2,SLOT(avvia_widget()));
-    }
-    else if(in->name_menu() == qApp->translate("MainWindow","Anagrafica")){
-        addToButton(plugin,in->icona(),in->nameplugin(),file,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuAnagrafica,SLOT(avvia_widget()));
-    }
-    else if(in->name_menu() == qApp->translate("MainWindow","Gestione")){
-        addToButton(plugin,in->icona(),in->nameplugin(),documenti,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuDocumenti,SLOT(avvia_widget()));
-    }
-    else if(in->name_menu() == qApp->translate("MainWindow","Plugin")){
-        addToButton(plugin,in->icona(),in->nameplugin(),plugin_tab,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuPlugin_2,SLOT(avvia_widget()));
-    }
+    QMenu *menu = 0;
+    if(in->name_menu() == qApp->translate("MainWindow","Strumenti"))
+        menu = menuStrumenti_2;
+    else if(in->name_menu() == qApp->translate("MainWindow","Anagrafica"))
+        menu = menuAnagrafica;
+    else if(in->name_menu() == qApp->translate("MainWindow","Gestione"))
+        menu = menuDocumenti;
+    else if(in->name_menu() == qApp->translate("MainWindow","Plugin"))
+        menu = menuPlugin_2;
+    if(menu)
+        addToMenu(plugin,in->icona(),in->nameplugin(),menu,SLOT(avvia_widget()));
+    //Il menu laterale si aggiorna quando il caricamento e' finito
+    QTimer::singleShot(0,this,&MainWindow::aggiorna_barra);
 }
 
 void MainWindow::addToMenu(QObject *plugin, QIcon ico, const QString &name, QMenu *menu_add, const char *member){
 
-        QAction *action = new QAction(ico,name, plugin);
-        connect(action, SIGNAL(triggered()), this, member);
-             menu_add->addAction(action);
-             menu_add->addSeparator();
+    //L'azione appartiene al plugin: sparisce quando il plugin viene scaricato
+    QAction *action = new QAction(ico,name, plugin);
+    connect(action, SIGNAL(triggered()), this, member);
+    menu_add->addAction(action);
 }
 
-void MainWindow::addToButton(QObject *plugin, QIcon ico, const QString &name, QWidget *wid_add, const char *member){
-
-	Interface_plugin *in = qobject_cast<Interface_plugin *>(plugin);
-	button *button_wid = new button(wid_add,plugin,ico,name);
-	if(in->name_menu() == qApp->translate("MainWindow","Plugin"))
-	{
-	    horizontalLayout->addWidget(button_wid);
-	    connect(button_wid,SIGNAL(clicked(QObject*)),this,member);
-	}
-	else if(in->name_menu() == qApp->translate("MainWindow","Strumenti"))
-	{	
-	    gridLayout_5->addWidget(button_wid);
-	    connect(button_wid,SIGNAL(clicked(QObject*)),this,member);
-	}
-	else if(in->name_menu() == qApp->translate("MainWindow","Anagrafica"))
-	{
-	    gridLayout_23->addWidget(button_wid);
-	    connect(button_wid,SIGNAL(clicked(QObject*)),this,member);
-	}
-	else if(in->name_menu() == qApp->translate("MainWindow","Gestione"))
-	{
-	    gridLayout_24->addWidget(button_wid);
-	    connect(button_wid,SIGNAL(clicked(QObject*)),this,member);
-	}
-}
-
-void MainWindow::removePopulateMenus(QObject *plugin)
+void MainWindow::removePopulateMenus(QObject *)
 {
-    Interface_plugin *in = qobject_cast<Interface_plugin *>(plugin);
-    if(in->name_menu() == qApp->translate("MainWindow","Strumenti")){
-        removeToButton(plugin,in->icona(),in->nameplugin(),strumenti,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuStrumenti_2,SLOT(avvia_widget()));
-    }
-    else if(in->name_menu() == qApp->translate("MainWindow","Anagrafica")){
-        removeToButton(plugin,in->icona(),in->nameplugin(),file,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuAnagrafica,SLOT(avvia_widget()));
-    }
-    else if(in->name_menu() == qApp->translate("MainWindow","Plugin")){
-        removeToButton(plugin,in->icona(),in->nameplugin(),plugin_tab,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuPlugin_2,SLOT(avvia_widget()));
-    }
-    else if(in->name_menu() == qApp->translate("MainWindow","Gestione")){
-        removeToButton(plugin,in->icona(),in->nameplugin(),documenti,SLOT(avvia_button_widget(QObject*)));
-        addToMenu(plugin,in->icona(),in->nameplugin(),menuDocumenti,SLOT(avvia_widget()));
-    }
-}
-
-void MainWindow::removeToButton(QObject *plugin, QIcon ico, const QString &name, QWidget *wid_add, const char *member)
-{
-    button *button_wid = new button(wid_add,plugin,ico,name);
-    disconnect(button_wid,SIGNAL(clicked(QObject*)),this,member);
-    QLayoutItem *item = horizontalLayout->takeAt(manager->treeWidget->currentIndex().row());
-    if(item != 0)
-    {
-        delete item->widget();
-        delete item;
-    }
-}
-
-void MainWindow::avvia_button_widget(QObject *plugin)
-{
-    button *action = qobject_cast<button *>(sender());
-    Interface_plugin *iBrush = qobject_cast<Interface_plugin *>(plugin);
-    QString brush = action->text();
-    brush = iBrush->nameplugin();
-
-    iBrush->creaWidget()->show();
+    QTimer::singleShot(0,this,&MainWindow::aggiorna_barra);
 }
 
 void MainWindow::avvia_widget(){
@@ -869,12 +481,12 @@ void MainWindow::core(){
             case QMessageBox::Ok:
                  //Open backup
                  avvia_backup();
-                 updateConfigurazione("BackupDate='"+QDate::currentDate().toString("yyyy-MM-dd")+"'");
+                 updateConfigurazione("BackupDate='"+Defines::testoSql(QDate::currentDate().toString("yyyy-MM-dd"))+"'");
                  box->close();
                  break;
             case QMessageBox::Cancel:
                  //Close
-                 updateConfigurazione("BackupDate='"+QDate::currentDate().toString("yyyy-MM-dd")+"'");
+                 updateConfigurazione("BackupDate='"+Defines::testoSql(QDate::currentDate().toString("yyyy-MM-dd"))+"'");
                  box->close();
                  break;
             }
@@ -889,9 +501,7 @@ void MainWindow::avvio_licenza(){
 }
 
 void MainWindow::azienda_ok(){
-    QSqlQuery query;
-            query.prepare("select * from azienda");
-            query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from azienda");
             if(query.next()){
 
             }
@@ -977,7 +587,6 @@ void MainWindow::read(){
    if(getConfigurazioneSql("VersioneMain").toString() == "freeware"){
         QString t2 = "freeware";
         titolo(t2);
-        preferenze_2->setEnabled(true);
         actionPreferenze->setEnabled(true);
     }
 
@@ -992,15 +601,11 @@ void MainWindow::read(){
 
 void MainWindow::enable_menu(){
     QMainWindow::menuBar()->setVisible(true);
-    groupBox->setVisible(true);
-    dock->setVisible(false);
     retranslateUi(this);
 }
 
 void MainWindow::disable_menu(){
     QMainWindow::menuBar()->setVisible(false);
-    groupBox->setVisible(true);
-    dock->setVisible(true);
     retranslateUi(this);
 }
 
@@ -1027,27 +632,14 @@ void MainWindow::dis_agg_automatico(){
     ag_tray->setVisible(false);
 }
 
-void MainWindow::load_style(const QString &sheetName){
-
-        QFile file(":/qss/" + sheetName.toLower() + ".qss");
-        file.open(QFile::ReadOnly);
-        QString styleSheet = QLatin1String(file.readAll());
-
-        qApp->setStyleSheet(styleSheet);
-        qApp->setStyle(styleSheet);
-}
-
-
 void MainWindow::titolo(QString testo){
 
-    QSqlQuery query;
-    query.prepare("select * from azienda where id='"+getConfigurazioneSql("AziendaID").toString()+"'");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from azienda where id='"+Defines::testoSql(getConfigurazioneSql("AziendaID").toString())+"'");
 
     if(query.next()){
     QString str,title;
         title = "FabariaGest ";
-        str = qApp->translate("MainWindow","rilasciato in licenza a ")+query.value(1).toString()+"  v. "+getConfigurazioneSql("VersioneFabariaGest").toString()+"  ";
+        str = qApp->translate("MainWindow","rilasciato in licenza a ")+query.value(1).toString()+"  v. "+QString(FABARIA_VERSIONE)+"  ";
         setWindowTitle(title+str+testo);
     }
 }
@@ -1130,27 +722,13 @@ void MainWindow::gest_fatt_acq(){
 void MainWindow::gest_fornitori(){
 
     forn = new fornitori(this);
-    forn->setWindowModality(Qt::WindowModal);
-    QMdiSubWindow *ws_forn = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    ws_forn->setWidget(forn);
-    mdiArea->addSubWindow(ws_forn);
-
-    connect(forn,SIGNAL(destroyed()),ws_forn,SLOT(deleteLater()));
-    forn->show();
+    apri_riepilogo(forn);
+    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura anagrafica fornitori...."));
 }
 
 void MainWindow::onclienti()
 {
-    user *user1 = new user(this);
-    user1->setWindowModality(Qt::WindowModal);
-    QMdiSubWindow *ws_user = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    ws_user->setWidget(user1);
-    ws_user->setGeometry(10,10,600,520);
-    mdiArea->addSubWindow(ws_user);
-
-    connect(user1,SIGNAL(destroyed()),ws_user,SLOT(deleteLater()));
-    user1->show();
-    user1->showMaximized();
+    apri_riepilogo(new user(this));
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura utenti...."));
 }
 
@@ -1158,16 +736,8 @@ void MainWindow::onclienti()
 
 void MainWindow::onarticoli()
 {
-    articoli *art = new articoli(this);
-    art->setWindowModality(Qt::WindowModal);
-    QMdiSubWindow *ws_art = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    ws_art->setWidget(art);
-    mdiArea->addSubWindow(ws_art);
-
-    connect(art,SIGNAL(destroyed()),ws_art,SLOT(deleteLater()));
-
-    art->show();
-    art->showMaximized();
+    art = new articoli(this);
+    apri_riepilogo(art);
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura anagrafica prodotti...."));
 }
 
@@ -1289,13 +859,24 @@ void MainWindow::vis_storico_mail()
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura storico email"));
 }
 
-void MainWindow::gest_esistenza()
+void MainWindow::gest_statistiche()
 {
-    es_all = new esistenza_all(this);
-    es_all->setWindowModality(Qt::WindowModal);
-    
-    es_all->exec();
-    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura statitica fatturato/ordinato/preventivato"));
+    apri_riepilogo(new statistiche(this));
+    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura statistiche"));
+}
+
+//Le schermate di riepilogo occupano l'area di lavoro
+void MainWindow::apri_riepilogo(QDialog *finestra)
+{
+    finestra->setWindowModality(Qt::WindowModal);
+    QMdiSubWindow *sub = new QMdiSubWindow(this,Qt::FramelessWindowHint);
+    sub->setWidget(finestra);
+    mdiArea->addSubWindow(sub);
+    connect(finestra,SIGNAL(destroyed()),sub,SLOT(deleteLater()));
+    //Chiusa anche con Esc, la schermata non deve lasciare un riquadro vuoto
+    connect(finestra,&QDialog::finished,finestra,&QObject::deleteLater);
+    sub->showMaximized();
+    finestra->show();
 }
 
 void MainWindow::gest_registro_iva()
@@ -1310,54 +891,17 @@ void MainWindow::gest_registro_iva()
 void MainWindow::gest_agenti()
 {
     prov_agent = new agenti(this);
-    prov_agent->setWindowModality(Qt::WindowModal);
-    QMdiSubWindow *sub_agent = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    sub_agent->setWidget(prov_agent);
-    mdiArea->addSubWindow(sub_agent);
-    
-    connect(prov_agent,SIGNAL(destroyed()),sub_agent,SLOT(deleteLater()));
-    prov_agent->show();
+    apri_riepilogo(prov_agent);
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura anagrafica agenti"));
 }
 
 void MainWindow::gest_riep_agenti()
 {
-    riepilogo_agenti = new riep_agent(this);
-    riepilogo_agenti->setWindowModality(Qt::WindowModal);
-    QMdiSubWindow *sub_agent = new QMdiSubWindow(this,Qt::FramelessWindowHint);
-    sub_agent->setWidget(riepilogo_agenti);
-    mdiArea->addSubWindow(sub_agent);
-    
-    connect(riepilogo_agenti,SIGNAL(destroyed()),sub_agent,SLOT(deleteLater()));
-    riepilogo_agenti->show();
-    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura anagrafica agenti"));
+    apri_riepilogo(new riep_agent(this));
+    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura situazione agenti"));
 }
 
-void MainWindow::gest_dropbox()
-{
-    DropboxFabaria *drop = new DropboxFabaria(this);
-    drop->exec();
-    QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura Backup e Ripristino con DropBox..."));
-}
 
-QString MainWindow::getLineFromCommandOutput(QString command){
-    FILE *file = popen(command.toLatin1(),"r");
-
-                char buffer[100];
-
-                QString line = "";
-                char firstChar;
-
-                if ((firstChar = fgetc(file)) != -1){
-                        line += firstChar;
-                        line += fgets(buffer,100,file);
-                }
-
-                pclose(file);
-
-
-                return line;
-}
 MainWindow::~MainWindow()
 {
     mdiArea->closeAllSubWindows();
@@ -1367,67 +911,35 @@ MainWindow::~MainWindow()
 
 void MainWindow::ex(){
 
-    QProcess *proc = new QProcess();
-    proc->start("/opt/FabariaGest/FabariaGest");
+    //Il nuovo processo deve sopravvivere alla chiusura di quello corrente
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
     exit(0);
 }
 
 void MainWindow::installa_plugin()
 {
-#if defined (Q_OS_LINUX) || defined (Q_OS_FREEBSD)
-    QProcess proc;
-    proc.start("pkexec chmod 777 /opt/FabariaGest/plugin");
-    if(proc.waitForFinished()){
-      QString fileName = QFileDialog::getOpenFileName(this, qApp->translate("MainWindow","Apri file"), QString(), qApp->translate("MainWindow","Plugin FabariaGest(*.zip);;Tutti i file(*.*)"));
-      if(!fileName.isNull()){
-	    extractFileZip(fileName,"/opt/FabariaGest/plugin");
-            QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
-            LOG_FILE(QString::fromUtf8(qApp->translate("MainWindow","FabariaGest::Il plugin è stato installato correttamente").toStdString().c_str()),LOG_INFO_ALL,QIODevice::Append);
-            trayIcon->showMessage("FabariaGest", QString::fromUtf8(qApp->translate("MainWindow","Il plugin è stato installato correttamente...").toStdString().c_str()),ts, 15*10000);
-            ag_tray->setVisible(false);
-      }
-      else{
-        QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
-        LOG_FILE(QString::fromUtf8(qApp->translate("MainWindow","FabariaGest::Il plugin non è stato installato correttamente").toStdString().c_str()),LOG_INFO_ALL,QIODevice::Append);
-            trayIcon->showMessage("FabariaGest", QString::fromUtf8(qApp->translate("MainWindow","Il plugin non è stato installato correttamente...").toStdString().c_str()),ts, 15*10000);
-        ag_tray->setVisible(false);
-      }
-    }
-#elif defined (Q_OS_WIN)
-    QString fileName = QFileDialog::getOpenFileName(this, qApp->translate("MainWindow","Apri file"), QString(), qApp->translate("MainWindow","Plugin FabariaGest(*.zip);;Tutti i file(*.*)"));
-    fileName = QDir::toNativeSeparators(fileName);
-    if(!fileName.isNull()){
-        extractFileZip(fileName,QDir::currentPath()+"/plugin");
-        QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
-        LOG_FILE(QString::fromUtf8(qApp->translate("MainWindow","FabariaGest::Il plugin è stato installato correttamente").toStdString().c_str()),LOG_INFO_ALL,QIODevice::Append);
-        trayIcon->showMessage("FabariaGest", QString::fromUtf8(qApp->translate("MainWindow","Il plugin è stato installato correttamente...").toStdString().c_str()),ts, 15*10000);
-        ag_tray->setVisible(false);
-    }
-    else{
-        QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
-        LOG_FILE(QString::fromUtf8(qApp->translate("MainWindow","FabariaGest::Il plugin non è stato installato correttamente").toStdString().c_str()),LOG_INFO_ALL,QIODevice::Append);
-        trayIcon->showMessage("FabariaGest", QString::fromUtf8(qApp->translate("MainWindow","Il plugin non è stato installato correttamente...").toStdString().c_str()),ts, 15*10000);
-        ag_tray->setVisible(false);
-    }
+#if defined (Q_OS_WIN)
+    const QString cartella = QDir::currentPath()+"/plugin";
 #elif defined (Q_OS_MACX)
-    QString fileName = QFileDialog::getOpenFileName(this, qApp->translate("MainWindow","Apri file"), QString(), qApp->translate("MainWindow","Plugin FabariaGest(*.zip);;Tutti i file(*.*)"));
-    fileName = QDir::toNativeSeparators(fileName);
-    if(!fileName.isNull()){
-	extractFileZip(fileName,"/Applications/FabariaGest/FabariaGest.app/Content/PlugIns");
-        QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
-        LOG_FILE(QString::fromUtf8(qApp->translate("MainWindow","FabariaGest::Il plugin è stato installato correttamente").toStdString().c_str()),LOG_INFO_ALL,QIODevice::Append);
-        trayIcon->showMessage("FabariaGest", QString::fromUtf8(qApp->translate("MainWindow","Il plugin è stato installato correttamente...").toStdString().c_str()),ts, 15*10000);
-        ag_tray->setVisible(false);
+    const QString cartella = "/Applications/FabariaGest/FabariaGest.app/Content/PlugIns";
+#else
+    const QString cartella = "/opt/FabariaGest/plugin";
+#endif
+    const QString fileName = QFileDialog::getOpenFileName(this, qApp->translate("MainWindow","Apri file"), QString(), qApp->translate("MainWindow","Plugin FabariaGest(*.zip);;Tutti i file(*.*)"));
+
+    QString registro, avviso;
+    if(!fileName.isEmpty() && extractFileZip(QDir::toNativeSeparators(fileName),cartella)){
+        registro = qApp->translate("MainWindow","FabariaGest::Il plugin è stato installato correttamente");
+        avviso = qApp->translate("MainWindow","Il plugin è stato installato correttamente...");
     }
     else{
-        QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
-        LOG_FILE(QString::fromUtf8(qApp->translate("MainWindow","FabariaGest::Il plugin non è stato installato correttamente").toStdString().c_str()),LOG_INFO_ALL,QIODevice::Append);
-        trayIcon->showMessage("FabariaGest", QString::fromUtf8(qApp->translate("MainWindow","Il plugin non è stato installato correttamente...").toStdString().c_str()),ts, 15*10000);
-        ag_tray->setVisible(false);
+        registro = qApp->translate("MainWindow","FabariaGest::Il plugin non è stato installato correttamente");
+        avviso = qApp->translate("MainWindow","Il plugin non è stato installato correttamente...");
     }
-#endif
+    LOG_FILE(registro,LOG_INFO_ALL,QIODevice::Append);
+    trayIcon->showMessage("FabariaGest", avviso, QSystemTrayIcon::Information, 15*10000);
+    ag_tray->setVisible(false);
 }
-
 
 void MainWindow::changeEvent(QEvent *e)
 {
@@ -1435,6 +947,12 @@ void MainWindow::changeEvent(QEvent *e)
     switch (e->type()) {
     case QEvent::LanguageChange:
         retranslateUi(this);
+        aggiorna_barra();
+        break;
+    case QEvent::PaletteChange:
+        //Lo sfondo dell'area di lavoro segue il tema
+        if(mdiArea)
+            mdiArea->setBackground(palette().window());
         break;
     default:
         break;
@@ -1443,12 +961,24 @@ void MainWindow::changeEvent(QEvent *e)
 
 void MainWindow::moveEvent(QMoveEvent *)
 {
-    scrivi_posizione();
+    programma_salvataggio_posizione();
 }
 
 void MainWindow::resizeEvent(QResizeEvent *)
 {
-    scrivi_posizione();
+    programma_salvataggio_posizione();
+}
+
+//Spostando la finestra arrivano centinaia di eventi: si salva solo quando si ferma
+void MainWindow::programma_salvataggio_posizione()
+{
+    if(!timer_posizione){
+        timer_posizione = new QTimer(this);
+        timer_posizione->setSingleShot(true);
+        timer_posizione->setInterval(500);
+        connect(timer_posizione,&QTimer::timeout,this,&MainWindow::scrivi_posizione);
+    }
+    timer_posizione->start();
 }
 
 void MainWindow::scrivi_posizione()
@@ -1462,7 +992,7 @@ void MainWindow::scrivi_posizione()
         m_list = list.join(",");
     }
     else{
-        list << QString("PosizioneGeometry='"+saveGeometry()+"'") << QString("PosizioneStato='"+saveState()+"'")
+        list << QString("PosizioneGeometry='"+Defines::testoSql(QString(saveGeometry().toBase64()))+"'") << QString("PosizioneStato='"+Defines::testoSql(QString(saveState().toBase64()))+"'")
             << QString("PosizioneMassimizza='"+QString::number(isMaximized())+"'");
         m_list = list.join(",");
     }
@@ -1471,39 +1001,34 @@ void MainWindow::scrivi_posizione()
 
 void MainWindow::leggi_posizione()
 {
-    restoreGeometry(getConfigurazioneSql("PosizioneGeometry").toByteArray());
-    restoreState(getConfigurazioneSql("PosizioneStato").toByteArray());
-    move(getConfigurazioneSql("PosizionePOS").toPoint());
-    resize(getConfigurazioneSql("PosizioneSize").toSize());
+    restoreGeometry(QByteArray::fromBase64(getConfigurazioneSql("PosizioneGeometry").toByteArray()));
+    restoreState(QByteArray::fromBase64(getConfigurazioneSql("PosizioneStato").toByteArray()));
+
+    //Posizione e dimensione sono salvate nel formato "x,y"
+    const QStringList posizione = getConfigurazioneSql("PosizionePOS").toString().split(',');
+    if(posizione.size() == 2)
+        move(posizione.at(0).toInt(), posizione.at(1).toInt());
+    const QStringList dimensione = getConfigurazioneSql("PosizioneSize").toString().split(',');
+    if(dimensione.size() == 2)
+        resize(dimensione.at(0).toInt(), dimensione.at(1).toInt());
 
     if(getConfigurazioneSql("PosizioneMassimizza").toBool() == true)
         showMaximized();
 }
 
+//Lo stesso controllo dell'avvio: serve per esempio dopo il ripristino di una copia vecchia
 void MainWindow::aggiorna_database()
 {
-
-    QMessageBox *box= new QMessageBox(this);
-    box->setWindowTitle("FabariaGest");
-    box->setText(qApp->translate("MainWindow","Aggiornamento database"));
-    box->setInformativeText(qApp->translate("MainWindow","Prima di effettuare l'aggiornamento al\ndatabase accertati di averne salvato\n"
-                            "una copia..."));
-    box->setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
-    box->setDefaultButton(QMessageBox::Ok);
-    int ret = box->exec();
-    switch(ret){
-    case QMessageBox::Ok:
-         //Open database update
-         agg_db = new update_db(this);
-         agg_db->exec();
-         box->close();
-         break;
-    case QMessageBox::Cancel:
-         //Close
-         box->close();
-         break;
+    if(AggiornamentoDb::passi().isEmpty()){
+        QMessageBox::information(this,"FabariaGest",
+                                 qApp->translate("MainWindow","Il database è già aggiornato."));
+        return;
     }
-
+    //Le schermate aperte leggono ancora il database vecchio: dopo l'aggiornamento il programma
+    //riparte; rinunciando, o se non riesce, si chiude perche' il database non e' utilizzabile
+    if(AggiornamentoDb::all_avvio(this))
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
+    QCoreApplication::quit();
 }
 
 void MainWindow::createMagazzino()

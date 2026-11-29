@@ -82,8 +82,6 @@ private slots:
     void clickgrid();
     void lista();
     void clearText();
-    void filtro();
-    void cerca_libri(const QString &);
     void mousePressEvent(QMouseEvent *event);
     void Popup(const QPoint& pt);
 

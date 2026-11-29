@@ -1,0 +1,7 @@
+#ifndef VERSIONE_H
+#define VERSIONE_H
+
+//Generato da CMake: la versione si cambia in CMakeLists.txt (VERSION_MAJOR e VERSION_MINOR)
+#define FABARIA_VERSIONE "@VERSION@"
+
+#endif // VERSIONE_H

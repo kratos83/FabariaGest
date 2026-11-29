@@ -84,6 +84,7 @@ public slots:
     void anteprima(QPrinter *printer);
 
 private:
+    void cambia_stato(const QString &stato);
     Ui::distinta_riba *ui;
     QSqlRelationalTableModel *model;
     QAction *salda_conto,*da_pagare;

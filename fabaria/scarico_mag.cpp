@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,12 +38,14 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "scarico_mag.h"
 #include "ui_scarico_mag.h"
 #include "itdelegato.h"
 #include "print.h"
 #include "defines.h"
 #include"queryexception.h"
+#include "databasesql.h"
 
 using namespace std;
 using namespace Defines;
@@ -81,6 +83,7 @@ scarico_mag::scarico_mag(QWidget *parent) :
     quan_art();
     lista_prodotti();
     totale_venduto();
+    SchedaComune::ricercaRapida(this,tab_view);
 }
 
 
@@ -105,7 +108,7 @@ void scarico_mag::lista_prodotti()
     mod_grid->setHeaderData(16,Qt::Horizontal,qApp->translate("scarico_mag","Lotto"));
     mod_grid->setHeaderData(17,Qt::Horizontal,qApp->translate("scarico_mag","Scadenza lotto"));
     tab_view->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_view->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tab_view->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
     tab_view->setSortingEnabled(true);
     tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -133,9 +136,8 @@ void scarico_mag::clickgrid()
 void scarico_mag::cerca()
 {
 	QSqlQuery query;
-	QString cod_articolo = mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),tab_view->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-	query.prepare("SELECT * FROM scarico_mag where cod_articolo='"+cod_articolo+"'");
-        query.exec();
+	QString cod_articolo = mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString();
+	query = DatabaseSql::selectQueryExec("SELECT * FROM scarico_mag where cod_articolo='"+Defines::testoSql(cod_articolo)+"'");
 	
         if (query.next())
         {
@@ -166,9 +168,7 @@ void scarico_mag::cerca()
 
 void scarico_mag::quan_art()
 {
-    QSqlQuery query;
-    query.prepare("SELECT SUM(quantita) from scarico_mag");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(quantita) from scarico_mag");
 
     if(query.next()){
         double text = query.value(0).toInt();
@@ -181,13 +181,11 @@ void scarico_mag::quan_art()
 
 void scarico_mag::totale_venduto()
 {
-    QSqlQuery query;
-    query.prepare("SELECT SUM(totale) from scarico_mag");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(totale) from scarico_mag");
 
     if(query.next()){
         double prezzo = query.value(0).toDouble();
-        tot_scar->setText(QString::fromUtf8("\u20AC")+" "+QString::number(prezzo));
+        tot_scar->setText(QString::fromUtf8("\u20AC")+" "+QString::number(prezzo,'f',2));
     }
     else{
         QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("scarico_mag","Impossibile instanziare il prezzo totale degli articoli non presenti in magazzino...").toStdString().c_str()));
@@ -279,7 +277,7 @@ void scarico_mag::esporta_csv()
                 return;
     }
     QByteArray ttext;
-    ttext.append(exportdata);
+    ttext.append(exportdata.toUtf8());
     file.write(ttext);
     }
     else{
@@ -292,16 +290,16 @@ void scarico_mag::esporta_pdf()
     QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("scarico_mag","Esporta PDF"),
                                                     "*.pdf", qApp->translate("scarico_mag","Pdf Files(*.pdf);;Tutti i file(*.*)"));
 
-    if (fileName.length() != 0) {
-            // Aggiunge estensione alla fine del file se non c'è
-            if (fileName.indexOf(".pdf") < 0) {
-                fileName += ".pdf";
-            }
-        }
+    if(fileName.isEmpty())
+        return;
+    // Aggiunge estensione alla fine del file se non c'è
+    if(!fileName.endsWith(".pdf",Qt::CaseInsensitive))
+        fileName += ".pdf";
        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setPageSize(QPrinter::A4);
-       printer->setOrientation(QPrinter::Landscape);
+       printer->setPageSize(QPageSize(QPageSize::A4));
+       printer->setPageOrientation(QPageLayout::Landscape);
        Q_UNUSED(printer);
+       printer->setOutputFormat(QPrinter::PdfFormat);
        printer->setOutputFileName(fileName);
        Stampe *st = new Stampe();
        st->esporta_scarico(printer,mod_grid);
@@ -316,10 +314,7 @@ void scarico_mag::elimina_record_prodotti()
 {
 
     if(tab_view->selectionModel()->currentIndex().isValid()){
-        QSqlQuery qctrl;
-	QString cod_articolo = mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),tab_view->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-        qctrl.prepare("SELECT * FROM scarico_mag where cod_articolo='"+cod_articolo+"'");
-        qctrl.exec();
+	QString cod_articolo = mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString();
 
             QMessageBox *box= new QMessageBox(this);
             box->setWindowTitle("Fabaria gest");
@@ -346,25 +341,19 @@ void scarico_mag::elimina_record_prodotti()
 
 void scarico_mag::elimina_riga_prodotti()
 {
-    QSqlQuery query;
-    QString cod_articolo = mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),tab_view->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-    query.prepare("DELETE FROM scarico_mag where cod_articolo='"+cod_articolo+"' LIMIT 1");
+    QString query;
+    QString cod_articolo = mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString();
+    query = "DELETE FROM scarico_mag where cod_articolo='"+Defines::testoSql(cod_articolo)+"' LIMIT 1";
     
     try{
-    if (query.exec()) //Se esito OK Eliminato da DB
-    {
-        lista_prodotti();
-	LOG_FILE(qApp->translate("scarico_mag","Eliminazione avvenuta con successo..."),LOG_INFO_ALL,QIODevice::Append);
+    DatabaseSql::eliminaQuery(query, "scarico_mag");
+    lista_prodotti();
     }
-    else
+    catch(const FabariaException &e)
     {
-	LOG_FILE(qApp->translate("scarico_mag","Impossibile eliminare: ")+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-	throw InvalidQuery(query.lastError().text().toStdString().c_str());
-    }
-    }
-    catch(FabariaException e)
-    {
-      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     quan_art();
     totale_venduto();
@@ -380,7 +369,7 @@ void scarico_mag::stampa_scarico()
    preview.setWindowFlags(Qt::Window);
    preview.setWindowTitle(qApp->translate("scarico_mag","Anteprima di stampa."));
    QIcon icon;
-   icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
+   icon = QIcon::fromTheme("anteprima");
    preview.setWindowIcon(icon);
    connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(print_carico(QPrinter*)));
    preview.exec();
@@ -428,7 +417,7 @@ void scarico_mag::esporta_excel_scarico()
             else
                 throw InvalidFile(qApp->translate("scarico_mag","File non salvato").toStdString(),fileName);
 	  }
-	  catch(exception e)
+	  catch(const std::bad_alloc &e)
 	  {
 	      throw InvalidFile(e.what(),fileName);
 	  }

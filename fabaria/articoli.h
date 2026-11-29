@@ -53,7 +53,6 @@
 #include <QtPrintSupport/QPrintPreviewDialog>
 #include <QtWidgets/QMenu>
 #include <QtWidgets>
-#include "barcode.h"
 #include "iva.h"
 #include "misure.h"
 #include "../xlsx/xlsxdocument.h"
@@ -72,67 +71,53 @@ class articoli : public QDialog, public Ui::articoli {
 public:
     explicit articoli(QWidget *parent = 0);
     ~articoli();
-    bool eventFilter(QObject *o, QEvent *e);
-    QString versione;
-    barcode *codice_barre;
 
 public slots:
     void close_art();
     void delete_art();
-    void cerca();
     void lista();
-    void clickgrid();
     void aggiungi();
     void stampa();
     void preview_new(QPrinter*);
-    void inserisci();
     void nuovo();
     void combo_iva();
     void combo_um();
-    void aggiorna(QModelIndex index);
-    void agg_ass();
-    void cerca_libri(const QString &);
-    void filtro(QString m_cerca);
-    void vis_codbarre();
-    void ist_codbarre();
-    void view_barre(QModelIndex av);
-    void bar_code_en();
     void stampacodbarreart();
-    void preview_printbarreart(QPrinter *);
-    void mousePressEvent(QMouseEvent *);
     void Popup(const QPoint& pt);
-    void reload_list();
-    void complete_tot(const QString &);
-    void text(const QString &);
-    void sconto_tot(const QString &);
-    void prezzosiva(const QString &);
+    void ricalcola();
     void esporta_file_excel();
     void importa();
     void importa_file_excel();
-    void aggiorna_da_excel(QString doc);
     void combo_categ();
     void listino();
-    void visualizza_lista();
-    void vis_lista(QModelIndex index);
-    void indexComboMisura(QString combo);
+    void indexComboMisura(const QString &combo);
     void gestMisure();
     void gestIva();
     void setImporti();
     void clearText();
 
 private:
+    void mostra_lotto(const QString &unita);
+    void carica(int riga);
+    void somma();
+    void scegli_trovato();
+    void aggiorna_titolo();
+    void aggiorna_codici();
+    void genera_codice();
+    void salva_immagine_qr();
+    QString testo_qr_scheda() const;
+    double prezzo_con_iva() const;
+
     QSqlRelationalTableModel *mod_grid;
-    QLocale *local_settings;
-    QCompleter *complete;
-    QAction *esporta_excel,*import_excel;
     QMenu *menu;
     iva *mIva;
     misure *mMisure;
+    QLabel *numero_articoli, *pezzi, *valore, *in_elenco;
+    QString codice_caricato;
+    bool modifica;          //la scheda mostra un articolo gia' registrato
 
 signals:
     void article_prod();
 };
 
-extern articoli *prodotto;
 #endif // ARTICOLI_H
-

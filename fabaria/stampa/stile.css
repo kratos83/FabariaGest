@@ -1,0 +1,9 @@
+body      { font-family: "Helvetica", "Arial", sans-serif; font-size: 9pt; color: #222222; }
+.azienda  { font-size: 15pt; font-weight: bold; color: #1f3a5f; }
+.titolo   { font-size: 17pt; font-weight: bold; color: #1f3a5f; }
+.sezione  { font-size: 8pt; font-weight: bold; color: #1f3a5f; }
+.nota     { font-size: 8pt; color: #555555; }
+.forte    { font-weight: bold; }
+.grande   { font-size: 12pt; font-weight: bold; color: #1f3a5f; }
+th        { font-size: 8pt; font-weight: bold; color: #ffffff; }
+.compatto td, .compatto th { font-size: 7pt; }

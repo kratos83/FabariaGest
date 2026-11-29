@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -41,67 +41,62 @@
 #ifndef RIEP_AGENT_H
 #define RIEP_AGENT_H
 
+#include "provvigioni.h"
+
 #include <QDialog>
-#include <QtGui>
-#include <QtSql>
-#include <QCompleter>
-#include <QKeyEvent>
-#include <QFileDialog>
-#include <QFileIconProvider>
-#include <QtPrintSupport/QPrinter>
-#include <QtPrintSupport/QAbstractPrintDialog>
-#include <QtPrintSupport/QPrintDialog>
-#include <QtPrintSupport/QPrintPreviewDialog>
-#include <QtWidgets/QMenu>
-#include <QtWidgets>
-#include "queryexception.h"
-#include "print.h"
 
-namespace Ui {
-class riep_agent;
-}
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QPrinter;
+class QPushButton;
+class QTabWidget;
+class QTableWidget;
 
+/**********************************************************
+ * Situazione degli agenti: provvigioni maturate, pagate e
+ * da pagare, per agente e per periodo.
+ * *********************************************************/
 class riep_agent : public QDialog
 {
     Q_OBJECT
 
 public:
     explicit riep_agent(QWidget *parent = 0);
-    ~riep_agent();
 
 public slots:
-    //Lista completa
+    //Rilegge le provvigioni secondo i filtri scelti
     void lista();
-    //Lista agenti non pagati
-    void lista_ag_npag();
-    //Lista agenti pagati
-    void lista_ag_pag();
-    //Lista agenti per mese
-    void lista_mese();
-    void clickgrid();
-    void cerca(QString id);
-    //Stampo lista
-    void anteprima();
-    void preview_new(QPrinter* printer);
-    void stampa_pdf();
-    //Stampo lista per singolo agente
-    void anteprima_agente();
-    void preview_new_agente(QPrinter* printer);
-    void stampa_pdf_agente();
-    void cerca_utente(const QString &);
-    void filtro();
-    //Saldo il conto per agente
+    //Segna le righe selezionate come pagate o da pagare
     void salda_conto();
-    //Non paga il conto
     void non_paga_conto();
-    
-    //Seleziono tutte le righe
-    void seleziona_tutto();
-    //Deseleziono tutte le righe
-    void deseleziona_tutto();
+    //Anteprima dei ricalcoli secondo le regole correnti
+    void ricalcola();
+    void anteprima();
+    void stampa_pdf();
+
+private slots:
+    void scegli_agente(int riga);
+    void aggiorna_selezione();
+
 private:
-    Ui::riep_agent *ui;
-    QSqlRelationalTableModel *mod_grid;
+    void riempi_filtri();
+    Provvigioni::Filtro filtro() const;
+    //Le voci selezionate nell'elenco, nell'ordine in cui sono mostrate
+    QList<Provvigioni::Voce> selezionate() const;
+    void segna(bool pagate);
+    //Cio' che va in stampa: le righe mostrate, o solo quelle selezionate
+    QList<Provvigioni::Voce> da_stampare();
+    QString periodo() const;
+    void stampa(QPrinter *printer, const QList<Provvigioni::Voce> &scelte);
+
+    QList<Provvigioni::Voce> voci;
+    QComboBox *agente, *anno, *mese, *stato;
+    QLabel *totale, *daPagare, *pagate, *scelte;
+    QTabWidget *schede;
+    QTableWidget *elenco, *perAgente;
+    QCheckBox *soloSelezionate;
+    QPushButton *segnaPagate, *segnaDaPagare;
 };
 
 #endif // RIEP_AGENT_H

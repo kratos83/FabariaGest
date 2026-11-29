@@ -1,4 +1,5 @@
 /*
+  Copyright (c) 2017 - Scarnà Angelo
   Copyright (c) 2011-2012 - Tőkés Attila
 
   This file is part of SmtpClient for Qt.
@@ -20,8 +21,8 @@
 #define SMTPCLIENT_H
 
 #include <QObject>
-#include <QtNetwork/QSslSocket>
-
+#include <QSslSocket>
+#include <QTcpSocket>
 #include "mimemessage.h"
 #include "smtpexports.h"
 
@@ -119,6 +120,7 @@ public:
 
     void quit();
 
+    void progressSendEmail(qint64 numBytes);
 
     /* [3] --- */
 
@@ -128,6 +130,8 @@ protected:
 
     QTcpSocket *socket;
 
+    qint64 byteWritten;
+    
     QString host;
     int port;
     ConnectionType connectionType;
@@ -153,8 +157,10 @@ protected:
 
 
     /* [5] Protected methods */
-        void waitForResponse();
-         void sendMessage(const QString &text);
+
+    void waitForResponse();
+
+    void sendMessage(const QString &text);
 
     /* [5] --- */
 
@@ -175,6 +181,7 @@ signals:
 
     void smtpError(SmtpClient::SmtpError e);
 
+    void progressSocket(qint64 bytes);
     /* [7] --- */
 
 };

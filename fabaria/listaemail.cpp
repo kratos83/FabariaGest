@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -46,6 +46,7 @@
 #include "defines.h"
 #include "Debug.h"
 #include "email_send.h"
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -74,24 +75,19 @@ ListaEmail::ListaEmail(QWidget* parent) :
 
 void ListaEmail::aggiorna()
 {
-    QSqlQuery query;
-    query.prepare("UPDATE email SET descrizione='"+ui->email->toPlainText()+"' "
-                  "where id='"+ui->id->text()+"'");
+    QString query = "UPDATE email SET descrizione='"+Defines::testoSql(ui->email->toPlainText())+"' "
+                  "where id='"+Defines::testoSql(ui->id->text())+"'";
 
     try{
-    if(query.exec()){
-        ui->id->setText("");;
-        ui->email->setText("");
+    DatabaseSql::updateQuery(query, "email");
+    ui->id->setText("");;
+    ui->email->setText("");
     }
-    else{
-        LOG_FILE(qApp->translate("ListaEmail","Impossibile aggiornare i dati in email"),LOG_ERROR_ALL,QIODevice::Append);
-        LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-        throw InvalidQuery(query.lastError().text().toStdString().c_str());
-    }
-    }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     emit insertEmail();
     lista();
@@ -100,9 +96,7 @@ void ListaEmail::aggiorna()
 
 void ListaEmail::cerca()
 {
-    QSqlQuery query;
-    query.prepare("select * from email where id='"+ui->id->text()+"'");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from email where id='"+Defines::testoSql(ui->id->text())+"'");
 
     if(query.next()){
         ui->id->setText(query.value(0).toString());
@@ -132,9 +126,7 @@ void ListaEmail::elimina()
 
         if (!ui->id->text().isEmpty())
         {
-            QSqlQuery qctrl;
-            qctrl.prepare("SELECT * FROM email WHERE id='"+ui->id->text()+"'");
-            qctrl.exec();
+            QSqlQuery qctrl = DatabaseSql::selectQueryExec("SELECT * FROM email WHERE id='"+Defines::testoSql(ui->id->text())+"'");
 
             if (qctrl.next()) //Se esito OK inserimento DB
             {
@@ -148,26 +140,20 @@ void ListaEmail::elimina()
 
             // Se si passano i controlli di cui sopra si procede all'eliminazione
 
-            QSqlQuery query;
+            QString query;
 
-            query.prepare("DELETE FROM email WHERE id='"+ui->id->text()+"' LIMIT 1");
+            query = "DELETE FROM email WHERE id='"+Defines::testoSql(ui->id->text())+"' LIMIT 1";
 	    
 	    try{
-            if (query.exec()) //Se esito OK Eliminato da DB
-            {
-                ui->id->setText("");
-                ui->email->setText("");
-            }
-            else
-            {
-		LOG_FILE(qApp->translate("ListaEmail","Impossibile eliminare i dati in email"),LOG_ERROR_ALL,QIODevice::Append);
-		LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		throw InvalidQuery(query.lastError().text().toStdString().c_str());
-            }
+            DatabaseSql::eliminaQuery(query, "email");
+            ui->id->setText("");
+            ui->email->setText("");
 	    }
-	    catch(FabariaException e)
+	    catch(const FabariaException &e)
 	    {
-	      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	        //Messaggio all'utente; il resto della funzione non va eseguito
+	        Defines::segnalaErrore(e.what());
+	        return;
 	    }
         }
     emit insertEmail();
@@ -177,23 +163,18 @@ void ListaEmail::elimina()
 
 void ListaEmail::inserisci()
 {
-    QSqlQuery query;
-    query.prepare("INSERT INTO email VALUES('"+ui->id->text()+"','"+ui->email->toPlainText()+"')");
+    QString query = "INSERT INTO email VALUES('"+Defines::testoSql(ui->id->text())+"','"+Defines::testoSql(ui->email->toPlainText())+"')";
 
     try{
-    if(query.exec()){
-        ui->id->setText("");;
-        ui->email->setPlainText("");
+    DatabaseSql::insertQuery(query, "email");
+    ui->id->setText("");;
+    ui->email->setPlainText("");
     }
-    else{
-        LOG_FILE(qApp->translate("ListaEmail","Impossibile inserire i dati in email"),LOG_ERROR_ALL,QIODevice::Append);
-        LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-        throw InvalidQuery(query.lastError().text().toStdString().c_str());
-    }
-    }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     emit insertEmail();
     lista();
@@ -207,7 +188,8 @@ void ListaEmail::insertEmailInto()
     {
         m_mail.chop(1);
     }
-    m_emailSend->cc_email->setText(m_mail.replace("\n"," "));
+    if(m_emailSend)
+        m_emailSend->cc_email->setText(m_mail.replace("\n"," "));
     close();
 }
 
@@ -231,8 +213,7 @@ void ListaEmail::lista()
 
 void ListaEmail::nuovo()
 {
-    QSqlQuery query;
-    query.exec("select count(id)+1 from email");
+    QSqlQuery query = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 from email");
     QString id_cl;
     if(query.next()){
         if(query.value(0).toInt() == 0){
@@ -250,9 +231,7 @@ void ListaEmail::salva()
 {
     if(!ui->id->text().isEmpty())
     {
-        QSqlQuery qctrl;
-        qctrl.prepare("select * from email WHERE id='"+ui->id->text()+"'");
-        qctrl.exec();
+        QSqlQuery qctrl = DatabaseSql::selectQueryExec("select * from email WHERE id='"+Defines::testoSql(ui->id->text())+"'");
 
         if(qctrl.next())
         {

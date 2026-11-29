@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** Partial of code
  * author 2007 Francesco Betti Sorbelli <francesco.betti.sorbelli@gmail.com>
@@ -428,8 +428,8 @@ void cod_fisc::calculateData(){
 void cod_fisc::calculateComune()
 {
     QStringList list;
-    list = selectQueryWhile("select * from codcomune where comune='"+ui->comboBoxComune->currentText()+"'",1);
-    block4 = list.at(0).left(4);
+    list = selectQueryWhile("select * from codcomune where comune='"+Defines::testoSql(ui->comboBoxComune->currentText())+"'",1);
+    block4 = list.value(0).left(4);
 }
 
 /*
@@ -439,8 +439,8 @@ void cod_fisc::calculateComune()
 void cod_fisc::calcola_provincia()
 { 
     QStringList list;
-    list = selectQueryWhile("select * from codcomune where comune='"+ui->comboBoxComune->currentText()+"'",2);
-    prov = list.at(0);
+    list = selectQueryWhile("select * from codcomune where comune='"+Defines::testoSql(ui->comboBoxComune->currentText())+"'",2);
+    prov = list.value(0);
 }
 
 /*
@@ -450,8 +450,8 @@ void cod_fisc::calcola_provincia()
 void cod_fisc::calcola_pr_st()
 {
     QStringList list;
-    list << selectQueryWhile("select * from stati where stato='"+ui->comboBoxComune->currentText()+"'",2);
-    pr_st = list.at(0);
+    list << selectQueryWhile("select * from stati where stato='"+Defines::testoSql(ui->comboBoxComune->currentText())+"'",2);
+    pr_st = list.value(0);
 }
 
 /*
@@ -461,8 +461,8 @@ void cod_fisc::calcola_pr_st()
 void cod_fisc::calculateStato()
 {
     QStringList list;
-    list << selectQueryWhile("select * from stati where stato='"+ui->comboBoxComune->currentText()+"'",1);
-    block4 = list.at(0).left(4);
+    list << selectQueryWhile("select * from stati where stato='"+Defines::testoSql(ui->comboBoxComune->currentText())+"'",1);
+    block4 = list.value(0).left(4);
 }
 
 /*
@@ -783,6 +783,8 @@ void cod_fisc::disegna(QPainter *painter)
 {
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setCompositionMode(QPainter::CompositionMode_Source);
+    //La tessera sta sotto il titolo dell'anteprima, dovunque lo metta la disposizione
+    painter->translate(ui->groupBox_2->mapTo(this, QPoint(0, ui->groupBox_2->height()+4)) - QPoint(435,60));
     painter->drawImage(435,60,img);
 
     painter->setPen(QPen(Qt::black, 12, Qt::SolidLine, Qt::RoundCap));
@@ -842,12 +844,11 @@ void cod_fisc::anteprima(QPrinter *printer)
 {
     Q_UNUSED(printer);
     Stampe *stampa = new Stampe();
-    QImage image_800x600 = QImage(":/images/codicefiscale_800x600.png");
     if(ui->comboBox_sel->currentIndex() == 0){
-       stampa->print_codice(printer,image_800x600,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),prov,CF,ui->calendarWidget->date());
+       stampa->print_codice(printer,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),prov,CF,ui->calendarWidget->date());
     }
     else{
-        stampa->print_codice(printer,image_800x600,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),pr_st,CF,ui->calendarWidget->date());
+        stampa->print_codice(printer,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),pr_st,CF,ui->calendarWidget->date());
     }
 
 }
@@ -893,32 +894,6 @@ void cod_fisc::exp_img()
 
 
                 QImage image_800x600 = QImage(":/images/codicefiscale_800x600.png");
-                painter = new QPainter(&image_800x600);
-                painter->setFont(QFont("Arial",18,50));
-                painter->setPen(QPen(Qt::black, 12, Qt::SolidLine, Qt::RoundCap));
-                painter->drawText(60,190,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,CF);
-                painter->drawText(30,240,480,100, Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,ui->lineEditCognome->text());
-                painter->drawText(30,290,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap, ui->lineEditNome->text());
-                painter->drawText(40,340,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap, ui->comboBoxComune->currentText());
-                if(ui->comboBox_sel->currentIndex() == 0)
-                {
-                        painter->drawText(40,395,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,prov);
-                }
-                else{
-                        painter->drawText(40,395,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,pr_st);
-                }
-                painter->drawText(30,450,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,ui->calendarWidget->date().toString(QString("dd/MM/yyyy")));
-                if(ui->radioButtonM->isChecked())
-                {
-                    painter->drawText(480,335,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,"M");
-                }
-                else if(ui->radioButtonF->isChecked())
-                {
-                    painter->drawText(480,335,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,"F");
-                }
-                painter->setFont(QFont("Arial",18,50));
-                painter->drawText(400,440,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,"FAC SIMILE");
-                painter->end();
                 image_800x600.save(fileName);
 }
 
@@ -928,37 +903,25 @@ void cod_fisc::exp_img()
  */
 void cod_fisc::exp_pdf()
 {
-        QString fileName;
-        //FIXME
-        /*
-         * Bug presente nell'apertura della finestra di dialogo
-         * su ubuntu e kubuntu
-         */
-        QFileDialog dialog(this);
-        dialog.setFileMode(QFileDialog::AnyFile);
-        dialog.setWindowTitle(qApp->translate("cod_fisc","Esporta in PDF"));
-        dialog.setNameFilter(qApp->translate("cod_fisc","Pdf Files(*.pdf);;Tutti i file(*.*)"));
-        dialog.setViewMode(QFileDialog::Detail);
-        dialog.setAcceptMode(QFileDialog::AcceptSave);
-        if(dialog.exec())
-            dialog.selectFile(fileName);
+        QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("cod_fisc","Esporta in PDF"),
+                                                    "*.pdf", qApp->translate("cod_fisc","Pdf Files(*.pdf);;Tutti i file(*.*)"));
+        if(fileName.isEmpty())
+            return;
+        // Aggiunge estensione alla fine del file se non c'è
+        if(!fileName.endsWith(".pdf",Qt::CaseInsensitive))
+            fileName += ".pdf";
 
-        if (fileName.length() != 0) {
-                // Aggiunge estensione alla fine del file se non c'è
-                if (fileName.indexOf(".pdf") < 0) {
-                    fileName += ".pdf";
-                }
-            }
            QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-           printer->setPageSize(QPrinter::A0);
+           printer->setPageSize(QPageSize(QPageSize::A0));
 	   Q_UNUSED(printer);
+           printer->setOutputFormat(QPrinter::PdfFormat);
            printer->setOutputFileName(fileName);
            QImage image_800x600 = QImage(":/images/codicefiscale_800x600.png");
            Stampe *stampa = new Stampe();
            if(ui->comboBox_sel->currentIndex() == 0){
-                    stampa->print_codice(printer,image_800x600,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),prov,CF,ui->calendarWidget->date());
+                    stampa->print_codice(printer,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),prov,CF,ui->calendarWidget->date());
            }
            else{
-                    stampa->print_codice(printer,image_800x600,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),pr_st,CF,ui->calendarWidget->date());
+                    stampa->print_codice(printer,ui->lineEditCognome->text(),ui->lineEditNome->text(),ui->radioButtonM->isChecked(),ui->radioButtonF->isChecked(),ui->comboBoxComune->currentText(),pr_st,CF,ui->calendarWidget->date());
            }
 }

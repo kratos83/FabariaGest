@@ -1,0 +1,9 @@
+[Icon Theme]
+Name=scuro
+Directories=svg
+
+[svg]
+Size=24
+MinSize=8
+MaxSize=512
+Type=Scalable

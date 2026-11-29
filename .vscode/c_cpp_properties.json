@@ -1,0 +1,29 @@
+{
+    "configurations": [
+        {
+            "name": "linux",
+            "includePath": [
+                "/usr/include",
+                "/usr/include/qt",
+                "/usr/include/qt/QtGui",
+                "/usr/include/qt/QtWidgets",
+                "/usr/include/qt/QtSql",
+                "/usr/include/qt/QtPrintSupport",
+                "/usr/include/qt/QtCore",
+                "/usr/include/qt/QtNetwork",
+                "/usr/include/qt/QtXml",
+                "${workspaceFolder}/**"
+            ],
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE"
+            ],
+            "compilerPath": "/usr/bin/g++",
+            "cppStandard": "c++11",
+            "intelliSenseMode": "gcc-x64",
+            "compileCommands": "${workspaceFolder}/compile_commands.json"
+        }
+    ],
+    "version": 4
+}

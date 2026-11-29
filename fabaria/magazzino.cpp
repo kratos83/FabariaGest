@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,11 +38,13 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "magazzino.h"
 #include "ui_magazzino.h"
 #include "itdelegato.h"
 #include "queryexception.h"
 #include "defines.h"
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -61,6 +63,8 @@ Magazzino::Magazzino(QWidget* parent) :
     manager = new SettingsManager;
     cerca();
     lista();
+    nuovo();
+    SchedaComune::ricercaRapida(this,ui->tableView);
 }
 
 Magazzino::~Magazzino()
@@ -70,24 +74,19 @@ Magazzino::~Magazzino()
 
 void Magazzino::aggiorna()
 {
-     QSqlQuery Query;
-        Query.prepare("UPDATE magazzino SET descrizione='"+ui->lineMagazzino->text()+"', predefinito='' "
-                      "WHERE id='"+ui->id->text()+"'");
+     QString Query = "UPDATE magazzino SET descrizione='"+Defines::testoSql(ui->lineMagazzino->text())+"', predefinito='' "
+                      "WHERE id='"+Defines::testoSql(ui->id->text())+"'";
      
     try{
-        if(Query.exec()){
-            messaggioMagazzino();
-        }
-        else{
-            LOG_FILE(qApp->translate("Magazzino","Impossibile aggiornare dati magazzino"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(Query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(Query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::updateQuery(Query, "magazzino");
+        messaggioMagazzino();
         cerca();
         }
-      catch(FabariaException e)
+      catch(const FabariaException &e)
       {
-	  LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+          //Messaggio all'utente; il resto della funzione non va eseguito
+          Defines::segnalaErrore(e.what());
+          return;
       }
       lista();
 }
@@ -96,10 +95,9 @@ void Magazzino::cerca()
 {
      QSqlQuery query;
         if(manager->generalValue("Magazzino/id",QVariant()).toString() == "")
-            query.prepare("select * from magazzino where id='"+ui->id->text()+"' and predefinito='Predefinito' ");
+            query = DatabaseSql::selectQueryExec("select * from magazzino where id='"+Defines::testoSql(ui->id->text())+"' and predefinito='Predefinito' ");
         else
-            query.prepare("select * from magazzino where id='"+manager->generalValue("Magazzino/id",QVariant()).toString()+"' and predefinito='Predefinito' ");
-        query.exec();
+            query = DatabaseSql::selectQueryExec("select * from magazzino where id='"+Defines::testoSql(manager->generalValue("Magazzino/id",QVariant()).toString())+"' and predefinito='Predefinito' ");
 
         if(query.next()){
             ui->id->setText(query.value(0).toString());
@@ -109,9 +107,7 @@ void Magazzino::cerca()
 
 void Magazzino::cerca_query()
 {
-     QSqlQuery query;
-        query.prepare("select * from magazzino where id='"+ui->id->text()+"'");
-        query.exec();
+     QSqlQuery query = DatabaseSql::selectQueryExec("select * from magazzino where id='"+Defines::testoSql(ui->id->text())+"'");
 
         if(query.next()){
             ui->id->setText(query.value(0).toString());
@@ -134,8 +130,7 @@ void Magazzino::clicca()
         QSqlQuery querys;
         if(!ui->id->text().isEmpty()){
 
-        querys.prepare("select id from magazzino where id='"+ui->id->text()+"'");
-        querys.exec();
+        querys = DatabaseSql::selectQueryExec("select id from magazzino where id='"+Defines::testoSql(ui->id->text())+"'");
         try{
         if(querys.next()){
             aggiorna();
@@ -144,9 +139,11 @@ void Magazzino::clicca()
             inserisci();
         }
         }
-        catch(FabariaException e)
+        catch(const FabariaException &e)
         {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+            //Messaggio all'utente; il resto della funzione non va eseguito
+            Defines::segnalaErrore(e.what());
+            return;
         }
         }
     }
@@ -171,9 +168,7 @@ void Magazzino::elimina()
         if (!ui->lineMagazzino->text().isEmpty())
         {
 
-            QSqlQuery qctrl;
-            qctrl.prepare("SELECT * FROM magazzino where id='"+ui->id->text()+"'");
-            qctrl.exec();
+            QSqlQuery qctrl = DatabaseSql::selectQueryExec("SELECT * FROM magazzino where id='"+Defines::testoSql(ui->id->text())+"'");
 	  try{
             if (qctrl.next()) //Se esito OK inserimento DB
             {
@@ -191,25 +186,18 @@ void Magazzino::elimina()
 
             // Se si passano i controlli di cui sopra si procede all'eliminazione
 
-            QSqlQuery query;
+            QString query;
 
-            query.prepare("DELETE FROM magazzino WHERE id ='"+ui->id->text()+"' LIMIT 1");
+            query = "DELETE FROM magazzino WHERE id ='"+Defines::testoSql(ui->id->text())+"' LIMIT 1";
 
-            if (query.exec()) //Se esito OK Eliminato da DB
-            {
-                clearText();
-            }
-            else
-            {
-                //scrivere codice per gestione Errore cancellazione
-                LOG_FILE(qApp->translate("Magazzino","Impossibile eliminare dati magazzino"),LOG_ERROR_ALL,QIODevice::Append);
-                LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-                throw InvalidQuery(query.lastError().text().toStdString().c_str());
-             }
+            DatabaseSql::eliminaQuery(query, "magazzino");
+            clearText();
 	  }
-	  catch(FabariaException e)
+	  catch(const FabariaException &e)
 	  {
-	    LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	      //Messaggio all'utente; il resto della funzione non va eseguito
+	      Defines::segnalaErrore(e.what());
+	      return;
 	  }
         }
         lista();
@@ -217,22 +205,17 @@ void Magazzino::elimina()
 
 void Magazzino::inserisci()
 {
-    QSqlQuery query;
-    query.prepare("INSERT INTO magazzino VALUES ('"+ui->id->text()+"','"+ui->lineMagazzino->text()+"','')");
+    QString query = "INSERT INTO magazzino VALUES ('"+Defines::testoSql(ui->id->text())+"','"+Defines::testoSql(ui->lineMagazzino->text())+"','')";
 
     try{
-        if(query.exec()){
-            messaggioMagazzino();
-        }
-        else{
-	    LOG_FILE(qApp->translate("Magazzino","Impossibile inserire dati magazzino"),LOG_ERROR_ALL,QIODevice::Append);
-	    LOG_FILE(query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-	    throw InvalidQuery(query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::insertQuery(query, "magazzino");
+        messaggioMagazzino();
     }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     lista();
 }
@@ -257,35 +240,32 @@ void Magazzino::lista()
 
 void Magazzino::Magazzinopredefinito()
 {
-     QSqlQuery Query,m_query;
-    m_query.prepare("select id from magazzino where predefinito='"+qApp->translate("Magazzino","Predefinito")+"'");
-    if(m_query.exec()){
+     QSqlQuery m_query;
+     QString Query;
+    m_query = DatabaseSql::selectQueryExec("select id from magazzino where predefinito='"+Defines::testoSql(qApp->translate("Magazzino","Predefinito"))+"'");
+    if(m_query.isActive()){
         if(m_query.next())
         {
-                Query.prepare("UPDATE magazzino SET  predefinito='' "
-                            "WHERE id='"+m_query.value(0).toString()+"'; UPDATE magazzino SET  predefinito='"+qApp->translate("Magazzino","Predefinito")+"' "
-                            "WHERE id='"+ui->id->text()+"'");
+                Query = "UPDATE magazzino SET  predefinito='' "
+                            "WHERE id='"+Defines::testoSql(m_query.value(0).toString())+"'; UPDATE magazzino SET  predefinito='"+Defines::testoSql(qApp->translate("Magazzino","Predefinito"))+"' "
+                            "WHERE id='"+Defines::testoSql(ui->id->text())+"'";
         }
         else{
-        Query.prepare("UPDATE magazzino SET  predefinito='"+qApp->translate("Magazzino","Predefinito")+"'"
-                        "WHERE id='"+ui->id->text()+"'");
+        Query = "UPDATE magazzino SET  predefinito='"+Defines::testoSql(qApp->translate("Magazzino","Predefinito"))+"'"
+                        "WHERE id='"+Defines::testoSql(ui->id->text())+"'";
         }
     }
          
     try{
-        if(Query.exec()){
-            manager->setGeneralValue("Magazzino/id",ui->id->text());
-            manager->setGeneralValue("Magazzino/nome",ui->lineMagazzino->text());
+        DatabaseSql::updateQuery(Query, "magazzino");
+        manager->setGeneralValue("Magazzino/id",ui->id->text());
+        manager->setGeneralValue("Magazzino/nome",ui->lineMagazzino->text());
         }
-        else{
-            LOG_FILE(qApp->translate("Magazzino","Impossibile rendere predifinito il magazzino"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE(Query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(QString(qApp->translate("Magazzino","Impossibile rendere predifinito il magazzino\n")+Query.lastError().text()).toStdString().c_str());
-        }
-        }
-      catch(FabariaException e)
+      catch(const FabariaException &e)
       {
-	  LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+          //Messaggio all'utente; il resto della funzione non va eseguito
+          Defines::segnalaErrore(e.what());
+          return;
       }
     lista();
     cerca();
@@ -316,10 +296,8 @@ void Magazzino::messaggioMagazzino()
 void Magazzino::nuovo()
 {
     clearText();
-     QSqlQuery Qctrl;
-    Qctrl.prepare("SELECT count(id)+1 FROM magazzino");
+     QSqlQuery Qctrl = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 FROM magazzino");
 
-    Qctrl.exec();
 
     if (Qctrl.next()) //Se esiste già
     {

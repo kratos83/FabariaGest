@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,6 +39,8 @@
 **
 ****************************************************************************/
 #include "fattura_elettronica.h"
+#include "documenti.h"
+#include "tipi_documento.h"
 #include "ui_fattura_elettronica.h"
 
 #include "defines.h"
@@ -53,6 +55,7 @@
 #include <QTextStream>
 #include <QMessageBox>
 #include "defines.h"
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -123,11 +126,10 @@ fattura_elettronica::fattura_elettronica(QWidget *parent, int id, QSqlRelational
 
 void fattura_elettronica::leggi_nazioni()
 {
-  QSqlQuery query;
-    query.prepare("select * from paesi");
+  QSqlQuery query = DatabaseSql::selectQueryExec("select * from paesi");
 
     QStringList list,list_sigla;
-    if(query.exec())
+    if(query.isActive())
     {
         while(query.next()){
             list << query.value(0).toString();
@@ -155,11 +157,10 @@ void fattura_elettronica::leggi_nazioni()
 
 void fattura_elettronica::leggi_cap()
 {
-    QSqlQuery query;
-    query.prepare("select * from comuni");
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni");
 
     QStringList list;
-    if(query.exec())
+    if(query.isActive())
     {
         while(query.next()){
             list << query.value(2).toString();
@@ -177,11 +178,10 @@ void fattura_elettronica::leggi_cap()
 
 void fattura_elettronica::leggi_comuni()
 {
-    QSqlQuery query;
-    query.prepare("select * from comuni");
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni");
 
     QStringList list;
-    if(query.exec())
+    if(query.isActive())
     {
         while(query.next()){
             list << query.value(0).toString();
@@ -200,11 +200,10 @@ void fattura_elettronica::leggi_comuni()
 
 void fattura_elettronica::provincie()
 {
-    QSqlQuery query;
-    query.prepare("select * from comuni");
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni");
 
     QStringList list;
-    if(query.exec())
+    if(query.isActive())
     {
         while(query.next()){
         list << query.value(1).toString();
@@ -218,11 +217,10 @@ void fattura_elettronica::provincie()
 
 void fattura_elettronica::inst_cap()
 {   
-   QSqlQuery query;
-    query.prepare("select * from comuni where codice='"+cap->currentText()+"'");
+   QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni where codice='"+Defines::testoSql(cap->currentText())+"'");
 
     QStringList list;
-    if(query.exec())
+    if(query.isActive())
     {
         while(query.next()){
 	    
@@ -234,11 +232,10 @@ void fattura_elettronica::inst_cap()
 
 void fattura_elettronica::inst_cap_2()
 {   
-    QSqlQuery query;
-    query.prepare("select * from comuni where codice='"+cap_2->currentText()+"'");
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni where codice='"+Defines::testoSql(cap_2->currentText())+"'");
 
     QStringList list;
-    if(query.exec())
+    if(query.isActive())
     {
         while(query.next()){
 	    
@@ -251,11 +248,10 @@ void fattura_elettronica::inst_cap_2()
 
 void fattura_elettronica::inst_cap_cess()
 {
-   QSqlQuery query;
-    query.prepare("select * from comuni where codice='"+cap_cess->currentText()+"'");
+   QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni where codice='"+Defines::testoSql(cap_cess->currentText())+"'");
 
     QStringList list;
-    if(query.exec())
+    if(query.isActive())
     {
         while(query.next()){
 	    
@@ -339,9 +335,7 @@ void fattura_elettronica::scrivi_fattura_xml()
 	
 	QStringList regfiscale = reg_fisc->currentText().split(" - ");
 	QString stringa_reg = regfiscale.at(1);
-        QSqlQuery query_reg;
-        query_reg.prepare("select * from reg_fiscale where descrizione='"+stringa_reg+"'");
-        query_reg.exec();
+        QSqlQuery query_reg = DatabaseSql::selectQueryExec("select * from reg_fiscale where descrizione='"+Defines::testoSql(stringa_reg)+"'");
         if(query_reg.next()){
             xmlWriter.writeTextElement("RegimeFiscale",query_reg.value(0).toString());
         }
@@ -458,8 +452,7 @@ void fattura_elettronica::scrivi_fattura_xml()
 	
 	QStringList fattem = em_fatt->currentText().split(" - ");
 	QString stringa = fattem.at(1);
-	QSqlQuery query_sg("select * from cedprest_cesscomm where descrizione='"+stringa+"'");
-	query_sg.exec();
+	QSqlQuery query_sg = DatabaseSql::selectQueryExec("select * from cedprest_cesscomm where descrizione='"+Defines::testoSql(stringa)+"'");
 	if(query_sg.next()){
 	//SoggettoEmittente
 	xmlWriter.writeTextElement("SoggettoEmittente",query_sg.value(0).toString());
@@ -479,8 +472,7 @@ void fattura_elettronica::scrivi_fattura_xml()
 	//Imposto il tipo di documento
 	QStringList list_doc = tip_doc->currentText().split(" - ");
 	QString st_list_doc = list_doc.at(1);
-	QSqlQuery tp("select * from tipo_doc where descrizione='"+st_list_doc+"'");
-	tp.exec();
+	QSqlQuery tp = DatabaseSql::selectQueryExec("select * from tipo_doc where descrizione='"+Defines::testoSql(st_list_doc)+"'");
 	if(tp.next()){
 	  xmlWriter.writeTextElement("TipoDocumento",tp.value(0).toString());
 	}
@@ -517,8 +509,8 @@ void fattura_elettronica::scrivi_fattura_xml()
 	}
 	
 	int row = 0;
-	QSqlQuery query_fatt_righe("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"'");
-	if(query_fatt_righe.exec())
+	QSqlQuery query_fatt_righe = DatabaseSql::selectQueryExec("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
+	if(query_fatt_righe.isActive())
 	{
 	  if( row < query_fatt_righe.record().count() )
 	  {
@@ -562,8 +554,7 @@ void fattura_elettronica::scrivi_fattura_xml()
 	    xmlWriter.writeTextElement("RiferimentoNumeroLinea",QString::number(1));
 	    xmlWriter.writeTextElement("IdDocumento",num_contratto_2->text());
 	    xmlWriter.writeTextElement("Data",data_ordini_acq->date().toString("yyyy-MM-dd"));
-	    QSqlQuery query_contratto("select count(id) from ordine_righe_art where id='"+QString::number(id_fatture)+"'");
-	    query_contratto.exec();
+	    QSqlQuery query_contratto = DatabaseSql::selectQueryExec("select count(id) from ordine_righe_art where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
 	    if(query_contratto.next())
 	    {
 	       xmlWriter.writeTextElement("NumItem",query_contratto.value(0).toString());
@@ -625,10 +616,10 @@ void fattura_elettronica::scrivi_fattura_xml()
 	if(indice.row() < modello->rowCount())
 	{
 	  QSqlRecord record = modello->record(indice.row());
-	  if(record.value("tipo_fattura").toString() == qApp->translate("fattura_elettronica","Fattura accompagnatoria"))
+	  if(record.value("tipo_fattura").toString() == Tipi::FatturaAccompagnatoria)
 	  {
-	    QSqlQuery query_fatt_acc("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"'");
-	    if(query_fatt_acc.exec())
+	    QSqlQuery query_fatt_acc = DatabaseSql::selectQueryExec("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
+	    if(query_fatt_acc.isActive())
 	    {
 	      if(query_fatt_acc.next())
 	      {
@@ -655,8 +646,8 @@ void fattura_elettronica::scrivi_fattura_xml()
 	//Inizializzazione DatiBeniServizi
 	xmlWriter.writeStartElement("DatiBeniServizi");
 	
-	QSqlQuery query_fatt("select * from fatture_righe_vendita_art where id='"+QString::number(id_fatture)+"'");
-	if(query_fatt.exec()){
+	QSqlQuery query_fatt = DatabaseSql::selectQueryExec("select * from fatture_righe_vendita_art where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
+	if(query_fatt.isActive()){
 	    for(int riga =0; riga < query_fatt.record().count(); riga++)
 	    {
 		if(query_fatt.next()){
@@ -698,22 +689,23 @@ void fattura_elettronica::scrivi_fattura_xml()
 	
 	//Inizializzazione DatiRiepilogo
 	xmlWriter.writeStartElement("DatiRiepilogo");
-	QSqlQuery query_fatt_dati("select * from fatture_righe_vendita_art where id='"+QString::number(id_fatture)+"'");
-	if(query_fatt_dati.exec())
+	QSqlQuery query_fatt_dati = DatabaseSql::selectQueryExec("select * from fatture_righe_vendita_art where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
+	if(query_fatt_dati.isActive())
 	{
 	  if(query_fatt_dati.next())
 	  {
 	    QSqlRecord rec = query_fatt_dati.record();
-	    if(!rec.isEmpty())
+	    if(!rec.isEmpty()){
 	      xmlWriter.writeTextElement("AliquotaIVA",QString::number(rec.value("iva").toDouble(),'f',2));
 	      xmlWriter.writeTextElement("ImponibileImporto",QString::number(rec.value("prezzo_s_iva").toDouble(),'f',2));
 	      double diff = rec.value("prezzo_c_iva").toDouble()-rec.value("prezzo_s_iva").toDouble();
 	      xmlWriter.writeTextElement("Imposta",QString::number(diff,'f',2));
 	      //xmlWriter.writeTextElement("RiferimentoNormativo","MINISTERO DELL'ECONOMIA E DELLE FINANZE DECRETO 3 aprile 2013, n.55"
 	     // "Disposizioni in materia di emissione, trasmissione e ricevimento della fattura elettronica, attraverso il Sistema di interscambio ");
-	      xmlWriter.writeEndElement(); //End DatiRiepilogo
+	    }
 	  }
 	}
+	xmlWriter.writeEndElement(); //End DatiRiepilogo
 	xmlWriter.writeEndElement(); //End DatiBeniServizi
 	
 	//Inizializzazione DatiPagamamento
@@ -734,8 +726,8 @@ void fattura_elettronica::scrivi_fattura_xml()
 	}
 	else
 	  xmlWriter.writeTextElement("ModalitaPagamento",str_pag);
-	QSqlQuery query_scad("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"'");
-	    if(query_scad.exec())
+	QSqlQuery query_scad = DatabaseSql::selectQueryExec("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
+	    if(query_scad.isActive())
 	    {
 	      for(int riga =0; riga < query_scad.record().count(); riga++)
 	    {
@@ -794,8 +786,8 @@ void fattura_elettronica::scrivi_fattura_xml()
 	QStringList list;
 	QString m_fileName;
 	if(lista_file->count() != 0){
-	QSqlQuery qinst_allegati("select * from allegati_fattura where id='"+QString::number(id_fatture)+"'");
-	if(qinst_allegati.exec())
+	QSqlQuery qinst_allegati = DatabaseSql::selectQueryExec("select * from allegati_fattura where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
+	if(qinst_allegati.isActive())
 	{
 	  for(int riga_all=0; riga_all < qinst_allegati.record().count(); riga_all++)
 	  {
@@ -835,26 +827,20 @@ void fattura_elettronica::scrivi_fattura_xml()
 	  QMessageBox::warning(this,"FabariaGest",qApp->translate("fattura_elettronica","Impossibile salvare il file"));
 	else{
         //Salva il numero progressivo e data di creazione file
-        QSqlQuery query;
+        QString query;
 	int invio = progree_invio->text().toInt();
 	QString data_ora = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
-        query.prepare("INSERT INTO fatt_elettronica"
-                      " VALUES('"+QString::number(invio)+"','"+data_ora+"')");
+        query = "INSERT INTO fatt_elettronica"
+                      " VALUES('"+QString::number(invio)+"','"+Defines::testoSql(data_ora)+"')";
       
 	try{
-        if(query.exec())
-        {
-            LOG_FILE(qApp->translate("fattura_elettronica","FatturaElettronica salvata con successo"),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-	    LOG_FILE(qApp->translate("fattura_elettronica","Errore nel salvataggio della fattura elettronica: "),LOG_ERROR_ALL,QIODevice::Append);
-	    LOG_FILE("(FatturaElettronica): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-	    throw InvalidQuery(query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::insertQuery(query, "fatt_elettronica");
 	}
-	catch(FabariaException e)
+	catch(const FabariaException &e)
 	{
-	   LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	    //Messaggio all'utente; il resto della funzione non va eseguito
+	    Defines::segnalaErrore(e.what());
+	    return;
 	}
 	}
 	
@@ -863,9 +849,7 @@ void fattura_elettronica::scrivi_fattura_xml()
 
 void fattura_elettronica::file_salvato()
 {
-    QSqlQuery query;
-    query.prepare("select max(id),max(data_ora) from fatt_elettronica");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select max(id),max(data_ora) from fatt_elettronica");
     if(query.next()){
         testo_salva_file->setText(qApp->translate("fattura_elettronica","Ultimo progressivo salvato: ")+query.value(0).toString()+qApp->translate("fattura_elettronica"," il ")+query.value(1).toDate().toString("dd/MM/yyyy")+qApp->translate("fattura_elettronica"," alle ore ")+query.value(1).toTime().toString("hh:mm:ss"));
     }
@@ -877,8 +861,8 @@ void fattura_elettronica::file_salvato()
 void fattura_elettronica::combo_regime_fiscale()
 {
     QStringList list;
-    QSqlQuery query("select * from reg_fiscale");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from reg_fiscale");
+    if(query.isActive()){
         while(query.next()){
             list << query.value(0).toString()+" - "+query.value(1).toString();
         }
@@ -895,8 +879,8 @@ void fattura_elettronica::combo_regime_fiscale()
 void fattura_elettronica::combo_cc_cp()
 {
     QStringList list;
-    QSqlQuery query("select * from cedprest_cesscomm");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from cedprest_cesscomm");
+    if(query.isActive()){
         while(query.next()){
             list << query.value(0).toString()+" - "+query.value(1).toString();
         }
@@ -912,8 +896,8 @@ void fattura_elettronica::combo_cc_cp()
 void fattura_elettronica::combo_doc()
 {
     QStringList list;
-    QSqlQuery query("select * from tipo_doc");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from tipo_doc");
+    if(query.isActive()){
         while(query.next()){
             list << query.value(0).toString()+" - "+query.value(1).toString();
         }
@@ -930,8 +914,8 @@ void fattura_elettronica::combo_doc()
 void fattura_elettronica::combo_mod_pagam()
 {
     QStringList list;
-    QSqlQuery query("select * from dett_pagam");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from dett_pagam");
+    if(query.isActive()){
         while(query.next()){
             list << query.value(0).toString()+" - "+query.value(1).toString();
         }
@@ -1049,8 +1033,8 @@ void fattura_elettronica::vis_allegati()
 {
     QStringList list;
     QString m_fileName;
-    QSqlQuery qvis_allegati("select * from allegati_fattura where id='"+QString::number(id_fatture)+"'");
-    if(qvis_allegati.exec()){
+    QSqlQuery qvis_allegati = DatabaseSql::selectQueryExec("select * from allegati_fattura where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
+    if(qvis_allegati.isActive()){
     while(qvis_allegati.next())
     {	
 	list = qvis_allegati.value(1).toStringList();
@@ -1075,8 +1059,8 @@ void fattura_elettronica::vis_allegati()
 void fattura_elettronica::caus_pagam_rit()
 {
     QStringList list;
-    QSqlQuery query("select * from cond_pagam");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from cond_pagam");
+    if(query.isActive()){
         while(query.next()){
             list << query.value(0).toString()+" - "+query.value(1).toString().trimmed();
         }

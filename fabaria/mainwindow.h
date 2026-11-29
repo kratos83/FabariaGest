@@ -45,9 +45,7 @@
   Definizioni delle classi FabariaGest
   */
 #include "ui_mainwindow.h"
-#include "../analogclock/analogclock.h"
 #include "../log_man/license.h"
-#include "../initdb/update_db.h"
 #include "about.h"
 #include "esci.h"
 #include "user.h"
@@ -77,7 +75,6 @@
 #include "ddt.h"
 #include "settingsmanager.h"
 #include "lista_invio_mail.h"
-#include "esistenza_all.h"
 #include "reg_iva.h"
 #include "agenti.h"
 #include "riep_agent.h"
@@ -108,6 +105,9 @@ namespace Ui {
     class MainWindow;
 }
 
+class PannelloScadenze;
+class BarraLaterale;
+
 class MainWindow : public QMainWindow, public Ui::MainWindow
 {
     Q_OBJECT
@@ -115,7 +115,6 @@ class MainWindow : public QMainWindow, public Ui::MainWindow
 public:
     explicit MainWindow(QWidget *parent = 0);
     ~MainWindow();
-    void load_style(const QString &sheetName);
     void enable_menu();
     void disable_menu();
     void ex();
@@ -125,7 +124,9 @@ public:
     QMdiArea *mdiArea;
     QString versione;
     QSystemTrayIcon *trayIcon;
-    classe *cl1,*cl2,*cl3,*cl4,*cl5,*label_donate;
+    PannelloScadenze *pannello_scadenze;
+    BarraLaterale *barra;
+    QMdiSubWindow *pagina_iniziale;
     about *aboutUi;
     esci *chiudi;
     user *userUi;
@@ -133,8 +134,6 @@ public:
     porto *po;
     pref *sh1;
     license *lic;
-    AnalogClock *cl;
-    QDockWidget *dock;
     QAction *minimizeAction;
     QAction *maximizeAction;
     QAction *restoreAction;
@@ -162,12 +161,9 @@ public:
     listino *listino_gen;
     ordine *ord_acq_ven;
     ddt *m_ddt;
-    update_db *agg_db;
     lista_invio_mail *lista_email;
-    esistenza_all *es_all;
     reg_iva *iva_reg;
     agenti *prov_agent;
-    riep_agent *riepilogo_agenti;
     InputDialogCombo *m_input;
     Magazzino *m_magazzino;
     SelezionaMag *m_mag;
@@ -198,18 +194,11 @@ public slots:
         void read();
         void messageClicked(QSystemTrayIcon::ActivationReason reason);
         void reload_all();
-        void reload_data();
-        void reload_lista_cmq();
-        void reload_data_anno();
-        void reload_data_mese_succ();
-        void reload_data_mese_prec();
         void core();
         void gestioneplugin();
-        QString getLineFromCommandOutput( QString command );
         void agg_automatico();
         void dis_agg_automatico();
         void avvio_licenza();
-        void orologio();
         void gest_pagamento();
         void gest_causali();
         void gest_codfisc();
@@ -224,19 +213,17 @@ public slots:
         void removePopulateMenus(QObject *plugin);
         void addToMenu(QObject *plugin, QIcon ico, const QString &name, QMenu *menu_add,
                        const char *member);
-        void addToButton(QObject *plugin, QIcon ico, const QString &name, QWidget *wid_add,
-                         const char *member);
-        void removeToButton(QObject *plugin, QIcon ico, const QString &name, QWidget *wid_add,
-                            const char *member);
         void gest_misure();
         void vis_carico_magazzino();
         void vis_scarico_magazzino();
         void installa_plugin();
         void gest_scadenze();
-        void gest_scadenze_1();
-        void gest_scadenze_2();
-        void gest_scadenze_3();
-        void gest_scadenze_4();
+        void apri_scadenza(int id);
+        void apri_riepilogo(QDialog *finestra);
+        void gest_ricalcolo();
+        void gest_rientro();
+        void vai_home();
+        void aggiorna_barra();
         void gest_dist_riba();
         void gest_anno_cont();
         void gest_sel_anno();
@@ -247,16 +234,13 @@ public slots:
         void scrivi_posizione();
         void leggi_posizione();
         void aggiorna_database();
-        void conf_link();
         void open_link();
         void vis_storico_mail();
         void gest_update();
-        void gest_esistenza();
+        void gest_statistiche();
         void gest_registro_iva();
         void gest_agenti();
         void gest_riep_agenti();
-        void gest_dropbox();
-        void animationIn(QWidget *wid);
         void selAzienda();
         void createMagazzino();
         void setMagazzino();
@@ -265,13 +249,16 @@ protected slots:
         void pluginLoad(QObject *plugin, QTreeWidgetItem *item);
         void pluginUnload(QObject *plugin, QTreeWidgetItem *item);
         void avvia_widget();
-        void avvia_button_widget(QObject *plugin);
         void avvia_backup();
         void moveEvent(QMoveEvent *);
         void resizeEvent(QResizeEvent *);
 
 Q_SIGNALS:
         void pluginLoaded(const QString&, bool);
+
+private:
+    void programma_salvataggio_posizione();
+    class QTimer *timer_posizione = nullptr;
 };
 
 extern MainWindow *form;

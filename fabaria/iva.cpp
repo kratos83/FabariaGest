@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "iva.h"
 #include "ui_iva.h"
 #include <QMessageBox>
@@ -46,6 +47,7 @@
 #include "itdelegato.h"
 #include "queryexception.h"
 #include "defines.h"
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -78,6 +80,7 @@ iva::iva(QWidget *parent) :
     mod_grid = new QSqlQueryModel;
     lista();
     nuovo();
+    SchedaComune::ricercaRapida(this,list_view);
 }
 
 iva::~iva()
@@ -88,9 +91,7 @@ void iva::nuovo(){
 
     clear_text();
     QString id;
-    QSqlQuery query;
-    query.prepare("select count(id)+1 from aliquota");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 from aliquota");
     if(query.next()){
          id = query.value(0).toString();
     }
@@ -135,8 +136,7 @@ void iva::aggiungi_iva(){
     else{
          QSqlQuery Qctrl;
          if(!lineEdit->text().isEmpty()){
-         Qctrl.prepare("SELECT * FROM aliquota WHERE id = '"+lineEdit->text()+"'");
-         Qctrl.exec();
+         Qctrl = DatabaseSql::selectQueryExec("SELECT * FROM aliquota WHERE id = '"+Defines::testoSql(lineEdit->text())+"'");
 
          if (Qctrl.next()) //Se esiste già
          {
@@ -157,27 +157,20 @@ void iva::aggiungi_iva(){
 
 void iva::aggiorna(){
 
-    QSqlQuery Query;
+    QString Query;
 
-    Query.prepare("UPDATE aliquota SET descrizione ='"+textEdit->toPlainText()+"', iva = '"+lineEdit_2->text()+"' "
-                  "WHERE id = '"+lineEdit->text()+"'");
+    Query = "UPDATE aliquota SET descrizione ='"+Defines::testoSql(textEdit->toPlainText())+"', iva = '"+Defines::testoSql(lineEdit_2->text())+"' "
+                  "WHERE id = '"+Defines::testoSql(lineEdit->text())+"'";
     
     try{
-    if (Query.exec())
-    {
-       LOG_FILE(qApp->translate("iva","Aggiornamento effettuato correttamente(iva::aggiorna)"),LOG_INFO_ALL,QIODevice::Append);
-       clear_text();
+    DatabaseSql::updateQuery(Query, "aliquota");
+    clear_text();
     }
-    else
+    catch(const FabariaException &e)
     {
-       LOG_FILE(qApp->translate("iva","Impossibile aggiornare(iva::aggiorna)"),LOG_ERROR_ALL,QIODevice::Append);
-       LOG_FILE("(iva::aggiorna): "+Query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-       throw InvalidQuery(Query.lastError().text().toStdString().c_str());
-    }
-    }
-    catch(FabariaException e)
-    {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     lista();
     nuovo();
@@ -186,26 +179,18 @@ void iva::aggiorna(){
 
 void iva::inserisci(){
 
-    QSqlQuery Query;
-    Query.prepare("INSERT INTO aliquota "
-                  " VALUES ('"+lineEdit->text()+"','"+lineEdit_2->text()+"','"+textEdit->toPlainText()+"')");
+    QString Query = "INSERT INTO aliquota "
+                  " VALUES ('"+Defines::testoSql(lineEdit->text())+"','"+Defines::testoSql(lineEdit_2->text())+"','"+Defines::testoSql(textEdit->toPlainText())+"')";
 
     try{
-    if (Query.exec()) //Se esito OK inserimento DB
-    {
-	LOG_FILE(qApp->translate("iva","Inserimento effettuato con successo(iva::inserisci)"),LOG_ERROR_ALL,QIODevice::Append);
-	clear_text();
+    DatabaseSql::insertQuery(Query, "aliquota");
+    clear_text();
     }
-    else
+    catch(const FabariaException &e)
     {
-        LOG_FILE(qApp->translate("iva","Impossibile inserire(iva::inserisci)"),LOG_ERROR_ALL,QIODevice::Append);
-        LOG_FILE("(iva::inserisci): ",LOG_ERROR_ALL,QIODevice::Append);
-        throw InvalidQuery(Query.lastError().text().toStdString().c_str());
-     }
-    }
-    catch(FabariaException e)
-    {
-	LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
      lista();
      nuovo();
@@ -220,30 +205,20 @@ void iva::delete_iva(){
     }
      else if (!lineEdit->text().isEmpty())
         {
-            QSqlQuery qctrl;
-            qctrl.prepare("SELECT * FROM aliquota WHERE id = '"+lineEdit->text()+"'");
-            qctrl.exec();
 
-            QSqlQuery query;
+            QString query;
 
-            query.prepare("DELETE FROM aliquota WHERE id = '"+lineEdit->text()+"'");
+            query = "DELETE FROM aliquota WHERE id = '"+Defines::testoSql(lineEdit->text())+"'";
 
             try{
-	      if (query.exec()) //Se esito OK inserimento DB
-	      {
-            LOG_FILE(qApp->translate("iva","Eliminazione effettuata con successo(iva::delete_iva)"),LOG_ERROR_ALL,QIODevice::Append);
-            clear_text();
+              DatabaseSql::eliminaQuery(query, "aliquota");
+              clear_text();
 	      }
-	      else
+	      catch(const FabariaException &e)
 	      {
-                LOG_FILE(qApp->translate("iva","Impossibile eliminare(iva::delete_iva)"),LOG_ERROR_ALL,QIODevice::Append);
-                LOG_FILE("(iva::delete_iva): ",LOG_ERROR_ALL,QIODevice::Append);
-                throw InvalidQuery(query.lastError().text().toStdString().c_str());
-	      }
-	      }
-	      catch(FabariaException e)
-	      {
-                LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	          //Messaggio all'utente; il resto della funzione non va eseguito
+	          Defines::segnalaErrore(e.what());
+	          return;
 	      }
         }
 	lista();
@@ -253,9 +228,7 @@ void iva::delete_iva(){
 
 void iva::cerca(){
 
-	QSqlQuery query;
-        query.prepare("SELECT * FROM aliquota WHERE id = '"+lineEdit->text()+"'");
-        query.exec();
+	QSqlQuery query = DatabaseSql::selectQueryExec("SELECT * FROM aliquota WHERE id = '"+Defines::testoSql(lineEdit->text())+"'");
 
         if (query.next())
         {

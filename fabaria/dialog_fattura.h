@@ -43,7 +43,6 @@
 
 #include <QDialog>
 #include "ui_dialog_fattura.h"
-#include "fattura_rg.h"
 
 namespace Ui {
 class dialog_fattura;
@@ -67,7 +66,9 @@ public:
     
 private:
     tipo_fattura fatt_tipo;
-    fattura_rg *fs;
+
+private:
+    void apri(const QString &tipo);
 
 public slots:
     void fa_imm();

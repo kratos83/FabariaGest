@@ -75,21 +75,16 @@ public:
 public slots:
     void stampa_registro();
     void preview_view(QPrinter *printer);
-    void stampa_mese_print(QPrinter *print, QString numero, int id);
-    void stampa_three_month_print(QPrinter *print, QString numero, int id);
-    void stampa_year_print(QPrinter *print, QString numero, int id); 
-    void stampa_mese_excel(Document &excel, QString numero, int id);
-    void stampa_three_month_excel(Document &excel, QString numero, int id);
-    void stampa_year_excel(Document &excel, QString numero, int id);
     void export_pdf();
     void export_excel();
     void filtro();
     void add_combo_mese();
     void add_combo_three_month();
-    void excel_fattura_acq(Document &excel, QSqlQuery query_mese_acq, QString fattura);
-    void excel_fattura_vnd(Document &excel, QSqlQuery query_mese_vnd, QString fattura);
 
 private:
+    QSqlQuery righe_registro() const;
+    void excel_registro(Document &excel);
+
     Ui::reg_iva *ui;
     QAction *esporta_excel,*esporta_pdf,*stampa;
     QMenu *menu;

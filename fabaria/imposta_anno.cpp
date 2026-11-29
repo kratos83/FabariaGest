@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "imposta_anno.h"
+#include "mainwindow.h"
 #include "ui_imposta_anno.h"
 #include "databasesql.h"
 #include "defines.h"
@@ -71,7 +72,9 @@ void imposta_anno::read_configurazione()
 
 void imposta_anno::imposta_configurazione()
 {
-    updateConfigurazione("Esercizioconfigurazione='"+ui->anno_sel->currentText()+"'");
+    updateConfigurazione("Esercizioconfigurazione='"+Defines::testoSql(ui->anno_sel->currentText())+"'");
+    if(form)
+        form->reload_all();
     close();
 }
 

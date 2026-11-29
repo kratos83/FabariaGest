@@ -53,6 +53,10 @@ public:
         void makePattern(const QString &code) ;
         void draw(const QRectF &rect, QPainter *painter, const QString &code);
         void draw(const QRectF &rect, QPainter *painter);
+        //Immagine delle barre per le stampe; nulla se il codice non e' un EAN13 valido
+        QImage immagine(const QString &code);
+        //Le 13 cifre dell'ultimo codice elaborato
+        QString numero() const;
 
 private:
         QRectF      *codeRect;				// bounds of this device

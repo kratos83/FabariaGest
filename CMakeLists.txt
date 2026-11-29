@@ -1,8 +1,16 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 2.8.7)
+CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
 
 PROJECT(fabariagest)
 
 SET(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/modules" ${CMAKE_MODULE_PATH})
+
+# Senza un tipo di build esplicito il compilatore non applica ottimizzazioni
+IF(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	SET(CMAKE_BUILD_TYPE "Release" CACHE STRING "Tipo di build" FORCE)
+ENDIF()
+
+# Rende raggiungibili gli header generati anche compilando fuori dai sorgenti
+SET(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 IF(COMMAND CMAKE_POLICY)
 	CMAKE_POLICY(SET CMP0005 NEW)
@@ -15,14 +23,17 @@ INCLUDE(CheckIncludeFiles)
 INCLUDE(CheckFunctionExists)
 INCLUDE(FindPkgConfig)
 
-SET(VERSION_MAJOR "2")
-SET(VERSION_MINOR "1")
+SET(VERSION_MAJOR "3")
+SET(VERSION_MINOR "0")
 
 #SET(VERSION_SUFFIX "")
 SET(VERSION "${VERSION_MAJOR}.${VERSION_MINOR}")
 IF(VERSION_SUFFIX)
 	SET(VERSION "${VERSION}-${VERSION_SUFFIX}")
 ENDIF(VERSION_SUFFIX)
+
+# La versione passa al programma attraverso versione.h
+CONFIGURE_FILE(${CMAKE_SOURCE_DIR}/fabaria/versione.h.in ${CMAKE_BINARY_DIR}/versione.h @ONLY)
 
 INCLUDE(DetectMachine)
 
@@ -34,10 +45,7 @@ set(QT5 TRUE)
 	
 message(STATUS "Checking for Qt5...")
 find_package(Qt5 REQUIRED Widgets Concurrent Qml Quick QuickWidgets 
-              PrintSupport Gui Core Xml Network Sql Svg Multimedia MultimediaWidgets )
-
-message(STATUS "Checking for ZLIB...")
-find_package(ZLIB REQUIRED)
+              PrintSupport Gui Core Xml Network Sql Svg )
 
 if(FABARIAGEST_BUILD_LINUX)
     message(STATUS "Checking for LSB...")
@@ -60,13 +68,10 @@ SET(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -DFABARIAGEST_DEBUG")
 ADD_SUBDIRECTORY(analogclock)
 ADD_SUBDIRECTORY(backup_restore_db)
 ADD_SUBDIRECTORY(check_database)
-ADD_SUBDIRECTORY(qtdropbox)
 ADD_SUBDIRECTORY(smtp)
 ADD_SUBDIRECTORY(inventario)
 ADD_SUBDIRECTORY(xlsx)
 ADD_SUBDIRECTORY(log_man)
-ADD_SUBDIRECTORY(qwt)
-ADD_SUBDIRECTORY(quazip)
 ADD_SUBDIRECTORY(initdb)
 ADD_SUBDIRECTORY(fabaria)
 ADD_SUBDIRECTORY(update)
@@ -110,35 +115,6 @@ SET(CPACK_PACKAGE_VERSION_MINOR "${VERSION_MINOR}")
 IF(VERSION_SUFFIX)
 	SET(CPACK_PACKAGE_VERSION_PATCH "${VERSION_SUFFIX}")
 ENDIF(VERSION_SUFFIX)
-SET(CPACK_PACKAGE_INSTALL_DIRECTORY "FabariaGest")
-
-	SET(CPACK_GENERATOR NSIS)
-	SET(CPACK_NSIS_DEFINES "!include FileAssociation.nsh")
-	SET(CPACK_NSIS_INSTALLER_MUI_ICON_CODE "
-		!define MUI_ICON  \\\"${CMAKE_SOURCE_DIR}/fabaria/images/logo4.ico\\\"
-		!define MUI_HEADERIMAGE_BITMAP \\\"${CMAKE_SOURCE_DIR}/fabaria/images/wizard_s.bmp\\\"
-  		!define MUI_WELCOMEFINISHPAGE_BITMAP \\\"${CMAKE_SOURCE_DIR}/fabaria/images/wizard.bmp\\\" 
-		!define MUI_UNIICON \\\"${CMAKE_SOURCE_DIR}/fabaria/images/logo4.ico\\\" ")
-	SET(CPACK_NSIS_INSTALLER_MUI_FINISHPAGE_RUN_CODE " !define MUI_FINISHPAGE_RUN \\\"$INSTDIR\\\\fabaria_gest.exe\\\" 							          
-                !define MUI_FINISHPAGE_SHOWREADME \\\"$INSTDIR\\\\README.txt\\\" ")
-	SET(CPACK_NSIS_INSTALLED_ICON_NAME "fabaria_gest.exe")
-	SET(CPACK_NSIS_DISPLAY_NAME "FabariaGest ${VERSION}")
-	SET(CPACK_NSIS_HELP_LINK "http://www.codelinsoft.it")
-	SET(CPACK_NSIS_URL_INFO_ABOUT "http://www.codelinsoft.it")
-	SET(CPACK_NSIS_CONTACT "info@codelinsoft.it")
-	SET(CPACK_PACKAGE_EXECUTABLES "fabaria_gest.exe;FabariaGest")
-	SET(CPACK_NSIS_MENU_LINKS "fabaria_gest.exe;FabariaGest")
-	SET(CPACK_CREATE_DESKTOP_LINKS "fabaria_gest.exe;FabariaGest")
-	set(CPACK_NSIS_CREATE_ICONS_EXTRA "
-    	CreateShortCut \\\"$DESKTOP\\\\FabariaGest.lnk\\\" \\\"$INSTDIR\\\\fabaria_gest.exe\\\" 
-	CreateShortCut	\\\"$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\Backup-ripristino database.lnk\\\" \\\"$INSTDIR\\\\backup_restore.exe\\\" 
-	CreateShortCut	\\\"$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\FabariaGest url.lnk\\\" \\\"$INSTDIR\\\\sito.html\\\" ")
-	set(CPACK_NSIS_DELETE_ICONS_EXTRA "
-    		Delete \\\"$DESKTOP\\\\FabariaGest.lnk\\\"
-		Delete \\\"$SMPROGRAMS\\\\$MUI_TEMP\\\\Backup-ripristino database.lnk\\\" 
-		Delete \\\"$SMPROGRAMS\\\\$MUI_TEMP\\\\FabariaGest url.lnk\\\" ")
-	SET(CPACK_PACKAGE_FILE_NAME "FabariaGest-${VERSION}-win64")
-	SET(CPACK_NSIS_DEFINES "${CPACK_NSIS_DEFINES}
-		InstallDir \\\"\\\$PROGRAMFILES64\\\\${CPACK_PACKAGE_INSTALL_DIRECTORY}\\\"")
-
+SET(CPACK_SOURCE_GENERATOR "TBZ2")
+SET(CPACK_SOURCE_PACKAGE_FILE_NAME "FabariaGest-${VERSION_SUFFIX}")
 INCLUDE(CPack)

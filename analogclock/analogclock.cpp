@@ -12,9 +12,6 @@ AnalogClock::AnalogClock(QWidget *parent)
 
     timer->start(1000);
 
-    QPalette palette;
-    palette.setBrush(backgroundRole(), QBrush(QImage(":/images/clock-night.png")));
-    setPalette(palette);
     resize(240, 240);
 }
 
@@ -26,9 +23,9 @@ void AnalogClock::paintEvent(QPaintEvent *)
     static const int minuteHand[8] = { -2, 28, 2, 28, 2, -70, -2, -70 };
     static const int secondHand[12] = {-1, 0, -1, -70, 1,-70, 1, 0, 4, 35, -4, 35};
 
-    QColor hourColor(127, 0, 127);
-    QColor minuteColor(0, 127, 127, 191);
-    QColor secondColor(255,0,0);
+    const QColor hourColor = palette().color(QPalette::WindowText);
+    const QColor minuteColor = palette().color(QPalette::Highlight);
+    const QColor secondColor("#e5484d");
 
     int side = qMin(width(), height());
     QTime time = QTime::currentTime();

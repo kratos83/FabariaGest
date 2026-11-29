@@ -1,110 +1,55 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html dir="ltr" lang="en">
-  <head>
-    <title>Welcome to SeaMonkey</title>
-    <link rel="stylesheet" type="text/css" href="/css/base/template.css"
-      media="screen">
-    <link rel="stylesheet" type="text/css" href="/css/base/content.css"
-      media="screen">
-    <link rel="stylesheet" type="text/css"
-      href="/css/artemia/template.css" title="Artemia Nyos"
-      media="screen">
-    <link rel="stylesheet" type="text/css"
-      href="/css/artemia/content.css" title="Artemia Nyos"
-      media="screen">
-    <link rel="icon" href="/images/seamonkey16.png" type="image/png">
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <meta http-equiv="Content-Language" content="en">
-    <meta http-equiv="Content-Style-Type" content="text/css">
-    <meta http-equiv="Content-Script-Type" content="text/javascript">
-    <link rel="top" href="../" title="SeaMonkey Project">
-    <link rel="up" href="../" title="Home">
-    <script type="text/javascript" src="/download.js"></script>
-  </head>
-  <body id="seamonkeyproject-org">
-    <div align="center">PRODUCT LIST<br>
-      <br>
-      <br>
-      <table width="100%" border="0.2" cellspacing="0" cellpadding="0">
-        <tbody>
-          <tr>
-            <td valign="top" align="center">ID
-            </td>
-            <td valign="top" align="center">BARCODE
-            </td>
-            <td valign="top" align="center">PRODUCT
-            </td>
-            <td valign="top" align="center">DESCRIPTION
-            </td>
-            <td valign="top" align="center">UNIT_PESO
-            </td>
-            <td valign="top" align="center">UNIT PRICE
-            </td>
-            <td valign="top" align="center">
-              <meta http-equiv="content-type" content="text/html;
-                charset=UTF-8">
-              PRICE WITHOUT VAT
-            </td>
-            <td valign="top" align="center">PRICE WITH VAT
-              <meta http-equiv="content-type" content="text/html;
-                charset=UTF-8">
-            </td>
-            <td valign="top" align="center">VAT
-            </td>
-            <td valign="top" align="center">AMOUNT
-            </td>
-            <td valign="top" align="center">DISCOUNT
-            </td>
-            <td valign="top" align="center">TOTAL<br>
-            </td>
-            <td valign="top" align="center">LISTINO</td>
-            <td valign="top" align="center">CATEGORY
-            </td>
-            <td valign="top" align="center">LOT NUMBER
-            </td>
-            <td valign="top" align="center">EXPIRY LOT
-            </td>
-            <td valign="top" align="center">STOREHOUSE
-            </td>
-          </tr>
-          <tr>
-            <td id="id" valign="top" align="center">
-            </td>
-            <td id="barcode" valign="top" align="center">
-            </td>
-            <td id="product" valign="top" align="center">
-            </td>
-            <td id="description" valign="top" align="center">
-            </td>
-            <td id="unit" valign="top" align="center">
-            </td>
-            <td id="price_unit" valign="top" align="center">
-            </td>
-            <td id="price_without_vat" valign="top" align="center">
-            </td>
-            <td id="price_with_vat" valign="top" align="center">
-            </td>
-            <td id="vat" valign="top" align="center">
-            </td>
-            <td id="amount" valign="top" align="center">
-            </td>
-            <td id="discount" valign="top" align="center">
-            </td>
-            <td id="total" valign="top" align="center">
-            </td>
-            <td id="list" valign="top" align="center">
-            </td>
-            <td id="category" valign="top" align="center">
-            </td>
-            <td id="lot_number" valign="top" align="center">
-            </td>
-            <td id="expiry_lot" valign="top" align="center">
-            </td>
-            <td id="storehouse" valign="top" align="center">
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </body>
+<html>
+<head><meta charset="utf-8"><style type="text/css">{{{stile}}}</style></head>
+<body>
+
+<table width="100%" cellspacing="0" cellpadding="0">
+<tr>
+  <td width="55%" valign="top">
+    <span class="azienda">{{azienda_nome}}</span><br>
+    <span class="nota">{{azienda_dettagli}}</span>
+  </td>
+  <td width="45%" valign="top" align="right">
+    <span class="titolo">Lista prodotti</span><br>
+  </td>
+</tr>
+</table>
+<hr>
+
+<table width="100%" cellspacing="0" cellpadding="3">
+<thead>
+<tr bgcolor="#1f3a5f">
+  <th width="7%" align="left">Codice</th>
+  <th width="10%" align="left">Codice a barre</th>
+  <th width="14%" align="left">Prodotto</th>
+  <th width="14%" align="left">Descrizione</th>
+  <th width="4%" align="center">UM</th>
+  <th width="8%" align="right">Prezzo</th>
+  <th width="8%" align="right">Prezzo con IVA</th>
+  <th width="5%" align="right">Iva</th>
+  <th width="7%" align="right">Quantità</th>
+  <th width="5%" align="right">Sconto</th>
+  <th width="8%" align="right">Totale</th>
+  <th width="10%" align="left">Categoria</th>
+</tr>
+</thead>
+{{#righe}}<tr bgcolor="{{sfondo}}">
+  <td>{{cod_articolo}}</td>
+  <td>{{codbarre}}</td>
+  <td>{{nome_articolo}}</td>
+  <td>{{descrizione}}</td>
+  <td align="center">{{unita}}</td>
+  <td align="right">{{prezzo_unitario}}</td>
+  <td align="right">{{prezzo_c_iva}}</td>
+  <td align="right">{{iva}}</td>
+  <td align="right">{{quantita}}</td>
+  <td align="right">{{sconto}}</td>
+  <td align="right">{{totale}}</td>
+  <td>{{categoria}}</td>
+</tr>
+{{/righe}}
+</table>
+
+<br>
+<p align="center" class="nota">{{pie_pagina}}</p>
+</body>
 </html>

@@ -76,8 +76,6 @@ public slots:
     void cerca();
     void clickgrid();
     void lista();
-    void filtro();
-    void cerca_libri(const QString &);
     void inserisci_lt_pc_bc(const QString &);
     void mousePressEvent(QMouseEvent *event);
     void Popup(const QPoint& pt);

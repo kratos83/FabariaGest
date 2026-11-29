@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "carico_mag.h"
 #include "itdelegato.h"
 #include "print.h"
@@ -82,6 +83,7 @@ carico_mag::carico_mag(QWidget *parent) :
     quan_art();
     lista_prodotti();
     totale_magazzino();
+    SchedaComune::ricercaRapida(this,tab_view);
 }
 
 
@@ -110,7 +112,7 @@ void carico_mag::lista_prodotti()
     tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
     tab_view->setSortingEnabled(true);
     tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_view->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tab_view->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tab_view->verticalHeader()->hide();
     tab_view->setModel(mod_grid);
     tab_view->setColumnHidden(12,true);
@@ -197,12 +199,7 @@ void carico_mag::esporta_pdf()
     }
     if(!fileName.isEmpty()){
        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setPageSize(QPrinter::A4);
-       printer->setOrientation(QPrinter::Landscape);
-       Q_UNUSED(printer);
-       printer->setResolution(90);
        printer->setOutputFileName(fileName);
-       printer->setPageMargins(10.0,10.0,10.0,10.0,QPrinter::Millimeter);
        print_carico(printer);
     }
 }
@@ -240,8 +237,8 @@ void carico_mag::elimina_record_prodotti()
 
 void carico_mag::elimina_riga_prodotti()
 {     
-    eliminaQuery("DELETE FROM carico_magazzino where cod_articolo='"+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),tab_view->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString()+"'","carico_magazzino");
-    eliminaQuery("DELETE FROM articoli where cod_articolo='"+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),tab_view->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString()+"'","carico_magazzino");
+    eliminaQuery("DELETE FROM carico_magazzino where cod_articolo='"+Defines::testoSql(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString())+"'","carico_magazzino");
+    eliminaQuery("DELETE FROM articoli where cod_articolo='"+Defines::testoSql(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString())+"'","carico_magazzino");
   
     lista_prodotti();
     quan_art();
@@ -256,7 +253,7 @@ void carico_mag::stampa_carico()
    preview.setWindowFlags(Qt::Window);
    preview.setWindowTitle(qApp->translate("carico_mag","Anteprima di stampa."));
    QIcon icon;
-   icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
+   icon = QIcon::fromTheme("anteprima");
    preview.setWindowIcon(icon);
    connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(print_carico(QPrinter*)));
    preview.exec();
@@ -264,54 +261,8 @@ void carico_mag::stampa_carico()
 
 void carico_mag::print_carico(QPrinter *printer)
 {
-    Q_UNUSED(printer);
-    printer->setPageSize(QPrinter::A4);
-    printer->setOrientation(QPrinter::Landscape);
-    printer->setResolution(90);
-    QString codice_art,codice_barre,nome_articolo,descrizione_print,prezzo_unit,m_iva,m_totale,tabella;
-        QFile file(":/stampa/carico_mag.html");
-        file.open(QIODevice::ReadOnly | QIODevice::Text);
-        while(!file.atEnd())
-        {
-            tabella = file.readAll();
-            for(int i = 0; i < mod_grid->rowCount(); ++i)
-            {
-                QSqlRecord record = mod_grid->record(i);
-                if(!record.isEmpty())
-                {
-                    codice_art = record.value("cod_articolo").toString();
-                    codice_barre = record.value("codbarre").toString();
-                    nome_articolo = record.value("nome_articolo").toString();
-                    descrizione_print = record.value("descrizione").toString();
-                    prezzo_unit = record.value("prezzo_unitario").toString();
-                    m_iva = record.value("iva").toString();
-                    m_totale = record.value("totale").toString();
-                    tabella.replace("LISTA CARICO_MAGAZZINO",qApp->translate("carico_mag","LISTA CARICO MAGAZZINO"));
-                    tabella.replace("CODICE_ARTICOLO",qApp->translate("carico_mag","Codice articolo"));
-                    tabella.replace("CODBARRE",qApp->translate("carico_mag","Codice a barre"));
-                    tabella.replace("NOME_ARTICOLO",qApp->translate("carico_mag","Prodotto"));
-                    tabella.replace("DESCRIZIONE",qApp->translate("carico_mag","Descrizione"));
-                    tabella.replace("PREZZO_UNITARIO",qApp->translate("carico_mag","Prezzo unitario"));
-                    tabella.replace("IVA",qApp->translate("carico_mag","IVA"));
-                    tabella.replace("TOTALE",qApp->translate("carico_mag","Totale"));
-                    tabella.replace("<td id=\"codice_articolo\" valign=\"top\" align=\"center\">","<td id=\"codice_articolo\" valign=\"top\" align=\"center\">"+codice_art+"<br>");
-                    tabella.replace("<td id=\"codbarre\" valign=\"top\" align=\"center\">","<td id=\"codbarre\" valign=\"top\" align=\"center\">"+codice_barre+"<br>");
-                    tabella.replace("<td id=\"nome_articolo\" valign=\"top\" align=\"center\">","<td id=\"nome_articolo\" valign=\"top\" align=\"center\">"+nome_articolo+"<br>");
-                    tabella.replace("<td id=\"descrizione\" valign=\"top\" align=\"center\">","<td id=\"descrizione\" valign=\"top\" align=\"center\">"+descrizione_print+"<br>");
-                    tabella.replace("<td id=\"prezzo_unitario\" valign=\"top\" align=\"center\">","<td id=\"prezzo_unitario\" valign=\"top\" align=\"center\">€ "+prezzo_unit+"<br>");
-                    tabella.replace("<td id=\"iva\" valign=\"top\" align=\"center\">","<td id=\"iva\" valign=\"top\" align=\"center\">"+m_iva+"%<br>");
-                    tabella.replace("<td id=\"totale\" valign=\"top\" align=\"center\">","<td id=\"totale\" valign=\"top\" align=\"center\">€ "+m_totale+"<br>");
-                }
-            }
-        }
-        QTextDocument *doc = new QTextDocument;
-        QSizeF paperSize;
-        paperSize.setWidth(printer->width());
-        paperSize.setHeight(printer->height());
-        doc->setHtml(tabella);
-        doc->setPageSize(paperSize);
-        doc->print(printer);
-        file.close();
+    Stampe stampe;
+    stampe.stampa_carico(printer, mod_grid);
 }
 
 void carico_mag::esporta_excel()

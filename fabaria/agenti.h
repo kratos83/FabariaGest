@@ -55,6 +55,8 @@ namespace Ui {
 class agenti;
 }
 
+class PannelloSituazione;
+
 class agenti : public QDialog
 {
     Q_OBJECT
@@ -65,27 +67,29 @@ public:
 
 public slots:
     void nuovo();
-    void inserisci();
-    void aggiorna();
+    void salva();
     void elimina();
-    void clickgrid();
-    void cerca_query();
     void stampa();
     void lista();
-    void cerca_utente(const QString &);
-    void filtro(QString m_text);
-    void somma();
     void anteprima(QPrinter *);
     void esporta_pdf();
-    void clear_text();
     void inst_cap();
     void instPaese();
     void inst_paese(QString m_com, QString m_pr, QString m_cp);
+
 private:
+    void carica(int riga);
+    void clear_text();
+    void somma();
+    void aggiorna_titolo();
+
     Ui::agenti *ui;
     QSqlRelationalTableModel *mod_grid;
-    QAction *m_cap, *m_comuni;
     Comuni *_comune;
+    QLabel *totale, *da_pagare, *in_elenco;
+    PannelloSituazione *situazione;
+    bool modifica;          //la scheda mostra un agente gia' registrato
+
 signals:
     void save_agent();
 };

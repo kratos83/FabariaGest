@@ -8,13 +8,53 @@
 #include <stdlib.h>
 #include <QSettings>
 #include <QtGui/QtGui>
-#include <QProcess>
 #include "../fabaria/defines.h"
 #include "../fabaria/databasesql.h"
 #include "../fabaria/queryexception.h"
+#include "../fabaria/tema.h"
 
 using namespace Defines;
 using namespace DatabaseSql;
+
+namespace {
+
+//La connessione usata da tutto il programma: si riconfigura quella esistente
+QSqlDatabase connessione_predefinita()
+{
+    QSqlDatabase db = QSqlDatabase::contains()
+            ? QSqlDatabase::database(QLatin1String(QSqlDatabase::defaultConnection), false)
+            : QSqlDatabase::addDatabase("QMYSQL");
+    db.close();
+    return db;
+}
+
+//Le istruzioni dello script di installazione, senza commenti. Si tralasciano quelle che
+//sceglierebbero un altro database, cancellerebbero tabelle o servono solo alla velocita'
+QStringList istruzioni(const QString &script)
+{
+    static const char *const escluse[] = { "CREATE DATABASE", "USE ", "DROP TABLE", "LOCK TABLES",
+                                           "UNLOCK TABLES", "/*!40000 ALTER TABLE" };
+    QStringList elenco;
+    QString corrente;
+    for(const QString &linea : script.split('\n')){
+        const QString pulita = linea.trimmed();
+        if(pulita.isEmpty() || (corrente.isEmpty() && pulita.startsWith("--")))
+            continue;
+        corrente += linea+'\n';
+        if(!pulita.endsWith(';'))
+            continue;
+        const QString istruzione = corrente.trimmed();
+        corrente.clear();
+        bool utile = true;
+        for(const char *inizio : escluse)
+            utile = utile && !istruzione.startsWith(QLatin1String(inizio), Qt::CaseInsensitive);
+        if(utile)
+            elenco << istruzione;
+    }
+    return elenco;
+}
+
+}
 
 connessione::connessione(QString inizio_update,QWidget *parent, Qt::WindowFlags f) :
     QDialog(parent),
@@ -41,154 +81,171 @@ connessione::connessione(QString inizio_update,QWidget *parent, Qt::WindowFlags 
     setModal(true);
     password->setEchoMode(QLineEdit::Password);
     pwd_lan->setEchoMode(QLineEdit::Password);
-    confread();
+    //m_ind_1->setVisible(false);
 }
 
 connessione::~connessione()
 {
 }
 
-QSqlDatabase connessione::connetti(){
+//Creazione del database su questo computer
+void connessione::connetti(){
 
-    open_db->setEnabled(false);
-    ip_dat->setEnabled(false);
-    port->setEnabled(false);
-    n_dat_lan->setEnabled(false);
-    user->setEnabled(false);
-    pwd_lan->setEnabled(false);
+    const QList<QWidget*> altri = { open_db, ip_dat, port, n_dat_lan, user, pwd_lan, p_crea };
+    for(QWidget *campo : altri)
+        campo->setEnabled(false);
     add_vis_groupbox(true);
-    QString db_fabaria = "fabaria";
-    db = QSqlDatabase::addDatabase("QMYSQL");
+
+    QSqlDatabase db = connessione_predefinita();
     db.setHostName("localhost");
-    db.setDatabaseName("mysql");
+    db.setPort(-1);
     db.setUserName("root");
     db.setPassword(password->text());
-    QDate date = QDate::currentDate();
-    creadb(db,db_fabaria,date.year());
+    manager->setGeneralValue("Database/password",password->text().toLatin1().toBase64());
+    manager->setGeneralValue("Database/databaselocale","locale");
 
-    return db;
+    if(creadb(db,"fabaria","localhost","root",password->text(),QDate::currentDate().year(),true))
+        messaggio();
+    else
+        for(QWidget *campo : altri)
+            campo->setEnabled(true);
 }
 
 bool connessione::isNull(){
     return false;
 }
 
-void connessione::creadb(QSqlDatabase db, QString db_fabaria, int year){
+void connessione::errore(const QString &testo, const QString &dettaglio)
+{
+    textEdit->append(testo);
+    QMessageBox box(QMessageBox::Warning, "FabariaGest", testo, QMessageBox::Ok, this);
+    box.setInformativeText(dettaglio);
+    box.exec();
+}
 
+//true se il database e' pronto. Le tabelle si creano solo in un database vuoto:
+//quelle esistenti non vengono mai modificate
+bool connessione::creadb(QSqlDatabase db, QString db_fabaria, QString hostname, QString user, QString m_password,
+                         int year, bool locale){
 
-        if (db.open())
-        {
-            queryExec("create database "+db_fabaria+" CHARACTER SET=utf8","CREATE_DATABASE");
-            textEdit->append(tr("Creazione database fabaria effettuata...."));
-            db.close();
+    //Prima senza indicare il database, che potrebbe non esistere ancora
+    db.close();
+    db.setDatabaseName(QString());
+    if(!db.open()){
+        errore(tr("Errore di connessione al DB"),
+               tr("Controllare che MariaDB sia avviato e che utente e password siano corretti.")
+               +"\n"+db.lastError().text());
+        return false;
+    }
+    QSqlQuery query(db);
+    const bool creato = query.exec("CREATE DATABASE IF NOT EXISTS `"+QString(db_fabaria).replace('`',"``")
+                                   +"` CHARACTER SET utf8 COLLATE utf8_general_ci");
+    const QString erroreCreazione = query.lastError().text();
+    db.close();
+    db.setDatabaseName(db_fabaria);
+    if(!db.open()){
+        errore(tr("Impossibile creare il database %1").arg(db_fabaria),
+               creato ? db.lastError().text() : erroreCreazione);
+        return false;
+    }
 
-
-            db.setDatabaseName(db_fabaria);
-            db.open();
-            textEdit->append(tr("Creazione database fabaria effettuata..."));
-#if defined (Q_OS_LINUX) || defined (Q_OS_FREBSD)
-            QFile file("/opt/FabariaGest/installdb/install_db.sql");
-#else
-            QFile file("installdb/install_db.sql");
-#endif
-            if(!file.open(QIODevice::ReadOnly | QIODevice::Text))
-                qDebug() << tr("file non trovato") << file.fileName();
-
-            QTextStream in(&file);
-            QString linea;
-            QString sql_stato = "";
-
-            while(!in.atEnd()){
-                linea = in.readLine();
-                if((linea.startsWith("/*") && linea.startsWith("--")) || linea.isEmpty())
-                    continue;
-                sql_stato += linea;
-                if(sql_stato.trimmed().endsWith(";")){
-
-                    crea_tabelle(sql_stato);
-                    sql_stato = "";
-		            qint64 size = file.size();
-		            progressBar->reset();
-                    progressBar->setMaximum(size/1024);
-                    progressBar->setValue(sql_stato.count());
-                    progressBar->setValue(progressBar->maximum());
-                }
-            }
-	    
-	        insertQuery("INSERT INTO anno(anno_ins) VALUES("+QString::number(QDate::currentDate().year())+")","anno");
-            
+    const QStringList presenti = db.tables();
+    if(presenti.isEmpty()){
+        if(!crea_tabelle(db))
+            return false;
+        try{
+            insertQuery("INSERT INTO anno(anno_ins) VALUES("+QString::number(year)+")","anno");
             if(m_inizio == "inizio"){
-            QStringList m_conf;
-            m_conf << "'1'"  <<  "''" << "''" << "''" << "''" << "''" << "''" << "''" << "''"  << "''" << "''" << "''" <<
-                    "''" << QString("'locale'") << QString("'localhost'") <<
-                    QString("'fabaria'") << QString("'root'") <<
-                    QString("'"+password->text().toLatin1().toBase64()+"'") <<
-                    "''" << "''" << "''" << "''" << "''" << "''" << "''"  << "''" << "''" <<
-                    QString("'"+QString::number(year)+"'") << "''";
-            QString m_cc = m_conf.join(",");
-            insertConfigurazione(m_cc);
-            }
-            queryExec("GRANT ALL ON fabaria.* TO 'fabaria'@'localhost' IDENTIFIED BY 'fabaria'","GRANT TABLE");
-            textEdit->append(tr("Creazione database locale"));
-
-            textEdit->append(tr("Configurazione database in corso..."));
-            barra_progresso();
-            db.close();
-	    
-            if(db.open()){
-
-                p_crea->setEnabled(false);
+                QStringList m_conf;
+                m_conf << "'1'"  <<  "''" << "''" << "''" << "''" << "''" << "''"
+                       << QString("'"+QString::number(year)+"'") << "''"  << "''" << "''" << "''" <<
+                        "''" << QString("'locale'") << QString("'"+Defines::testoSql(hostname)+"'") <<
+                        QString("'fabaria'") << QString("'"+Defines::testoSql(user)+"'") <<
+                        QString("'"+Defines::testoSql(m_password.toLatin1().toBase64())+"'") <<
+                        "''" << "''" << "''" << "''" << "''" << "''" << "''"  << "''" << "''" <<
+                        QString("'"+QString::number(year)+"'") << "''";
+                insertConfigurazione(m_conf.join(","));
             }
         }
-
-        else
+        catch(const FabariaException &e)
         {
-            QMessageBox MsgBox1;
-            MsgBox1.setText(tr("Errore di connessione al DB"));
-            MsgBox1.setInformativeText(tr("Controllare di aver installato Mysql e di aver creato il DB fabaria"));
-            MsgBox1.setWindowTitle("Fabaria");
-            QIcon icon;
-            icon.addFile(QString::fromUtf8(":/images/logo1.png"), QSize(), QIcon::Normal, QIcon::Off);
-            MsgBox1.setWindowIcon(icon);
-            MsgBox1.setIcon(QMessageBox::Warning);
-            MsgBox1.exec();
-         }
+            elimina_tabelle(db);
+            errore(tr("Configurazione del database non riuscita"), QString::fromUtf8(e.what()));
+            return false;
+        }
+    }
+    else if(!presenti.contains("configurazione", Qt::CaseInsensitive)){
+        errore(tr("Il database %1 contiene già delle tabelle ma non è un database di FabariaGest completo")
+               .arg(db_fabaria), tr("Svuotalo oppure ripristina una copia di sicurezza."));
+        return false;
+    }
+    else
+        textEdit->append(tr("Database già presente: le tabelle non vengono modificate."));
+
+    //L'utente con cui il programma si collega al database di questo computer
+    if(locale && !query.exec("GRANT ALL ON `"+db_fabaria+"`.* TO 'fabaria'@'localhost' IDENTIFIED BY 'fabaria'")){
+        errore(tr("Impossibile creare l'utente fabaria del database"), query.lastError().text());
+        return false;
+    }
+    return true;
 }
 
-void connessione::load_style(const QString &sheetName){
-
-        QFile file(":/qss/" + sheetName.toLower() + ".qss");
-        file.open(QFile::ReadOnly);
-        QString styleSheet = QLatin1String(file.readAll());
-
-        qApp->setStyleSheet(styleSheet);
-        qApp->setStyle(styleSheet);
+//Esegue lo script di installazione incorporato nel programma
+QStringList connessione::istruzioni_installazione(QString *motivo)
+{
+    QFile file(":/installdb/install_db.sql");
+    if(!file.open(QIODevice::ReadOnly | QIODevice::Text)){
+        if(motivo)
+            *motivo = file.errorString();
+        return QStringList();
+    }
+    return istruzioni(QString::fromUtf8(file.readAll()));
 }
 
-void connessione::barra_progresso(){
+bool connessione::crea_tabelle(QSqlDatabase db){
 
-        textEdit->append(tr("Configurazione database completata con successo..."));
-        messaggio();
+    QString motivo;
+    const QStringList elenco = istruzioni_installazione(&motivo);
+    if(elenco.isEmpty()){
+        errore(tr("Script di installazione non trovato"), motivo);
+        return false;
+    }
+    textEdit->append(tr("Creazione delle tabelle in corso..."));
+    progressBar->setRange(0, elenco.size());
 
+    QSqlQuery query(db);
+    for(int i = 0; i < elenco.size(); ++i){
+        if(!query.exec(elenco.at(i))){
+            const QString dettaglio = query.lastError().text()+"\n"+elenco.at(i).left(200);
+            elimina_tabelle(db);
+            errore(tr("Creazione delle tabelle non riuscita"), dettaglio);
+            return false;
+        }
+        progressBar->setValue(i+1);
+        qApp->processEvents(QEventLoop::ExcludeUserInputEvents);
+    }
+    return true;
+}
+
+//Dopo un errore il database torna vuoto, cosi' si puo' riprovare.
+//Si usa solo se era vuoto prima di cominciare
+void connessione::elimina_tabelle(QSqlDatabase db){
+
+    QSqlQuery query(db);
+    query.exec("SET FOREIGN_KEY_CHECKS=0");
+    for(const QString &tabella : db.tables())
+        query.exec("DROP TABLE `"+tabella+"`");
 }
 
 void connessione::messaggio(){
     textEdit->append(tr("Creazione db strutturata con successo...."));
-    #if defined (Q_OS_LINUX) || defined (Q_OS_FREBSD)
-      QProcess *proc = new QProcess();
-      proc->start("/opt/fabaria_gest/fabaria_gest");
-    #endif
-    #ifdef Q_OS_WIN
-      QProcess *proc = new QProcess();
-      proc->start("fabaria_gest.exe");
-    #endif
-    #ifdef Q_OS_MAC
-      QProcess *proc = new QProcess();
-      proc->start("/Applications/Fabaria/fabaria_gest.app");
-    #endif
+    QMessageBox::information(this,"FabariaGest",tr("Database pronto. Il programma si riavvia."));
+    //Il nuovo processo deve sopravvivere alla chiusura di quello corrente
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
     exit(0);
 }
 
+//Collegamento a un database su un server
 void connessione::connettidatabase(){
 
     if(ip_dat->text().length() == 0 || n_dat_lan->text().length() == 0 || user->text().length() == 0 || pwd_lan->text().length() == 0){
@@ -201,57 +258,57 @@ void connessione::connettidatabase(){
         MsgBox2.setWindowIcon(icon);
         MsgBox2.setIcon(QMessageBox::Warning);
         MsgBox2.exec();
-        ip_dat->setStyleSheet("background-color: rgb(249, 22, 5)");
-        n_dat_lan->setStyleSheet("background-color: rgb(249, 22, 5)");
-        user->setStyleSheet("background-color: rgb(249, 22, 5)");
-        pwd_lan->setStyleSheet("background-color: rgb(249, 22, 5)");
+        Tema::segnalaCampo(ip_dat);
+        Tema::segnalaCampo(n_dat_lan);
+        Tema::segnalaCampo(user);
+        Tema::segnalaCampo(pwd_lan);
     }
     else{
-    p_crea->setEnabled(false);
-    db = QSqlDatabase::database("QMYSQL");
-    db.setHostName(ip_dat->text());
-    db.setPort(port->value());
-    db.setDatabaseName(n_dat_lan->text());
-    db.setUserName(user->text());
-    db.setPassword(pwd_lan->text());
-
-    if(m_inizio == "inizio"){
-        QStringList m_list;
-        m_list << QString("DatabaseServerIP='"+ip_dat->text()+"'") <<
-                  QString("DatabaseServerPortaDB='"+QString::number(port->value())+"'") <<
-                  QString("DatabaseServerNomeDB='"+n_dat_lan->text()+"'") <<
-                  QString("DatabaseServerUserDB='"+user->text()+"'") <<
-                  QString("DatabaseServerPWD='"+pwd_lan->text().toLatin1().toBase64()+"'") <<
-                  QString("DatabaseLocale='server'");
-        QString m_clist = m_list.join(",");
-        insertConfigurazione(m_clist);
-    }
-
-    if (db.open())
-    {
+        p_crea->setEnabled(false);
+        QSqlDatabase db = connessione_predefinita();
+        db.setHostName(ip_dat->text());
+        db.setPort(port->value());
+        db.setUserName(user->text());
+        db.setPassword(pwd_lan->text());
+        manager->setGeneralValue("DatabaseServer/indirizzoip",ip_dat->text());
+        manager->setGeneralValue("DatabaseServer/portadb",port->value());
+        manager->setGeneralValue("DatabaseServer/nomedb",n_dat_lan->text());
+        manager->setGeneralValue("DatabaseServer/userdb",user->text());
+        manager->setGeneralValue("DatabaseServer/passdb",pwd_lan->text().toLatin1().toBase64());
+        manager->setGeneralValue("Database/databaselocale","server");
+        if(!creadb(db,n_dat_lan->text(),ip_dat->text(),user->text(),pwd_lan->text(),QDate::currentDate().year(),false)){
+            p_crea->setEnabled(true);
+            return;
+        }
+        if(m_inizio == "inizio"){
+            QStringList m_list;
+            m_list << QString("DatabaseServerIP='"+Defines::testoSql(ip_dat->text())+"'") <<
+                      QString("DatabaseServerPortaDB='"+QString::number(port->value())+"'") <<
+                      QString("DatabaseServerNomeDB='"+Defines::testoSql(n_dat_lan->text())+"'") <<
+                      QString("DatabaseServerUserDB='"+Defines::testoSql(user->text())+"'") <<
+                      QString("DatabaseServerPWD='"+Defines::testoSql(pwd_lan->text().toLatin1().toBase64())+"'") <<
+                      QString("DatabaseLocale='server'");
+            try{
+                updateConfigurazione(m_list.join(","));
+            }
+            catch(const FabariaException &e)
+            {
+                errore(tr("Configurazione del database non riuscita"), QString::fromUtf8(e.what()));
+                p_crea->setEnabled(true);
+                return;
+            }
+        }
         messaggio();
-    }
-    else{
-        QMessageBox MsgBox2;
-        MsgBox2.setText(tr("Errore di connessione al DB"));
-        MsgBox2.setInformativeText(tr("Impossibile connettersi al db.Controllare le impostazioni."));
-        MsgBox2.setWindowTitle("FabariaGest");
-        QIcon icon;
-        icon.addFile(QString::fromUtf8(":/images/logo1.png"), QSize(), QIcon::Normal, QIcon::Off);
-        MsgBox2.setWindowIcon(icon);
-        MsgBox2.setIcon(QMessageBox::Warning);
-        MsgBox2.exec();
-    }
     }
 }
 
 void connessione::confread(){
 
-    ip_dat->setText(getConfigurazioneSql("DatabaseServerIP").toString());
-    port->setValue(getConfigurazioneSql("DatabaseServerPortaDB").toInt());
-    n_dat_lan->setText(getConfigurazioneSql("DatabaseServerNomeDB").toString());
-    user->setText(getConfigurazioneSql("DatabaseServerUserDB").toString());
-    pwd_lan->setText(Base64ToAscii(getConfigurazioneSql("DatabaseServerPWD").toString()));
+    ip_dat->setText(manager->generalValue("DatabaseServer/indirizzoip").toString());
+    port->setValue(manager->generalValue("DatabaseServer/portadb").toInt());
+    n_dat_lan->setText(manager->generalValue("DatabaseServer/nomedb").toString());
+    user->setText(manager->generalValue("DatabaseServer/userdb").toString());
+    pwd_lan->setText(Base64ToAscii(manager->generalValue("DatabaseServer/passdb").toString()));
 }
 
 bool connessione::add_vis_groupbox(bool vis)
@@ -272,12 +329,6 @@ void connessione::closeEvent(QCloseEvent *event){
 
     event->ignore();
 
-}
-
-void connessione::crea_tabelle(const QString &sql) const{
-    QSqlQuery query_prep;
-    query_prep.prepare(sql);
-    query_prep.exec();
 }
 
 QString connessione::Base64ToAscii(QString String){

@@ -58,50 +58,48 @@ namespace Ui {
     class user;
 }
 
+class PannelloSituazione;
+
 class user : public QDialog {
     Q_OBJECT
 public:
     user(QWidget *parent = 0);
     ~user();
-    QString versione;
-    bool eventFilter(QObject *o, QEvent *e);
 
 public slots:
     void del_rec();
     void save();
     void lista();
-    void clickgrid();
-    void cerca();
-    void inserisci();
-    void on_esci_clicked();
     void nuovo();
-    void somma();
     void anteprima();
     void preview_new(QPrinter*);
-    void cerca_utente(const QString &);
-    void filtro();
     void stampa_pdf();
     void esporta_cvs();
-    void mousePressEvent(QMouseEvent *);
     void Popup(const QPoint& pt);
     void esporta_excel_clienti();
-    void clear_text();
     void inst_cap();
     void inst_paese();
-    bool per_giud_fis_ced(bool vero);
-    void message();
     void leggi_codFis(const QString &);
     void leggi_codPartIva(const QString &);
 
 private:
+    void carica(int riga);
+    void clear_text();
+    void somma();
+    void mostra_campi();
+    void aggiorna_titolo();
+    void seleziona_corrente();
+    QString titolo_esportato(int colonna) const;
+
     Ui::user *ui;
     QSqlRelationalTableModel *mod_grid;
-    QAction *esporta_pdf,*esporta_excel,*export_csv;
     QMenu *menu;
+    QLabel *totale, *aziende, *privati, *in_elenco;
+    PannelloSituazione *situazione;
+    bool modifica;          //la scheda mostra un cliente gia' registrato
 
 signals:
     void clienti_rel();
 };
 
 #endif // USER_H
-

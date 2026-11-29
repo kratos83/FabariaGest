@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "distinta_riba.h"
+#include "tipi_documento.h"
 #include "ui_distinta_riba.h"
 #include "itdelegato.h"
 #include "mainwindow.h"
@@ -46,8 +47,10 @@
 #include "settingsmanager.h"
 #include "queryexception.h"
 #include "defines.h"
+#include "databasesql.h"
 
 using namespace Defines;
+using namespace DatabaseSql;
 
 distinta_riba::distinta_riba(QWidget *parent) :
     QDialog(parent),
@@ -81,6 +84,7 @@ distinta_riba::distinta_riba(QWidget *parent) :
     connect(ui->stampa,SIGNAL(clicked()),this,SLOT(stampa_riba()));
     connect(ui->ant_stampa,SIGNAL(clicked()),this,SLOT(anteprima_di_stampa_riba()));
     model = new QSqlRelationalTableModel;
+    ui->tableView->setItemDelegateForColumn(2, new DelegatoTipo(ui->tableView));
 
     QStringList lista_cli_forn;
     lista_cli_forn << qApp->translate("distinta_riba","Clienti") << qApp->translate("distinta_riba","Fornitori");
@@ -89,13 +93,13 @@ distinta_riba::distinta_riba(QWidget *parent) :
     add_combo_anno();
     add_combo_cli();
 
-    ui->anno_sel->setCurrentText(settingsManager->generalValue("Esercizio/anno",QVariant()).toString());
+    ui->anno_sel->setCurrentText(getConfigurazioneSql("Esercizioconfigurazione").toString());
 }
 
 void distinta_riba::lista(){
 
     model->setTable("scadenze");
-    model->setFilter("doc_anno='"+ui->anno_sel->currentText()+"'");
+    model->setFilter("doc_anno='"+Defines::testoSql(ui->anno_sel->currentText())+"'");
     //Avvia selezione tabella
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("distinta_riba","ID"));
@@ -112,7 +116,7 @@ void distinta_riba::lista(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("distinta_riba","IBAN"));
 
     ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->tableView->setSelectionMode(QAbstractItemView::MultiSelection);
     ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->tableView->verticalHeader()->hide();
@@ -127,7 +131,7 @@ void distinta_riba::lista(){
 void distinta_riba::lista_mese_prec(){
 
     model->setTable("scadenze");
-    model->setFilter("MONTH(data_scadenza)=month(now())-1 and flag_sc='N' and doc_anno='"+ui->anno_sel->currentText()+"'");
+    model->setFilter("MONTH(data_scadenza)=MONTH(CURDATE() - INTERVAL 1 MONTH) and flag_sc='N' and doc_anno='"+Defines::testoSql(ui->anno_sel->currentText())+"'");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("distinta_riba","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("distinta_riba","Cliente o fornitore"));
@@ -143,7 +147,7 @@ void distinta_riba::lista_mese_prec(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("distinta_riba","IBAN"));
 
     ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->tableView->setSelectionMode(QAbstractItemView::MultiSelection);
     ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -159,7 +163,7 @@ void distinta_riba::lista_mese_prec(){
 void distinta_riba::lista_mese_succ()
 {
     model->setTable("scadenze");
-    model->setFilter("MONTH(data_scadenza)=month(now())+1 and flag_sc='N' and doc_anno='"+ui->anno_sel->currentText()+"'");
+    model->setFilter("MONTH(data_scadenza)=MONTH(CURDATE() + INTERVAL 1 MONTH) and flag_sc='N' and doc_anno='"+Defines::testoSql(ui->anno_sel->currentText())+"'");
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("distinta_riba","ID"));
     model->setHeaderData(1, Qt::Horizontal, qApp->translate("distinta_riba","Cliente o fornitore"));
@@ -175,7 +179,7 @@ void distinta_riba::lista_mese_succ()
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("distinta_riba","IBAN"));
 
     ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->tableView->setSelectionMode(QAbstractItemView::MultiSelection);
     ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
@@ -190,81 +194,46 @@ void distinta_riba::lista_mese_succ()
 
 void distinta_riba::saldaconto()
 {
-    if(!ui->tableView->selectionModel()->currentIndex().isValid()){
-            QMessageBox::warning(this,"Fabaria Gest",qApp->translate("distinta_riba","Seleziona una riga da modificare..."));
-        }
-        else{
-        QSqlQuery querys;
-        QString sql = "P";
-	QString id = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),ui->tableView->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-        querys.prepare("select id from scadenze where id='"+id+"'");
-        querys.exec();
-
-        if(querys.next()){
-            QSqlQuery query;
-            query.prepare("UPDATE scadenze SET flag_sc='"+sql+"' "
-                          " where id='"+id+"'");
-
-	  try{
-            if(query.exec()){
-		LOG_FILE(qApp->translate("distinta_riba","Aggiornamento effettuato con successo(distinta riba)"),LOG_INFO_ALL,QIODevice::Append);
-            }//fine if(query.exec())
-            else{
-		LOG_FILE(qApp->translate("distinta_riba","Impossibile aggiornare il record(distinta riba): ")+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		throw InvalidQuery(qApp->translate("distinta_riba","Impossibile aggiornare il record(distinta riba)").toStdString());
-            }//fine else
-	  }
-	  catch(FabariaException e)
-	  {
-	      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-	  }
-        }//fine if(query.next())
-        lista();
-        agg_riavvia_count();
-        }
+    cambia_stato("P");
 }
 
 void distinta_riba::nonpagaconto()
 {
-    if(!ui->tableView->selectionModel()->currentIndex().isValid()){
-            QMessageBox::warning(this,"Fabaria Gest",qApp->translate("distinta_riba","Seleziona una riga da modificare..."));
-        }
-        else{
-        QSqlQuery querys;
-        QString sql = "N";
-	QString id = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),ui->tableView->selectionModel()->currentIndex().column()),Qt::DisplayRole).toString();
-        querys.prepare("select id from scadenze where id='"+id+"'");
-        querys.exec();
+    cambia_stato("N");
+}
 
-        if(querys.next()){
-            QSqlQuery query;
-            query.prepare("UPDATE scadenze SET flag_sc='"+sql+"' "
-                          " where id='"+id+"'");
-
-	  try{
-            if(query.exec()){
-		LOG_FILE(qApp->translate("distinta_riba","Aggiornamento effettuato con successo(distinta riba)"),LOG_INFO_ALL,QIODevice::Append);
-            }//fine if(query.exec())
-            else{
-		LOG_FILE(qApp->translate("distinta_riba","Impossibile aggiornare il record(distinta riba): ")+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-		throw InvalidQuery(qApp->translate("distinta_riba","Impossibile aggiornare il record(distinta riba)").toStdString());
-            }//fine else
-	  }
-	  catch(FabariaException e)
-	  {
-	      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-	  }
-        }//fine if(query.next())
-        lista();
-        agg_riavvia_count();
-        }
+//Segna pagate o da pagare tutte le righe scelte
+void distinta_riba::cambia_stato(const QString &stato)
+{
+    const QModelIndexList scelte = ui->tableView->selectionModel()->selectedRows(0);
+    if(scelte.isEmpty()){
+        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("distinta_riba","Seleziona una riga da modificare..."));
+        return;
+    }
+    //I codici si leggono prima di modificare: l'elenco poi si ricarica
+    QVariantList codici;
+    for(const QModelIndex &riga : scelte)
+        codici << riga.data();
+    try{
+        DatabaseSql::Transazione transazione;
+        for(const QVariant &codice : codici)
+            DatabaseSql::updateQuery("UPDATE scadenze SET flag_sc=? WHERE id=?", "scadenze",
+                                     QVariantList() << stato << codice);
+        transazione.conferma();
+    }
+    catch(const FabariaException &e){
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
+    }
+    lista();
+    agg_riavvia_count();
 }
 
 void distinta_riba::agg_riavvia_count()
 {
-    form->cl1->clear();
-    form->trayIcon->setVisible(false);
-    form->reload_data();
+    if(form)
+        form->reload_all();
     emit riavvia();
 }
 
@@ -272,8 +241,8 @@ void distinta_riba::add_combo_anno()
 {
         ui->anno_sel->clear();
         QStringList list;
-        QSqlQuery query("select anno_ins from anno");
-        if(query.exec()){
+        QSqlQuery query = DatabaseSql::selectQueryExec("select anno_ins from anno");
+        if(query.isActive()){
         while(query.next()){
             list << query.value(0).toString();
         }
@@ -287,7 +256,7 @@ void distinta_riba::add_combo_anno()
 
 void distinta_riba::combo_anno(){
     model->setTable("scadenze");
-    model->setFilter("doc_anno='"+ui->anno_sel->currentText()+"' order by id");
+    model->setFilter("doc_anno='"+Defines::testoSql(ui->anno_sel->currentText())+"' order by id");
     //Avvia selezione tabella
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("distinta_riba","ID"));
@@ -304,7 +273,7 @@ void distinta_riba::combo_anno(){
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("distinta_riba","IBAN"));
 
     ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->tableView->setSelectionMode(QAbstractItemView::MultiSelection);
     ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->tableView->verticalHeader()->hide();
@@ -320,11 +289,11 @@ void distinta_riba::seleziona_cli_forn(int index)
 {
     if(index == 0)
     {
-        connect(ui->cli_forn,SIGNAL(currentIndexChanged(QString)),this,SLOT(lista_forn_cli()));
+        connect(ui->cli_forn,SIGNAL(currentIndexChanged(QString)),this,SLOT(lista_forn_cli()),Qt::UniqueConnection);
         add_combo_cli();
     }
     else{
-        connect(ui->cli_forn,SIGNAL(currentIndexChanged(QString)),this,SLOT(lista_forn_cli()));
+        connect(ui->cli_forn,SIGNAL(currentIndexChanged(QString)),this,SLOT(lista_forn_cli()),Qt::UniqueConnection);
         add_combo_forn();
     }
 }
@@ -333,8 +302,8 @@ void distinta_riba::add_combo_forn()
 {
     ui->cli_forn->clear();
     QStringList list;
-    QSqlQuery query("select DISTINCT s.cliente from scadenze AS s INNER JOIN fornitori as f ON s.idfornitore=f.id");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select DISTINCT s.cliente from scadenze AS s INNER JOIN fornitori as f ON s.idfornitore=f.id");
+    if(query.isActive()){
     while(query.next()){
         list << query.value(0).toString();
     }
@@ -350,8 +319,8 @@ void distinta_riba::add_combo_cli()
 {
     ui->cli_forn->clear();
     QStringList list;
-    QSqlQuery query("select DISTINCT c.nome,c.cognome from clienti AS c INNER JOIN scadenze as s ON c.id=s.idcliente");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select DISTINCT c.nome,c.cognome from clienti AS c INNER JOIN scadenze as s ON c.id=s.idcliente");
+    if(query.isActive()){
     while(query.next()){
         list << query.value(0).toString()+ " "+query.value(1).toString();
     }
@@ -366,7 +335,7 @@ void distinta_riba::add_combo_cli()
 void distinta_riba::lista_forn_cli()
 {
     model->setTable("scadenze");
-    model->setFilter("doc_anno='"+ui->anno_sel->currentText()+"' and cliente='"+ui->cli_forn->currentText()+"' and flag_sc='N' order by id");
+    model->setFilter("doc_anno='"+Defines::testoSql(ui->anno_sel->currentText())+"' and cliente='"+Defines::testoSql(ui->cli_forn->currentText())+"' and flag_sc='N' order by id");
     //Avvia selezione tabella
     model->select();
     model->setHeaderData(0, Qt::Horizontal, qApp->translate("distinta_riba","ID"));
@@ -383,7 +352,7 @@ void distinta_riba::lista_forn_cli()
     model->setHeaderData(13,Qt::Horizontal,qApp->translate("distinta_riba","IBAN"));
 
     ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->tableView->setSelectionMode(QAbstractItemView::MultiSelection);
     ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->tableView->verticalHeader()->hide();
@@ -407,10 +376,10 @@ void distinta_riba::filtro()
             MsgBox.exec();
         }
         else if(ui->combo_find->currentIndex() == 0){
-            model->setFilter(QString("cliente = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
+            model->setFilter(QString("cliente = '" +Defines::testoSql(ui->cerca_txt->text())+"'").arg(ui->cerca_txt->text()));
         }
         else if(ui->combo_find->currentIndex() == 1){
-            model->setFilter(QString("tipo_doc = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
+            model->setFilter("tipo_doc='"+Defines::testoSql(Tipi::codice(ui->cerca_txt->text()))+"'");
         }
 }
 
@@ -420,8 +389,8 @@ void distinta_riba::cerca_riba(const QString &)
             QString text;
             text = ui->cerca_txt->text();
             QStringList list_st;
-            QSqlQuery querys("select distinct cliente from scadenze");
-            if(querys.exec()){
+            QSqlQuery querys = DatabaseSql::selectQueryExec("select distinct cliente from scadenze");
+            if(querys.isActive()){
             while(querys.next()){
                 list_st << querys.value(0).toString();
             }
@@ -437,10 +406,10 @@ void distinta_riba::cerca_riba(const QString &)
             QString text1;
             text1 = ui->cerca_txt->text();
             QStringList list_st1;
-            QSqlQuery querys1("select distinct tipo_doc from scadenze");
-            if(querys1.exec()){
+            QSqlQuery querys1 = DatabaseSql::selectQueryExec("select distinct tipo_doc from scadenze");
+            if(querys1.isActive()){
             while(querys1.next()){
-                list_st1 << querys1.value(0).toString();
+                list_st1 << Tipi::nome(querys1.value(0).toString());
             }
             }
             QCompleter *complete1 = new QCompleter(list_st1,this);
@@ -460,15 +429,16 @@ void distinta_riba::stampa_riba()
     }
     else{
         QPrinter print(QPrinter::HighResolution);
-        QPrintDialog *p_diag = new QPrintDialog(&print,this);
-        p_diag->show();
+        QPrintDialog dialogo(&print,this);
+        if(dialogo.exec() != QDialog::Accepted)
+            return;
         int riga = model->rowCount();
         int colonna = model->columnCount();
         QModelIndexList indexList = ui->tableView->selectionModel()->selectedRows();
         QModelIndex index = model->index(riga,colonna);
         int sel_forn_li = ui->sel_cli_forn->currentIndex();
         Stampe *st_riba = new Stampe;
-        st_riba->stampa_distinta(&print,model,indexList,&index,sel_forn_li);
+        st_riba->stampa_distinta(&print,model,indexList,sel_forn_li);
     }
 }
 
@@ -484,7 +454,7 @@ void distinta_riba::anteprima_di_stampa_riba()
     preview->setWindowFlags(Qt::Window);
     preview->setWindowTitle(qApp->translate("distinta_riba","Anteprima di stampa."));
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
+    icon = QIcon::fromTheme("anteprima");
     preview->setWindowIcon(icon);
     connect(preview,SIGNAL(paintRequested(QPrinter*)),this,SLOT(anteprima(QPrinter*)));
     preview->exec();
@@ -501,7 +471,7 @@ void distinta_riba::anteprima(QPrinter *printer)
     QModelIndex index = model->index(riga,colonna);
     int sel_forn_li = ui->sel_cli_forn->currentIndex();
     Stampe *st_riba = new Stampe();
-    st_riba->stampa_distinta(printer,model,indexList,&index,sel_forn_li);
+    st_riba->stampa_distinta(printer,model,indexList,sel_forn_li);
 }
 
 distinta_riba::~distinta_riba()

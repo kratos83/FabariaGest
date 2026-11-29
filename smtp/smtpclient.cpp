@@ -43,6 +43,7 @@ SmtpClient::SmtpClient(const QString & host, int port, ConnectionType connection
             this, SLOT(socketError(QAbstractSocket::SocketError)));
     connect(socket, SIGNAL(readyRead()),
             this, SLOT(socketReadyRead()));
+    QObject::connect(socket,&QTcpSocket::bytesWritten,this,&SmtpClient::progressSendEmail);
 }
 
 SmtpClient::~SmtpClient() {}
@@ -192,7 +193,7 @@ bool SmtpClient::connectToHost()
         break;
 
     }
-
+    
     // Tries to connect to server
     if (!socket->waitForConnected(connectionTimeout))
     {
@@ -284,7 +285,7 @@ bool SmtpClient::login(const QString &user, const QString &password, AuthMethod 
         if (method == AuthPlain)
         {
             // Sending command: AUTH PLAIN base64('\0' + username + '\0' + password)
-            sendMessage("AUTH PLAIN " + QByteArray().append((char) 0).append(user).append((char) 0).append(password).toBase64());
+            sendMessage("AUTH PLAIN " + QByteArray().append((char) 0).append(user.toUtf8()).append((char) 0).append(password.toUtf8()).toBase64());
 
             // Wait for the server's response
             waitForResponse();
@@ -306,14 +307,14 @@ bool SmtpClient::login(const QString &user, const QString &password, AuthMethod 
             if (responseCode != 334) { emit smtpError(AuthenticationFailedError); return false; }
 
             // Send the username in base64
-            sendMessage(QByteArray().append(user).toBase64());
+            sendMessage(user.toUtf8().toBase64());
 
             // Wait for 334
             waitForResponse();
             if (responseCode != 334) { emit smtpError(AuthenticationFailedError); return false; }
 
             // Send the password in base64
-            sendMessage(QByteArray().append(password).toBase64());
+            sendMessage(password.toUtf8().toBase64());
 
             // Wait for the server's responce
             waitForResponse();
@@ -428,6 +429,12 @@ void SmtpClient::quit()
 
 
 /* [4] Protected methods */
+
+void SmtpClient::progressSendEmail(qint64 numBytes)
+{
+     emit progressSocket(numBytes);
+}
+
 void SmtpClient::waitForResponse()
 {
     do {

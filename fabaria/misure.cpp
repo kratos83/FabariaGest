@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,12 +38,15 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "misure.h"
 #include "ui_misure.h"
 #include "itdelegato.h"
 #include "defines.h"
 #include "queryexception.h"
 #include <QtSql>
+#include "databasesql.h"
+#include "righe_documento.h"
 
 using namespace Defines;
 
@@ -66,9 +69,7 @@ misure::misure(QWidget *parent) :
     //Chiamata della tastiera per inserire una nuova unità misura
     ui->nuova_unita->setShortcut(qApp->translate("misure","Ctrl+N"));
     connect(ui->tableView,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
-    connect(ui->cerca_txt,SIGNAL(textEdited(QString)),this,SLOT(cerca_libri(QString)));
     connect(ui->unita,SIGNAL(textEdited(QString)),this,SLOT(inserisci_lt_pc_bc(QString)));
-    connect(ui->cerca_unita,SIGNAL(clicked()),this,SLOT(filtro()));
     ui->tableView->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(ui->tableView,SIGNAL(customContextMenuRequested(const QPoint &)),this,SLOT(Popup(const QPoint &)));
     mod_grid = new QSqlRelationalTableModel;
@@ -77,12 +78,12 @@ misure::misure(QWidget *parent) :
     ui->data_scadenza->setEnabled(false);
     lista();
     nuovo();
+    SchedaComune::ricercaRapida(this,ui->tableView);
 }
 
 void misure::nuovo()
 {
-    QSqlQuery query;
-    query.exec("select max((id)+1) from misura");
+    QSqlQuery query = DatabaseSql::selectQueryExec("select max((id)+1) from misura");
     QString id_cl;
     if(query.next()){
         if(query.value(0).toInt() == 0){
@@ -96,63 +97,6 @@ void misure::nuovo()
     ui->unita->setText("");
 }
 
-void misure::cerca_libri(const QString &)
-{
-    if(ui->comboBox->currentIndex() == 0){
-    QString text;
-    text = ui->cerca_txt->text();
-    QStringList list_st;
-    QSqlQuery querys("select id from misura");
-    if(querys.exec()){
-    while(querys.next()){
-        list_st << querys.value(0).toString();
-    }
-    }
-    QCompleter *complete = new QCompleter(list_st,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    ui->cerca_txt->setCompleter(complete);
-    if(text.length() == 0){
-        lista();
-    }
-    }
-    else if(ui->comboBox->currentIndex() == 1){
-        QString text1;
-        text1 = ui->cerca_txt->text();
-        QStringList list_st1;
-        QSqlQuery querys1("select unita from misura");
-        if(querys1.exec()){
-        while(querys1.next()){
-            list_st1 << querys1.value(0).toString();
-        }
-        }
-        QCompleter *complete1 = new QCompleter(list_st1,this);
-        complete1->setCaseSensitivity(Qt::CaseInsensitive);
-        ui->cerca_txt->setCompleter(complete1);
-        if(text1.length() == 0){
-            lista();
-        }
-    }
-}
-
-void misure::filtro()
-{
-    if(ui->cerca_txt->text().length() == 0){
-        lista();
-        QMessageBox MsgBox;
-        MsgBox.setWindowTitle("Fabaria Gest");
-        MsgBox.setText(qApp->translate("misure","Avviso"));
-        MsgBox.setInformativeText(qApp->translate("misure","Inserisci il testo nella casella cerca"));
-        MsgBox.setIcon(QMessageBox::Warning);
-        MsgBox.exec();
-    }
-    else if(ui->comboBox->currentIndex() == 0){
-        mod_grid->setFilter(QString("tipo_categ = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
-    }
-    else if(ui->comboBox->currentIndex() == 1){
-        mod_grid->setFilter(QString("categ = '" +ui->cerca_txt->text()+"'").arg(ui->cerca_txt->text()));
-    }
-}
-
 void misure::aggiorna()
 {
     if(ui->id->text() == ""){
@@ -162,30 +106,20 @@ void misure::aggiorna()
     QSqlQuery querys;
     if(!ui->id->text().isEmpty()){
 
-    querys.prepare("select * from misura where id='"+ui->id->text()+"'");
-    querys.exec();
-    QString giorno_scadenza = ui->data_scadenza->text().mid(0,2);
-    QString mese_scadenza = ui->data_scadenza->text().mid(3, 2);
-    QString anno_scadenza = ui->data_scadenza->text().mid(6, 4);
-    QString insieme_scadenza = anno_scadenza+"-"+mese_scadenza+"-"+giorno_scadenza;
+    querys = DatabaseSql::selectQueryExec("select * from misura where id='"+Defines::testoSql(ui->id->text())+"'");
+    const QString scadenza = RigheDocumento::dataSql(ui->data_scadenza->text());
     if(querys.next()){
-        QSqlQuery query;
-        query.prepare("UPDATE misura SET unita ='"+ui->unita->text()+"', "
-                    "matricola='"+ui->matricola->text()+"',data_scadenza='"+insieme_scadenza+"'"
-                      " where id='"+ui->id->text()+"'");
+        QString query = "UPDATE misura SET unita ='"+Defines::testoSql(ui->unita->text())+"', "
+                    "matricola='"+Defines::testoSql(ui->matricola->text())+"',data_scadenza="+scadenza+""
+                      " where id='"+Defines::testoSql(ui->id->text())+"'";
 	try{
-        if(query.exec()){
-            LOG_FILE(qApp->translate("misure","Aggiornamento effettuato correttamente(misure::aggiorna)"),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE(qApp->translate("misure","Impossibile aggiornare(misure::aggiorna)"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE("(misure::aggiorna): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::updateQuery(query, "misura");
 	}
-	catch(FabariaException e)
+	catch(const FabariaException &e)
 	{
-	   LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	    //Messaggio all'utente; il resto della funzione non va eseguito
+	    Defines::segnalaErrore(e.what());
+	    return;
 	}
     }
     else{
@@ -200,28 +134,19 @@ void misure::aggiorna()
 
 void misure::salva()
 {
-    QString giorno_scadenza = ui->data_scadenza->text().mid(0,2);
-    QString mese_scadenza = ui->data_scadenza->text().mid(3, 2);
-    QString anno_scadenza = ui->data_scadenza->text().mid(6, 4);
-    QString insieme_scadenza = anno_scadenza+"-"+mese_scadenza+"-"+giorno_scadenza;
+    const QString scadenza = RigheDocumento::dataSql(ui->data_scadenza->text());
     
-    QSqlQuery query;
-    query.prepare("INSERT INTO misura "
-                  "VALUES('"+ui->id->text()+"','"+ui->unita->text()+"','"+ui->matricola->text()+"','"+insieme_scadenza+"')");
+    QString query = "INSERT INTO misura "
+                  "VALUES('"+Defines::testoSql(ui->id->text())+"','"+Defines::testoSql(ui->unita->text())+"','"+Defines::testoSql(ui->matricola->text())+"',"+scadenza+")";
 
     try{
-        if(query.exec()){
-            LOG_FILE(qApp->translate("misure","Inserimento effettuato correttamente(misure::salva)"),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE(qApp->translate("misure","Impossibile inserire(misure::salva)"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE("(misure::salva): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::insertQuery(query, "misura");
 	}
-	catch(FabariaException e)
+	catch(const FabariaException &e)
 	{
-	   LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	    //Messaggio all'utente; il resto della funzione non va eseguito
+	    Defines::segnalaErrore(e.what());
+	    return;
 	}
 
     lista();
@@ -233,26 +158,17 @@ void misure::elimina()
 {
     if (ui->tableView->selectionModel()->currentIndex().isValid())
     {
-        QSqlQuery qctrl;
-        qctrl.prepare("SELECT * FROM misura WHERE id = '"+ui->id->text()+"'");
-        qctrl.exec();
 
-	QSqlQuery query;
-        query.prepare("DELETE FROM misura WHERE id = '"+ui->id->text()+"'");
+	QString query = "DELETE FROM misura WHERE id = '"+Defines::testoSql(ui->id->text())+"'";
 
         try{
-        if(query.exec()){
-            LOG_FILE(qApp->translate("misure","Eliminazione effettuata correttamente(misure::elimina)"),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-            LOG_FILE(qApp->translate("misure","Impossibile eliminare(misure::elimina)"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE("(misure::elimina): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::eliminaQuery(query, "misura");
 	}
-	catch(FabariaException e)
+	catch(const FabariaException &e)
 	{
-	   LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	    //Messaggio all'utente; il resto della funzione non va eseguito
+	    Defines::segnalaErrore(e.what());
+	    return;
 	}
     }
     else{
@@ -283,16 +199,15 @@ void misure::clickgrid()
 
 void misure::cerca()
 {
-    QSqlQuery query;
-    query.prepare("select * from misura where id=:id");
-    query.bindValue(":id",ui->id->text());
-    query.exec();
+    QVariantMap valori;
+    valori[":id"] = ui->id->text();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from misura where id=:id", valori);
 
     if(query.next()){
         ui->id->setText(query.value(0).toString());
         ui->unita->setText(query.value(1).toString());
         ui->matricola->setText(query.value(2).toString());
-        ui->data_scadenza->setText(query.value(3).toString());
+        ui->data_scadenza->setText(query.value(3).toDate().toString("dd/MM/yyyy"));
     }
     else{
         ui->id->setText("");
@@ -370,15 +285,15 @@ void misure::Popup(const QPoint &pt)
     *  Immagini per il menu a tendina
     ************************************************************/
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/dialog-close.png"));
+    icon = QIcon::fromTheme("chiudi");
     QIcon icon1;
-    icon1.addFile(QString::fromUtf8(":/images/edit-delete.png"));
+    icon1 = QIcon::fromTheme("elimina");
     QIcon icon2;
-    icon2.addFile(QString::fromUtf8(":/images/filenew.png"));
+    icon2 = QIcon::fromTheme("nuovo");
     QIcon icon3;
-    icon3.addFile(QString::fromUtf8(":/images/document-save.png"));
+    icon3 = QIcon::fromTheme("salva");
     QIcon icon4;
-    icon4.addFile(QString::fromUtf8(":/images/view-refresh.png"));
+    icon4 = QIcon::fromTheme("aggiorna");
 
     /***********************************************************
     *  @author Angelo Scarnà

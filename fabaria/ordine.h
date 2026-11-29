@@ -41,6 +41,7 @@
 #ifndef ORDINE_H
 #define ORDINE_H
 
+#include <QPointer>
 #include <QDialog>
 #include <QtSql>
 #include <QtGui>
@@ -50,10 +51,11 @@
 #include <QtPrintSupport/QPrintPreviewDialog>
 #include <QtWidgets/QMenu>
 #include <QtWidgets>
-#include "ordine_righe.h"
 #include "email_send.h"
 #include "ui_ordine.h"
 
+
+class ElencoDocumento;
 
 namespace Ui {
 class ordine;
@@ -75,31 +77,25 @@ public slots:
     void elimina_ord();
     void elimina_riga();
     void vis_dati_ord_prodotti();
-    void cerca_ord();
     void aggiorna_ord_prodotti();
     void agg_ord_prodotti(QModelIndex index);
-    void clickgrid_prodotti();
-    void filtro();
-    void cerca_dxt_prodotti(const QString &);
     void esporta_pdf_prodotti();
     void stampa_prodotti();
     void preview_prodotti(QPrinter *printer);
     void trasforma(QString fattura);
     void Popup(const QPoint& pt);
-    void tr_fattura(QString fattura);
     void invia_email();
     void insert_all_email(double id, QString fileName);
     void update_all_email(double id, QString fileName);
 
 private:
     QSqlRelationalTableModel *mod_grid;
-    QSortFilterProxyModel *model;
+    ElencoDocumento *elenco_documento;
     QAction* pAction1,*pAction2,*send_mail;
     QMenu *menu;
-    ordine_righe *ord_rg;
     email_send *email;
 
 };
 
-extern ordine *ordine_prodotti;
+extern QPointer<ordine> ordine_prodotti;
 #endif // ORDINE_H

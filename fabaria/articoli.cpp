@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,97 +38,138 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
-#include <QtSql/QtSql>
-#include <QMessageBox>
-#include <QCompleter>
-#include <QStringList>
-#include <QVariant>
-#include <QMessageBox>
-#include <math.h>
-#include <time.h>
-#include "settingsmanager.h"
 #include "articoli.h"
-#include "ui_articoli.h"
-#include "itdelegato.h"
+#include "codice_qr.h"
+#include "databasesql.h"
+#include "defines.h"
+#include "ean13.h"
+#include "modello_html.h"
 #include "print.h"
 #include "queryexception.h"
-#include "defines.h"
-#include "esistenza_articoli.h"
-#include "databasesql.h"
+#include "righe_documento.h"
+#include "scheda_comune.h"
+#include "settingsmanager.h"
+#include "stampa_comune.h"
+#include "tabelle.h"
+#include "tema.h"
+
+#include <QCompleter>
+#include <QInputDialog>
+#include <QMessageBox>
+#include <QPainter>
+#include <QShortcut>
+#include <QStringList>
+#include <QVariant>
+#include <QtSql/QtSql>
 
 using namespace Defines;
 using namespace DatabaseSql;
 using namespace QXlsx;
 
-articoli *prodotto = 0;
+//Colonne della tabella articoli
+namespace {
+enum { Codice, CodBarre, Nome, Descrizione, Unita, PrezzoUnitario, PrezzoSenzaIva, PrezzoConIva, Iva, Quantita,
+       Sconto, Totale, Anno, Listino, Categoria, DataInserimento, NumeroLotto, ScadenzaLotto, Magazzino };
+enum { TuttiICampi, PerCodiceBarre, PerCodice, PerNome };
 
-articoli::articoli(QWidget *parent) : QDialog(parent)
+//Mostra il valore salvato anche se non e' piu' nell'elenco, cosi' salvando non cambia
+void mostra_in_elenco(QComboBox *casella, const QString &valore)
 {
+    int voce = casella->findText(valore);
+    if(voce < 0 && !valore.isEmpty()){
+        casella->addItem(valore);
+        voce = casella->count()-1;
+    }
+    casella->setCurrentIndex(voce);
+    if(voce < 0 && casella->isEditable())
+        casella->clearEditText();
+}
+}
 
-    prodotto = this;
+articoli::articoli(QWidget *parent) : QDialog(parent), modifica(false)
+{
     setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
-    connect(exit_art,SIGNAL(clicked()),this,SLOT(close_art()));
+    //Premendo Invio (anche da un lettore di codici) non deve partire il primo pulsante
+    for(QPushButton *pulsante : findChildren<QPushButton*>())
+        pulsante->setAutoDefault(false);
+
+    connect(prezzo_unitario,&QLineEdit::textEdited,this,&articoli::ricalcola);
+    connect(quant,&QLineEdit::textEdited,this,&articoli::ricalcola);
+    connect(sconto,&QLineEdit::textEdited,this,&articoli::ricalcola);
+    //Solo la scelta fatta dall'utente: caricando una riga i valori salvati restano
+    connect(comboBox,QOverload<int>::of(&QComboBox::activated),this,&articoli::ricalcola);
+    connect(um,&QComboBox::textActivated,this,&articoli::indexComboMisura);
+
+    connect(exit_art,&QPushButton::clicked,this,&articoli::close_art);
     exit_art->setShortcut(qApp->translate("articoli","Ctrl+E"));
-    connect(del_art,SIGNAL(clicked()),this,SLOT(delete_art()));
-    //Chiamata della tastiera per eliminare dati dal db
+    connect(del_art,&QPushButton::clicked,this,&articoli::delete_art);
     del_art->setShortcut(qApp->translate("articoli","Ctrl+D"));
-    connect(agg_art,SIGNAL(clicked()),this,SLOT(aggiungi()));
-    //Chiamata della tastiera per salvare dati sul db
+    connect(agg_art,&QPushButton::clicked,this,&articoli::aggiungi);
     agg_art->setShortcut(qApp->translate("articoli","Ctrl+S"));
-    connect(tab_view,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
-    connect(tab_view,SIGNAL(pressed(QModelIndex)),this,SLOT(clickgrid()));
-    tab_view->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(tab_view,SIGNAL(customContextMenuRequested(const QPoint &)),this,SLOT(Popup(const QPoint &)));
-    connect(print_art,SIGNAL(clicked()),this,SLOT(stampa()));
-    //Chiamata della tastiera per stampare
+    connect(print_art,&QPushButton::clicked,this,&articoli::stampa);
     print_art->setShortcut(qApp->translate("articoli","Ctrl+P"));
-    connect(nuovo1,SIGNAL(clicked()),this,SLOT(nuovo()));
-    //Chiamata della tastiera per inserire un nuovo articolo
+    connect(nuovo1,&QPushButton::clicked,this,&articoli::nuovo);
     nuovo1->setShortcut(qApp->translate("articoli","Ctrl+N"));
-    connect(modifica,SIGNAL(clicked()),this,SLOT(agg_ass()));
-    //Chiamata della tastiera per modificare l'articolo
-    modifica->setShortcut(qApp->translate("articoli","Ctrl+M"));
-    connect(cerca1,&QLineEdit::textChanged,this,&articoli::cerca_libri);
-    //codice_barre = new barcode(groupBox_2);
-    cod_barre->setMaxLength(13);
-    connect(tab_view,SIGNAL(clicked(QModelIndex)),this,SLOT(ist_codbarre()));
-    connect(pr_bar,SIGNAL(clicked()),this,SLOT(stampacodbarreart()));
-    connect(m_iva,SIGNAL(clicked()),this,SLOT(gestIva()));
-    connect(m_misura,SIGNAL(clicked()),this,SLOT(gestMisure()));
-    connect(prezzo_unitario,SIGNAL(textEdited(const QString &)),this,SLOT(text(const QString &)));
-    connect(quant,SIGNAL(textEdited(const QString &)),this,SLOT(prezzosiva(const QString &)));
-    connect(quant,SIGNAL(textEdited(QString)),this,SLOT(complete_tot(const QString &)));
-    connect(sconto,SIGNAL(textEdited(const QString)),this,SLOT(sconto_tot(const QString &)));
-    connect(comboBox,SIGNAL(currentIndexChanged(QString)),this,SLOT(text(QString)));
-    connect(p_c_iva,SIGNAL(textChanged(QString)),this,SLOT(complete_tot(QString)));
-    connect(um,SIGNAL(currentIndexChanged(QString)),this,SLOT(indexComboMisura(QString)));
-    //Imposto il menu del bottone exporta
+    connect(m_iva,&QPushButton::clicked,this,&articoli::gestIva);
+    connect(m_misura,&QPushButton::clicked,this,&articoli::gestMisure);
+    connect(new QShortcut(QKeySequence(qApp->translate("articoli","Ctrl+F")),this),&QShortcut::activated,
+            this,[this](){ cerca1->setFocus(); cerca1->selectAll(); });
+    connect(new QShortcut(QKeySequence::Delete,tab_view,nullptr,nullptr,Qt::WidgetShortcut),
+            &QShortcut::activated,this,&articoli::delete_art);
+
+    //Menu del pulsante Excel
     menu = new QMenu(this);
-    esporta_excel = new QAction(QIcon(":/images/excel.png"),qApp->translate("articoli","Esporta in excel"),this);
-    import_excel = new QAction(QIcon(":/images/excel.png"),qApp->translate("articoli","Importa da excel"),this);
-    menu->addAction(esporta_excel);
+    menu->addAction(QIcon::fromTheme("excel"),qApp->translate("articoli","Esporta in excel"),
+                    this,&articoli::esporta_file_excel);
     menu->addSeparator();
-    menu->addAction(import_excel);
+    menu->addAction(QIcon::fromTheme("excel"),qApp->translate("articoli","Importa da excel"),
+                    this,&articoli::importa);
     export_excel->setMenu(menu);
-    connect(esporta_excel,SIGNAL(triggered()),this,SLOT(esporta_file_excel()));
-    connect(import_excel,SIGNAL(triggered()),this,SLOT(importa()));
-    label_lotto->setVisible(false);
-    scadenza_lotto->setVisible(false);
-    label_nlotto->setVisible(false);
-    numero_lotto->setVisible(false);
-    scadenza_lotto->setText(QDate::currentDate().toString("dd/MM/yyyy"));
-    mod_grid = new QSqlRelationalTableModel;
-    local_settings = new QLocale(QLocale::system());
-    descrizione->adjustSize();
-    dettagli->setReadOnly(true);
-    lista();
-    clickgrid();
+
+    numero_articoli = Tabelle::riquadro(riquadri,tr("Articoli"));
+    pezzi = Tabelle::riquadro(riquadri,tr("Quantità totale"));
+    valore = Tabelle::riquadro(riquadri,tr("Valore senza IVA"));
+    in_elenco = Tabelle::riquadro(riquadri,tr("In elenco"));
+
+    mod_grid = new QSqlRelationalTableModel(this);
+    mod_grid->setTable("articoli");
+    const QStringList titoli{tr("Codice"),tr("Codice a barre"),tr("Prodotto"),tr("Descrizione"),
+        tr("Unità di misura"),tr("Prezzo"),tr("Prezzo senza iva"),tr("Prezzo con iva"),tr("Iva"),
+        tr("Quantità"),tr("Sconto"),tr("Totale"),tr("Anno inserimento"),tr("Listino"),tr("Categoria"),
+        tr("Data inserimento"),tr("Numero lotto"),tr("Scadenza lotto"),tr("Magazzino")};
+    for(int c = 0; c < titoli.size(); ++c)
+        mod_grid->setHeaderData(c,Qt::Horizontal,titoli.at(c));
+    tab_view->setModel(mod_grid);
+    SchedaComune::preparaElenco(tab_view,{Codice,Nome,Quantita,PrezzoUnitario},{Nome});
+    tab_view->horizontalHeader()->setSortIndicator(Codice,Qt::AscendingOrder);
+    tab_view->setSortingEnabled(true);
+    tab_view->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(tab_view,&QWidget::customContextMenuRequested,this,&articoli::Popup);
+    SchedaComune::quandoScelta(tab_view,[this](int riga){ carica(riga); });
+    SchedaComune::proporzioni(divisore,1,1);
+
+    connect(cerca1,&QLineEdit::textChanged,this,&articoli::lista);
+    connect(cerca1,&QLineEdit::returnPressed,this,&articoli::scegli_trovato);
+    connect(comboBox_2,QOverload<int>::of(&QComboBox::currentIndexChanged),this,&articoli::lista);
+
+    //Codici a barre e QR seguono quello che si scrive nella scheda
+    for(QLineEdit *campo : {cod_art,art_nom,cod_barre,prezzo_unitario,numero_lotto,
+                            static_cast<QLineEdit*>(scadenza_lotto)})
+        connect(campo,&QLineEdit::textChanged,this,&articoli::aggiorna_codici);
+    connect(comboBox,&QComboBox::currentTextChanged,this,&articoli::aggiorna_codici);
+    for(QLineEdit *campo : {cod_art,art_nom,quant})
+        connect(campo,&QLineEdit::textChanged,this,&articoli::aggiorna_titolo);
+    connect(descrizione,&QTextEdit::textChanged,this,&articoli::aggiorna_titolo);
+    connect(genera_barre,&QPushButton::clicked,this,&articoli::genera_codice);
+    connect(salva_qr,&QPushButton::clicked,this,&articoli::salva_immagine_qr);
+    connect(pr_bar,&QPushButton::clicked,this,&articoli::stampacodbarreart);
+
     combo_iva();
     combo_um();
-    vis_codbarre();
     combo_categ();
     listino();
+    lista();
     nuovo();
 }
 
@@ -136,14 +177,21 @@ void articoli::close_art() {
     close();
 }
 
-void articoli::indexComboMisura(QString combo)
+void articoli::mostra_lotto(const QString &unita)
 {
+    const bool lotto = unita == qApp->translate("articoli","Lotto") || unita == qApp->translate("articoli","lto")
+                       || unita == qApp->translate("articoli","lotto");
+    label_lotto->setVisible(lotto);
+    scadenza_lotto->setVisible(lotto);
+    label_nlotto->setVisible(lotto);
+    numero_lotto->setVisible(lotto);
+}
+
+void articoli::indexComboMisura(const QString &combo)
+{
+    mostra_lotto(combo);
     if(combo == qApp->translate("articoli","Lotto") || combo == qApp->translate("articoli","lto") || combo == qApp->translate("articoli","lotto"))
     {
-        label_lotto->setVisible(true);
-        scadenza_lotto->setVisible(true);
-        label_nlotto->setVisible(true);
-        numero_lotto->setVisible(true);
         bool ok;
         QString text = QInputDialog::getText(this, qApp->translate("articoli","Inserisci numero lotto"),
                                              qApp->translate("articoli","Inserisci numero lotto"), QLineEdit::Normal,
@@ -203,81 +251,147 @@ void articoli::gestMisure()
     mMisure->exec();
 }
 
-void articoli::cerca_libri(const QString &) {
-
-    QString text1;
-    text1 = cerca1->text();
-    QStringList list_st;
-    if(comboBox_2->currentIndex() == 0) { //codice a barre
-        list_st = selectQueryWhile("select codbarre from articoli",0);
+void articoli::lista()
+{
+    //La scheda aperta resta quella, anche se l'elenco cambia
+    const QString scritto = cerca1->text();
+    const QString daScheda = CodiceQr::codice_da_scheda(scritto);
+    QString condizione;
+    if(!daScheda.isEmpty())
+        //Letto un QR: si cerca esattamente quell'articolo
+        condizione = "cod_articolo='"+Defines::testoSql(daScheda)+"'";
+    else{
+        QStringList colonne{"cod_articolo","codbarre","nome_articolo","descrizione","categoria"};
+        if(comboBox_2->currentIndex() == PerCodiceBarre)
+            colonne = QStringList{"codbarre"};
+        else if(comboBox_2->currentIndex() == PerCodice)
+            colonne = QStringList{"cod_articolo"};
+        else if(comboBox_2->currentIndex() == PerNome)
+            colonne = QStringList{"nome_articolo"};
+        condizione = SchedaComune::condizioneRicerca(colonne,scritto);
     }
-    else if(comboBox_2->currentIndex() == 1) { //codice prodotto
-        list_st = selectQueryWhile("select cod_articolo from articoli",0);
-    }
-    else if(comboBox_2->currentIndex() == 2) { //prodotto
-        list_st = selectQueryWhile("select nome_articolo from articoli",0);
-    }
-    QCompleter *complete = new QCompleter(list_st,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    cerca1->setCompleter(complete);
-    filtro(text1);
-    if(text1.length() == 0) {
-        lista();
-    }
-}
-
-void articoli::filtro(QString m_cerca) {
-    if(m_cerca.length() == 0) {
-        lista();
-        tabWidget->setCurrentIndex(0);
-    }
-    else if(comboBox_2->currentIndex() == 0) {
-        mod_grid->setFilter(QString("codbarre = '" +m_cerca+"'").arg(m_cerca));
-        tabWidget->setCurrentIndex(1);
-    }
-    else if(comboBox_2->currentIndex() == 1) {
-        mod_grid->setFilter(QString("cod_articolo = '" +m_cerca+"'").arg(m_cerca));
-        tabWidget->setCurrentIndex(1);
-    }
-    else if(comboBox_2->currentIndex() == 2) {
-        mod_grid->setFilter(QString("nome_articolo = '" +m_cerca+"'").arg(m_cerca));
-        tabWidget->setCurrentIndex(1);
+    mod_grid->setFilter(condizione);
+    mod_grid->select();
+    SchedaComune::leggiTutto(mod_grid);
+    somma();
+    if(modifica){
+        const QSignalBlocker blocco(tab_view->selectionModel());
+        SchedaComune::seleziona(tab_view,Codice,codice_caricato);
+        tab_view->viewport()->update();
     }
 }
 
+//Invio nella ricerca (lo manda anche il lettore): se l'articolo e' uno solo si apre
+void articoli::scegli_trovato()
+{
+    int riga = mod_grid->rowCount() == 1 ? 0 : -1;
+    for(int r = 0; r < mod_grid->rowCount() && riga < 0; ++r){
+        const QSqlRecord record = mod_grid->record(r);
+        if(record.value("codbarre").toString().trimmed() == cerca1->text().trimmed()
+                || record.value("cod_articolo").toString() == cerca1->text().trimmed())
+            riga = r;
+    }
+    if(riga < 0)
+        return;
+    const QString codice = mod_grid->record(riga).value("cod_articolo").toString();
+    carica(riga);
+    SchedaComune::seleziona(tab_view,Codice,codice);
+    //Il prossimo codice letto sostituisce questo
+    cerca1->selectAll();
+}
 
-void articoli::nuovo() {
+void articoli::somma()
+{
+    QSqlQuery query = selectQueryExec("select count(*),coalesce(sum(quantita),0),"
+                                      "coalesce(sum(prezzo_unitario*quantita),0) from articoli");
+    if(query.next()){
+        numero_articoli->setText(query.value(0).toString());
+        pezzi->setText(StampaComune::numero(query.value(1)));
+        valore->setText(StampaComune::euro(query.value(2)));
+    }
+    in_elenco->setText(QString::number(mod_grid->rowCount()));
+}
 
-    cod_art->setText("");
-    cod_barre->setText("");
-    art_nom->setText("");
-    descrizione->setText("");
-    sconto->setText("");
-    quant->setText("");
-    prezzo_unitario->setText("");
-    p_s_iva->setText("");
-    p_c_iva->setText("");
-    totale->setText("");
-    scadenza_lotto->setText(QDate::currentDate().toString("dd/MM/yyyy"));
-    combo_iva();
-    combo_um();
+void articoli::nuovo()
+{
+    modifica = false;
+    codice_caricato.clear();
+    clearText();
+    cod_art->setReadOnly(false);
+    tab_view->selectionModel()->clear();
+    tabWidget->setCurrentIndex(0);
+    del_art->setEnabled(false);
+    aggiorna_titolo();
+    aggiorna_codici();
+    cod_art->setFocus();
+}
+
+void articoli::clearText()
+{
+    for(QLineEdit *campo : {cod_art,cod_barre,art_nom,quant,numero_lotto})
+        campo->clear();
+    descrizione->clear();
     setImporti();
+    scadenza_lotto->setText(QDate::currentDate().toString("dd/MM/yyyy"));
+    comboBox->setCurrentIndex(0);
+    um->setCurrentIndex(0);
+    categ->setCurrentIndex(0);
+    list_listino->setCurrentIndex(0);
+    mostra_lotto(um->currentText());
 }
 
-void articoli::combo_iva() {
+void articoli::carica(int riga)
+{
+    const QSqlRecord r = mod_grid->record(riga);
+    auto testo = [&](const char *colonna){ return r.value(colonna).toString(); };
 
+    modifica = true;
+    codice_caricato = testo("cod_articolo");
+    cod_art->setText(codice_caricato);
+    //Il codice identifica l'articolo: per un codice diverso si crea un articolo nuovo
+    cod_art->setReadOnly(true);
+    cod_barre->setText(testo("codbarre").trimmed());
+    art_nom->setText(testo("nome_articolo"));
+    descrizione->setPlainText(testo("descrizione"));
+    mostra_in_elenco(um,testo("unita"));
+    mostra_lotto(um->currentText());
+    prezzo_unitario->setText(testo("prezzo_unitario"));
+    p_s_iva->setText(testo("prezzo_s_iva"));
+    p_c_iva->setText(testo("prezzo_c_iva"));
+    //L'aliquota salvata come 22.00 nell'elenco compare come 22
+    mostra_in_elenco(comboBox,QString::number(r.value("iva").toDouble()));
+    quant->setText(testo("quantita"));
+    sconto->setText(testo("sconto"));
+    totale->setText(testo("totale"));
+    mostra_in_elenco(list_listino,testo("codice_listino"));
+    mostra_in_elenco(categ,testo("categoria"));
+    numero_lotto->setText(testo("numero_lotto"));
+    scadenza_lotto->setText(r.value("data_lotto").toDate().toString("dd/MM/yyyy"));
+    del_art->setEnabled(true);
+    aggiorna_titolo();
+}
+
+void articoli::aggiorna_titolo()
+{
+    const QString nome = art_nom->text().trimmed();
+    if(modifica)
+        titolo_scheda->setText(nome);
+    else
+        titolo_scheda->setText(nome.isEmpty() ? tr("Nuovo articolo") : tr("Nuovo articolo: %1").arg(nome));
+}
+
+void articoli::combo_iva()
+{
+    const QString scelta = comboBox->currentText();
     comboBox->clear();
-    QStringList list;
-    list = selectQueryWhile("select iva from aliquota",0);
-    QCompleter *complete = new QCompleter(list,this);
+    const QStringList list = selectQueryWhile("select iva from aliquota",0);
+    QCompleter *complete = new QCompleter(list,comboBox);
     complete->setCaseSensitivity(Qt::CaseInsensitive);
     complete->setCompletionMode(QCompleter::PopupCompletion);
     comboBox->setCompleter(complete);
     comboBox->addItems(list);
-
-    if(comboBox->currentText().length() == 0) {
-        articoli::combo_iva();
-    }
+    if(!scelta.isEmpty())
+        comboBox->setCurrentText(scelta);
 }
 
 void articoli::combo_um()
@@ -319,236 +433,224 @@ void articoli::listino()
     list_listino->addItems(lista);
 }
 
-void articoli::text(const QString &)
+void articoli::ricalcola()
 {
-    double iva_art = comboBox->currentText().toDouble();
-    double p_iva = prezzo_unitario->text().toDouble();
-    double perc = (((p_iva*iva_art)/100)+p_iva);
-    p_c_iva->setText(QString::number(perc,'f',2));
+    const RigheDocumento::Importi importi = RigheDocumento::calcolaImporti(
+                RigheDocumento::numero(prezzo_unitario->text()), RigheDocumento::numero(quant->text()),
+                RigheDocumento::numero(comboBox->currentText()), RigheDocumento::numero(sconto->text()));
+
+    p_s_iva->setText(QString::number(importi.imponibile,'f',2));
+    p_c_iva->setText(QString::number(importi.totale,'f',2));
+    totale->setText(QString::number(importi.totale,'f',2));
 }
 
-void articoli::complete_tot(const QString &)
+//Salva la scheda: un articolo nuovo si aggiunge, uno scelto dall'elenco si aggiorna
+void articoli::aggiungi()
 {
-    double iva_art = comboBox->currentText().toDouble();
-    double ps_iva = prezzo_unitario->text().toDouble();
-    double quan = quant->text().toDouble();
-    double tot = totale->text().toDouble();
-    double perc = ((ps_iva*iva_art)/100)+ps_iva;
-    tot = (perc*quan);
-    totale->setText(QString::number(tot,'f',2));
-    p_c_iva->setText(QString::number(tot,'f',2));
-}
-
-void articoli::sconto_tot(const QString &)
-{
-    double iva_art = comboBox->currentText().toDouble();
-    double ps_iva = prezzo_unitario->text().toDouble();
-    double quan = quant->text().toDouble();
-    double tot = totale->text().toDouble();
-    double perc = ((ps_iva*iva_art)/100)+ps_iva;
-    tot = (perc*quan);
-    double sc_tot = sconto->text().toDouble();
-    double applica = ((tot*sc_tot)/100);
-    double set = tot -applica;
-    totale->setText(QString::number(set,'f',2));
-    p_c_iva->setText(QString::number(set,'f',2));
-}
-
-void articoli::prezzosiva(const QString &)
-{
-    double pr_un = prezzo_unitario->text().toDouble();
-    double quan = quant->text().toDouble();
-    double p_s_q = pr_un*quan;
-    p_s_iva->setText(QString::number(p_s_q,'f',2));
-}
-
-void articoli::delete_art() {
-
-    QString flag_controllo = "NO";
-    if(!tab_view->selectionModel()->currentIndex().isValid()) {
-
-        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Selezionare una riga da eliminare..."));
-    }
-    else if (!cod_art->text().isEmpty())
-    {
-        eliminaQuery("DELETE FROM articoli WHERE cod_articolo ='"+cod_art->text()+"' LIMIT 1","articoli");
-    }
-    clearText();
-    lista();
-    nuovo();
-    emit article_prod();
-}
-
-void articoli::aggiungi() {
-
-    inserisci();
-    lista();
-    emit article_prod();
-}
-
-void articoli::agg_ass() {
-
-    if(!tab_view->selectionModel()->currentIndex().isValid()) {
-        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Selezionare una riga da modificare..."));
-    }
-    else {
-        QModelIndex modelIndex = tab_view->selectionModel()->currentIndex();
-        int riga = modelIndex.row();
-        QModelIndex newindex = modelIndex.sibling(riga,0);
-        tab_view->setCurrentIndex(newindex);
-        tab_view->selectRow(riga);
-        aggiorna(newindex);
-    }
-}
-
-void articoli::aggiorna(QModelIndex index) {
-
-    //Tentativo di aggiornamento del record perché trovato
-    //Data scadenza lotto
-    QString giorno_scadenza = scadenza_lotto->text().mid(0,2);
-    QString mese_scadenza = scadenza_lotto->text().mid(3, 2);
-    QString anno_scadenza = scadenza_lotto->text().mid(6, 4);
-    QString insieme_scadenza = anno_scadenza+"-"+mese_scadenza+"-"+giorno_scadenza;
-    if(index.row() < mod_grid->rowCount()) {
-        updateQuery("UPDATE articoli SET  codbarre='"+cod_barre->text()+"',nome_articolo='"+art_nom->text().replace("'","''")+"', "
-                      "prezzo_s_iva='"+p_s_iva->text()+"', descrizione='"+descrizione->toPlainText().replace("'","''")+"', unita='"+um->currentText()+"', "
-                      "prezzo_unitario='"+prezzo_unitario->text()+"',prezzo_c_iva='"+p_c_iva->text()+"', iva='"+QString::number(comboBox->currentText().toDouble())+"', quantita='"+quant->text()+"',  "
-                      "sconto='"+sconto->text()+"', totale='"+totale->text()+"', anno_ins='"+QString::number(QDate::currentDate().year())+"', "
-                      "codice_listino='"+list_listino->currentText().replace("'","''")+"', categoria='"+categ->currentText().replace("'","''")+"', data_insert='"+QDate::currentDate().toString("yyyy/MM/dd")+"', "
-                      "numero_lotto='"+numero_lotto->text()+"', data_lotto='"+insieme_scadenza+"', addMagazzino='"+getConfigurazioneSql("MagazzinoNome").toString()+"' "
-                      "WHERE cod_articolo ='"+cod_art->text()+"'","articoli");
-    }
-    clearText();
-    lista();
-    nuovo();
-    emit article_prod();
-}
-
-void articoli::clearText()
-{
-    cod_art->setText("");
-    cod_barre->setText("");
-    art_nom->setText("");
-    descrizione->setText("");
-    sconto->setText("");
-    quant->setText("");
-    prezzo_unitario->setText("");
-    p_s_iva->setText("");
-    p_c_iva->setText("");
-    totale->setText("");
-    combo_iva();
-    combo_um();
-    combo_categ();
-}
-void articoli::inserisci() {
-
-    //Data scadenza lotto
-    QString giorno_scadenza = scadenza_lotto->text().mid(0,2);
-    QString mese_scadenza = scadenza_lotto->text().mid(3, 2);
-    QString anno_scadenza = scadenza_lotto->text().mid(6, 4);
-    QString insieme_scadenza = anno_scadenza+"/"+mese_scadenza+"/"+giorno_scadenza;
-    if(cod_art->text().length() == 0 || cod_barre->text().length() == 0 || art_nom->text().length() == 0 || 
-        descrizione->toPlainText().length() == 0  || quant->text().length() == 0) {
+    if(cod_art->text().trimmed().isEmpty() || art_nom->text().isEmpty() || descrizione->toPlainText().isEmpty()
+            || quant->text().isEmpty()){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Inserisci prima i dati correttamente"));
-        cod_art->setStyleSheet("background-color: rgb(249, 22, 5)");
-        art_nom->setStyleSheet("background-color: rgb(249, 22, 5)");
-        cod_barre->setStyleSheet("background-color: rgb(249, 22, 5)");
-        descrizione->setStyleSheet("background-color: rgb(249, 22, 5)");
-        quant->setStyleSheet("background-color: rgb(249, 22, 5)");
+        Tema::segnalaCampo(cod_art, cod_art->text().trimmed().isEmpty());
+        Tema::segnalaCampo(art_nom, art_nom->text().isEmpty());
+        Tema::segnalaCampo(descrizione, descrizione->toPlainText().isEmpty());
+        Tema::segnalaCampo(quant, quant->text().isEmpty());
+        return;
     }
-    else {
-        insertQuery("INSERT INTO articoli VALUES ('"+cod_art->text()+"','"+cod_barre->text()+"','"+art_nom->text().replace("'","''")+"','"+descrizione->toPlainText().replace("'","''")+"','"+um->currentText()+"',"
-                      "'"+prezzo_unitario->text()+"','"+p_s_iva->text()+"','"+p_c_iva->text()+"',"
-                      "'"+QString::number(comboBox->currentText().toDouble())+"','"+quant->text()+"','"+sconto->text()+"','"+totale->text()+"','"+QString::number(QDate::currentDate().year())+"',"
-                      "'"+list_listino->currentText().replace("'","''")+"','"+categ->currentText().replace("'","''")+"','"+QDate::currentDate().toString("yyyy/MM/dd")+"',"
-                      "'"+numero_lotto->text()+"','"+insieme_scadenza+"', '"+getConfigurazioneSql("MagazzinoNome").toString()+"')","articoli");
-        lista();
-        clearText();
+    auto numero = [](const QString &testo){ return RigheDocumento::numero(testo); };
+    const QDate scadenza = RigheDocumento::leggiData(scadenza_lotto->text());
+    const QVariantList dati{cod_barre->text(),art_nom->text(),descrizione->toPlainText(),um->currentText(),
+        numero(prezzo_unitario->text()),numero(p_s_iva->text()),numero(p_c_iva->text()),
+        numero(comboBox->currentText()),numero(quant->text()),numero(sconto->text()),numero(totale->text()),
+        QDate::currentDate().year(),list_listino->currentText(),categ->currentText(),QDate::currentDate(),
+        numero_lotto->text(),scadenza.isValid() ? QVariant(scadenza) : QVariant(QVariant::Date),
+        getConfigurazioneSql("MagazzinoNome").toString()};
+    const QString codice = modifica ? codice_caricato : cod_art->text();
+    try{
+        if(modifica)
+            updateQuery("UPDATE articoli SET codbarre=?,nome_articolo=?,descrizione=?,unita=?,prezzo_unitario=?,"
+                        "prezzo_s_iva=?,prezzo_c_iva=?,iva=?,quantita=?,sconto=?,totale=?,anno_ins=?,"
+                        "codice_listino=?,categoria=?,data_insert=?,numero_lotto=?,data_lotto=?,addMagazzino=? "
+                        "WHERE cod_articolo=?","articoli",QVariantList(dati) << codice);
+        else
+            insertQuery("INSERT INTO articoli(codbarre,nome_articolo,descrizione,unita,prezzo_unitario,"
+                        "prezzo_s_iva,prezzo_c_iva,iva,quantita,sconto,totale,anno_ins,codice_listino,categoria,"
+                        "data_insert,numero_lotto,data_lotto,addMagazzino,cod_articolo) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)","articoli",QVariantList(dati) << codice);
+    }
+    catch(const FabariaException &e){
+        //Messaggio all'utente; i dati restano nella scheda
+        Defines::segnalaErrore(e.what());
+        return;
+    }
+    modifica = false;
+    lista();
+    //La scheda salvata resta aperta
+    SchedaComune::seleziona(tab_view,Codice,codice);
+    if(!modifica)
         nuovo();
-        emit article_prod();
+    emit article_prod();
+}
+
+void articoli::delete_art()
+{
+    if(!modifica){
+        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Selezionare una riga da eliminare..."));
+        return;
     }
+    if(QMessageBox::question(this,"FabariaGest",tr("Eliminare l'articolo \"%1\"?").arg(titolo_scheda->text()),
+                             QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes)
+        return;
+    try{
+        eliminaQuery("DELETE FROM articoli WHERE cod_articolo=?","articoli",QVariantList() << codice_caricato);
+    }
+    catch(const FabariaException &e){
+        Defines::segnalaErrore(e.what());
+        return;
+    }
+    modifica = false;
+    lista();
+    nuovo();
+    emit article_prod();
 }
 
-void articoli::lista() {
+//-------------------------------------------------------------------------
+// Codice a barre e QR code
+//-------------------------------------------------------------------------
 
-    mod_grid->setTable("articoli");
-    mod_grid->select();
-    mod_grid->setHeaderData(0, Qt::Horizontal, qApp->translate("articoli","ID"));
-    mod_grid->setHeaderData(1, Qt::Horizontal, qApp->translate("articoli","Codice a barre."));
-    mod_grid->setHeaderData(2, Qt::Horizontal, qApp->translate("articoli","Prodotto."));
-    mod_grid->setHeaderData(3, Qt::Horizontal, qApp->translate("articoli","Descrizione."));
-    mod_grid->setHeaderData(4,Qt::Horizontal,  qApp->translate("articoli","Unita' di misura"));
-    mod_grid->setHeaderData(5, Qt::Horizontal, qApp->translate("articoli","Prezzo unitario"));
-    mod_grid->setHeaderData(6, Qt::Horizontal, qApp->translate("articoli","Prezzo senza iva"));
-    mod_grid->setHeaderData(7, Qt::Horizontal, qApp->translate("articoli","Prezzo con iva"));
-    mod_grid->setHeaderData(8, Qt::Horizontal, qApp->translate("articoli","Iva"));
-    mod_grid->setHeaderData(9,Qt::Horizontal,  qApp->translate("articoli","Quantita'"));
-    mod_grid->setHeaderData(10, Qt::Horizontal, qApp->translate("articoli","Sconto"));
-    mod_grid->setHeaderData(11, Qt::Horizontal, qApp->translate("articoli","Totale"));
-    mod_grid->setHeaderData(12, Qt::Horizontal, qApp->translate("articoli","Anno inserimento"));
-    mod_grid->setHeaderData(13, Qt::Horizontal, qApp->translate("articoli","Listino"));
-    mod_grid->setHeaderData(14,Qt::Horizontal, qApp->translate("articoli","Categoria"));
-    mod_grid->setHeaderData(15, Qt::Horizontal, qApp->translate("articoli","Data inserimento"));
-    mod_grid->setHeaderData(16, Qt::Horizontal, qApp->translate("articoli","Numero lotto"));
-    mod_grid->setHeaderData(17, Qt::Horizontal, qApp->translate("articoli","Scadenza lotto"));
-    mod_grid->setHeaderData(18, Qt::Horizontal, qApp->translate("articoli","Magazzino"));
-    tab_view->setSelectionBehavior(QAbstractItemView::SelectRows);
-
-    tab_view->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_view->setSortingEnabled(true);
-    tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_view->verticalHeader()->hide();
-    tab_view->setModel(mod_grid);
-    tab_view->setColumnHidden(12,true);
-    tab_view->setColumnHidden(15,true);
-    tab_view->setAlternatingRowColors(true);
-
-    tab_view->setItemDelegateForColumn(15, new coldxdelegato(this));
+QString articoli::testo_qr_scheda() const
+{
+    CodiceQr::Articolo a;
+    a.codice = cod_art->text();
+    a.nome = art_nom->text();
+    a.prezzo = prezzo_con_iva();
+    a.lotto = numero_lotto->text();
+    a.scadenza = RigheDocumento::leggiData(scadenza_lotto->text());
+    return CodiceQr::scheda(a);
 }
 
-void articoli::clickgrid() {
-
-    QString id_new;
-    int riga = tab_view->selectionModel()->currentIndex().row();
-    QModelIndex elemento = mod_grid->index(riga,0,QModelIndex());
-    id_new = mod_grid->data(elemento).toString();
-    cod_art->setText(id_new);
-    tabWidget->setCurrentIndex(0);
-    cerca();
+//Prezzo di un pezzo, IVA compresa: e' quello che compare su QR ed etichette
+double articoli::prezzo_con_iva() const
+{
+    const double netto = RigheDocumento::numero(prezzo_unitario->text());
+    return qRound64(netto*(100+RigheDocumento::numero(comboBox->currentText())))/100.0;
 }
 
-void articoli::cerca() {
+void articoli::aggiorna_codici()
+{
+    //Codice a barre
+    const QString barre = cod_barre->text().trimmed();
+    EAN13 ean;
+    const QImage disegno = ean.immagine(barre);
+    QString stato;
+    if(!disegno.isNull()){
+        stato = barre.length() == 13 ? tr("Codice EAN13 valido")
+                                     : tr("Codice EAN13 valido; con la cifra di controllo: %1").arg(ean.numero());
+        //Sotto le barre le cifre, come sull'etichetta
+        QPixmap figura(disegno.width(),disegno.height()+28);
+        figura.fill(Qt::white);
+        QPainter pittore(&figura);
+        pittore.drawImage(0,0,disegno);
+        QFont carattere = font();
+        carattere.setPixelSize(20);
+        pittore.setFont(carattere);
+        pittore.setPen(Qt::black);
+        pittore.drawText(QRect(0,disegno.height(),figura.width(),26),Qt::AlignCenter,ean.numero());
+        pittore.end();
+        anteprima_barre->setPixmap(figura.scaledToHeight(110,Qt::SmoothTransformation));
+    }
+    else{
+        if(barre.isEmpty())
+            stato.clear();
+        else if(barre.length() == 13 && QRegularExpression("^[0-9]{13}$").match(barre).hasMatch()){
+            ean.immagine(barre.left(12));
+            stato = tr("Cifra di controllo errata: quella corretta è %1").arg(ean.numero().right(1));
+        }
+        else
+            stato = tr("Non è un codice EAN13 (12 o 13 cifre): non si può disegnare");
+        anteprima_barre->setPixmap(QPixmap());
+        anteprima_barre->setText(barre.isEmpty() ? tr("Nessun codice a barre") : stato);
+    }
+    stato_barre->setText(stato);
+    stato_barre->setVisible(!stato.isEmpty());
+    Tema::segnalaCampo(cod_barre, !barre.isEmpty() && disegno.isNull());
 
-        dettagli->setText(qApp->translate("articoli","Id: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Codice a barre: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),1),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Nome prodotto: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),2),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Descrizione: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),3),Qt::DisplayRole).toString()+"\n"+
-                          QString::fromUtf8(qApp->translate("articoli","Unità di misura: ").toStdString().c_str())+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),4),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Prezzo unitario: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),5),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Prezzo senza iva: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),6),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Aliquota IVA: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),8),Qt::DisplayRole).toString()+"%\n"+
-                          QString::fromUtf8(qApp->translate("articoli","Quantità: ").toStdString().c_str())+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),9),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Sconto: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),10),Qt::DisplayRole).toString()+"%\n"+
-                          qApp->translate("articoli","Totale: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),11),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Listino: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),13),Qt::DisplayRole).toString()+"\n"+
-                          qApp->translate("articoli","Categoria: ")+mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),14),Qt::DisplayRole).toString());
-        cod_art->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString());
-        cod_barre->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),1),Qt::DisplayRole).toString());
-        art_nom->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),2),Qt::DisplayRole).toString());
-        descrizione->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),3),Qt::DisplayRole).toString());
-        um->setCurrentText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),4),Qt::DisplayRole).toString());
-        prezzo_unitario->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),5),Qt::DisplayRole).toString());
-        p_s_iva->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),6),Qt::DisplayRole).toString());
-        p_c_iva->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),7),Qt::DisplayRole).toString());
-        comboBox->setCurrentText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),8),Qt::DisplayRole).toString());
-        quant->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),9),Qt::DisplayRole).toString());
-        sconto->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),10),Qt::DisplayRole).toString());
-        totale->setText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),11),Qt::DisplayRole).toString());
-        list_listino->setCurrentText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),13),Qt::DisplayRole).toString());
-        categ->setCurrentText(mod_grid->data(mod_grid->index(tab_view->selectionModel()->currentIndex().row(),14),Qt::DisplayRole).toString());
+    //QR code
+    const QString scheda = testo_qr_scheda();
+    const QImage qr = CodiceQr::immagine(scheda);
+    if(qr.isNull()){
+        anteprima_qr->setPixmap(QPixmap());
+        anteprima_qr->setText(scheda.isEmpty() ? tr("Scrivi il codice prodotto per avere il QR code")
+                                               : tr("Testo troppo lungo per un QR code"));
+    }
+    else
+        anteprima_qr->setPixmap(QPixmap::fromImage(qr).scaled(200,200,Qt::KeepAspectRatio));
+    testo_qr->setText(scheda);
+    salva_qr->setEnabled(!qr.isNull());
+    pr_bar->setEnabled(!qr.isNull() || !disegno.isNull());
 }
 
+//Codice EAN13 per uso interno: inizia con 20 e deriva, se possibile, dal codice prodotto
+void articoli::genera_codice()
+{
+    if(!cod_barre->text().trimmed().isEmpty()
+            && QMessageBox::question(this,"FabariaGest",tr("Sostituire il codice a barre presente?"),
+                                     QMessageBox::Yes|QMessageBox::No,QMessageBox::No) != QMessageBox::Yes)
+        return;
+    auto libero = [this](const QString &base){
+        return !selectQueryExec("select 1 from articoli where codbarre like ? and cod_articolo<>?",
+                                QVariantList() << base+"%" << (modifica ? codice_caricato : QString(""))).next();
+    };
+    bool numerico = false;
+    qulonglong numero = cod_art->text().toULongLong(&numerico);
+    QString base = QString("20%1").arg(numero,10,10,QChar('0'));
+    if(!numerico || base.length() != 12 || !libero(base)){
+        numero = 0;
+        do
+            base = QString("20%1").arg(++numero,10,10,QChar('0'));
+        while(!libero(base));
+    }
+    EAN13 ean;
+    ean.immagine(base);
+    cod_barre->setText(ean.numero());
+}
+
+void articoli::salva_immagine_qr()
+{
+    QString file = QFileDialog::getSaveFileName(this,tr("Salva immagine QR"),"qr_"+cod_art->text()+".png",
+                                                tr("Immagini PNG (*.png)"));
+    if(file.isEmpty())
+        return;
+    if(!file.endsWith(".png",Qt::CaseInsensitive))
+        file += ".png";
+    if(!CodiceQr::immagine(testo_qr_scheda(),12).save(file,"PNG"))
+        Defines::segnalaErrore(tr("Immagine non salvata"));
+}
+
+void articoli::stampacodbarreart()
+{
+    Stampe::Etichetta etichetta;
+    etichetta.nome = art_nom->text();
+    etichetta.prezzo = StampaComune::euro(prezzo_con_iva());
+    if(etichetta_barre->isChecked())
+        etichetta.codiceBarre = cod_barre->text().trimmed();
+    if(etichetta_qr->isChecked())
+        etichetta.testoQr = testo_qr_scheda();
+
+    QString errore;
+    const QString html = Stampe::html_etichette(etichetta,copie->value(),&errore);
+    if(html.isEmpty()){
+        Defines::segnalaErrore(errore);
+        return;
+    }
+    QPrinter printer(QPrinter::HighResolution);
+    QPrintPreviewDialog preview(&printer,this);
+    preview.setWindowFlags(Qt::Window);
+    preview.setWindowTitle(qApp->translate("articoli","Anteprima di stampa."));
+    connect(&preview,&QPrintPreviewDialog::paintRequested,this,[html](QPrinter *p){
+        ModelloHtml::stampa(p,html);
+    });
+    preview.exec();
+}
 
 void articoli::stampa() {
 
@@ -557,7 +659,7 @@ void articoli::stampa() {
     preview->setWindowFlags(Qt::Window);
     preview->setWindowTitle(qApp->translate("articoli","Anteprima di stampa."));
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/document-preview.png"), QSize(), QIcon::Normal, QIcon::Off);
+    icon = QIcon::fromTheme("anteprima");
     preview->setWindowIcon(icon);
     connect(preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_new(QPrinter*)));
     preview->exec();
@@ -566,351 +668,20 @@ void articoli::stampa() {
 
 void articoli::preview_new(QPrinter *printer) {
 
-    Q_UNUSED(printer);
-    printer->setResolution(90);
-    printer->setPageMargins(10.0,10.0,10.0,10.0,QPrinter::Millimeter);
-    printer->setPaperSize(QPrinter::A4);
-    printer->setOrientation(QPrinter::Landscape);
-    QString id,barcode,prodotto,descrizione,misura,prezzo_unitario,prezzo_senza_iva,prezzo_con_iva,
-            iva,quantita,sconto,totale,listino,categoria,numero_lotto,scadenza_lotto,magazzino,tabella;
-    QFile file(":/stampa/articoli.html");
-    file.open(QIODevice::ReadOnly | QIODevice::Text);
-    while(!file.atEnd())
-    {
-        tabella = file.readAll();
-        for(int i = 0; i < mod_grid->rowCount(); ++i)
-        {
-            QSqlRecord record = mod_grid->record(i);
-            if(!record.isEmpty())
-            {
-                id = record.value("cod_articolo").toString();
-                barcode = record.value("cod_barre").toString();
-                prodotto = record.value("nome_articolo").toString();
-                descrizione = record.value("descrizione").toString();
-                misura = record.value("unita").toString();
-                prezzo_unitario = QString::number(record.value("prezzo_unitario").toString().toDouble(),'f',2);
-                prezzo_senza_iva = QString::number(record.value("prezzo_s_iva").toString().toDouble(),'f',2);
-                prezzo_con_iva = QString::number(record.value("prezzo_c_iva").toString().toDouble(),'f',2);
-                iva = record.value("iva").toString();
-                quantita = record.value("quantita").toString();
-                sconto = QString::number(record.value("sconto").toString().toDouble(),'f',2);
-                totale = QString::number(record.value("totale").toString().toDouble(),'f',2);
-                listino = record.value("listino").toString();
-                categoria = record.value("categoria").toString();
-                numero_lotto = record.value("numero_lotto").toString();
-                scadenza_lotto = record.value("data_lotto").toString();
-                magazzino = record.value("addMagazzino").toString();
-                tabella.replace("PRODUCT LIST",qApp->translate("articoli","LISTA PRODOTTI"));
-                tabella.replace("ID",qApp->translate("articoli","Id"));
-                tabella.replace("BARCODE",qApp->translate("articoli","Codice a barre"));
-                tabella.replace("PRODUCT",qApp->translate("articoli","Prodotti"));
-                tabella.replace("DESCRIPTION",qApp->translate("articoli","Descrizione"));
-                tabella.replace("UNIT_PESO",qApp->translate("articoli","Unità"));
-                tabella.replace("UNIT PRICE",qApp->translate("articoli","Prezzo unitario"));
-                tabella.replace("PRICE WITHOUT VAT",qApp->translate("articoli","Prezzo senza IVA"));
-                tabella.replace("PRICE WITH VAT",qApp->translate("articoli","Prezzo con IVA"));
-                tabella.replace("VAT",qApp->translate("articoli","IVA"));
-                tabella.replace("AMOUNT",qApp->translate("articoli","Quantità"));
-                tabella.replace("DISCOUNT",qApp->translate("articoli","Sconto"));
-                tabella.replace("TOTAL",qApp->translate("articoli","Totale"));
-                tabella.replace("LISTINO",qApp->translate("articoli","Listino"));
-                tabella.replace("CATEGORY",qApp->translate("articoli","Categoria"));
-                tabella.replace("LOT NUMBER",qApp->translate("articoli","Lotto"));
-                tabella.replace("EXPIRY LOT",qApp->translate("articoli","Scadenza lotto"));
-                tabella.replace("STOREHOUSE",qApp->translate("articoli","Magazzino"));
-                tabella.replace("<td id=\"id\" valign=\"top\" align=\"center\">","<td id=\"id\" valign=\"top\" align=\"center\">"+id+"<br>");
-                tabella.replace("<td id=\"barcode\" valign=\"top\" align=\"center\">","<td id=\"barcode\" valign=\"top\" align=\"center\">"+barcode+"<br>");
-                tabella.replace("<td id=\"product\" valign=\"top\" align=\"center\">","<td id=\"product\" valign=\"top\" align=\"center\">"+prodotto+"<br>");
-                tabella.replace("<td id=\"description\" valign=\"top\" align=\"center\">","<td id=\"description\" valign=\"top\" align=\"center\">"+descrizione+"<br>");
-                tabella.replace("<td id=\"unit\" valign=\"top\" align=\"center\">","<td id=\"unit\" valign=\"top\" align=\"center\">"+misura+"<br>");
-                tabella.replace("<td id=\"price_unit\" valign=\"top\" align=\"center\">","<td id=\"price_unit\" valign=\"top\" align=\"center\">€ "+prezzo_unitario+"<br>");
-                tabella.replace("<td id=\"price_without_vat\" valign=\"top\" align=\"center\">","<td id=\"price_without_vat\" valign=\"top\" align=\"center\">€ "+prezzo_senza_iva+"<br>");
-                tabella.replace("<td id=\"price_with_vat\" valign=\"top\" align=\"center\">","<td id=\"price_with_vat\" valign=\"top\" align=\"center\">€ "+prezzo_con_iva+"<br>");
-                tabella.replace("<td id=\"vat\" valign=\"top\" align=\"center\">","<td id=\"vat\" valign=\"top\" align=\"center\">"+iva+"%"+"<br>");
-                tabella.replace("<td id=\"amount\" valign=\"top\" align=\"center\">","<td id=\"amount\" valign=\"top\" align=\"center\">"+quantita+"<br>");
-                tabella.replace("<td id=\"discount\" valign=\"top\" align=\"center\">","<td id=\"discount\" valign=\"top\" align=\"center\">"+sconto+"%"+"<br>");
-                tabella.replace("<td id=\"total\" valign=\"top\" align=\"center\">","<td id=\"total\" valign=\"top\" align=\"center\">€ "+totale+"<br>");
-                tabella.replace("<td id=\"list\" valign=\"top\" align=\"center\">","<td id=\"list\" valign=\"top\" align=\"center\">"+listino+"<br>");
-                tabella.replace("<td id=\"category\" valign=\"top\" align=\"center\">","<td id=\"category\" valign=\"top\" align=\"center\">"+categoria+"<br>");
-                tabella.replace("<td id=\"lot_number\" valign=\"top\" align=\"center\">","<td id=\"lot_number\" valign=\"top\" align=\"center\">"+numero_lotto+"<br>");
-                tabella.replace("<td id=\"expiry_lot\" valign=\"top\" align=\"center\">","<td id=\"expiry_lot\" valign=\"top\" align=\"center\">"+scadenza_lotto+"<br>");
-                tabella.replace("<td id=\"storehouse\" valign=\"top\" align=\"center\">","<td id=\"storehouse\" valign=\"top\" align=\"center\">"+magazzino+"<br>");
-            }
-        }
-    }
-    QTextDocument *doc = new QTextDocument;
-    QSizeF paperSize;
-    paperSize.setWidth(printer->width());
-    paperSize.setHeight(printer->height());
-    doc->setHtml(tabella);
-    doc->setPageSize(paperSize);
-    doc->print(printer);
-    file.close();
+    Stampe stampe;
+    stampe.stampa_articoli(printer, mod_grid);
 }
 
-void articoli::vis_codbarre() {
-
-    //gridLayout->addWidget(codice_barre,2,1,2,9);
-    groupBox_2->show();
-}
-
-void articoli::ist_codbarre() {
-
-    QModelIndex modelIndex1 = tab_view->selectionModel()->currentIndex();
-    int riga = modelIndex1.row();
-    QModelIndex newindex1 = modelIndex1.sibling(riga,0);
-    tab_view->setCurrentIndex(newindex1);
-    tab_view->selectRow(riga);
-    view_barre(newindex1);
-}
-
-void articoli::view_barre(QModelIndex av) {
-
-    if(av.row() < mod_grid->rowCount()) {
-        QSqlQuery qr;
-        qr.prepare("select codbarre from articoli where cod_articolo='"+cod_art->text()+"'");
-        qr.exec();
-
-        if(qr.next()) {
-            QFont nv("IDAutomationHC39M", 8, QFont::Bold);
-            cod_barre->setFont(nv);
-            groupBox_2->updateSwtClicked(qr.value(0).toString());
-        }
-        else {
-            QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Impossibile ottenere il barcode....\n")+qr.lastError().text());
-        }
-    }
-}
-
-void articoli::visualizza_lista()
+void articoli::Popup(const QPoint &pt)
 {
-    QModelIndex modelIndex1 = tab_view->selectionModel()->currentIndex();
-    int riga = modelIndex1.row();
-    QModelIndex newindex1 = modelIndex1.sibling(riga,0);
-    tab_view->setCurrentIndex(newindex1);
-    tab_view->selectRow(riga);
-    vis_lista(newindex1);
-}
-
-void articoli::vis_lista(QModelIndex index)
-{
-    if(index.row() < mod_grid->rowCount())
-    {
-        esistenza_articoli *es_art = new esistenza_articoli(this);
-        es_art->vis_quantita(&index,mod_grid);
-        es_art->exec();
-    }
-}
-
-void articoli::bar_code_en() {
-    cod_barre->setVisible(true);
-    codice_barre->setVisible(true);
-    groupBox_2->setVisible(true);
-}
-
-void articoli::stampacodbarreart() {
-
-    if(!tab_view->selectionModel()->currentIndex().isValid()) {
-        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Seleziona una riga per stampare l'etichetta...."));
-    }
-    else {
-        QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-        QPrintPreviewDialog *preview = new QPrintPreviewDialog(printer,this);
-        preview->setWindowFlags(Qt::Window);
-        connect(preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_printbarreart(QPrinter*)));
-        preview->exec();
-    }
-}
-
-void articoli::preview_printbarreart(QPrinter *printer) {
-
-    Q_UNUSED(printer);
-    QModelIndex in = tab_view->selectionModel()->currentIndex();
-    int riga = in.row();
-    QModelIndex newindex = in.sibling(riga,0);
-    tab_view->setCurrentIndex(newindex);
-    tab_view->selectRow(riga);
-    Stampe *report = new Stampe();
-    EAN13 *en = new EAN13();
-    report->stampabarcode(printer,mod_grid,&newindex,en);
-}
-
-bool articoli::eventFilter(QObject *o, QEvent *e) {
-
-    QKeyEvent* ke = (QKeyEvent*)e;
-    //Add event to menu key
-    if (o==tab_view && e->type() == QEvent::KeyPress) {
-
-        if (ke->key() == Qt::Key_Delete) {
-            // ESEGUO IL CODICE DI ELIMINAZIONE
-            delete_art();
-        }
-        if(ke->key() == Qt::Key_S) {
-            //ESEGUO IL CODICE PER INSERIRE
-            aggiungi();
-        }
-        if(ke->key() == Qt::Key_U) {
-            //ESEGUO IL CODICE PER AGGIORNARE
-            agg_ass();
-        }
-        if(ke->key() == Qt::Key_N) {
-            //ESEGUO IL CODICE PER UN NUOVO ARTICOLO
-            nuovo();
-        }
-        if(ke->key() == Qt::Key_P) {
-            //ESEGUO IL CODICE DI STAMPA
-            stampa();
-        }
-    }
-
-    //Installazione eventi Qt::Key_Tab
-
-
-
-    if( o==tab_view && e->type() == QEvent::ContextMenu)
-    {
-        QMouseEvent *mouseEvent = static_cast<QMouseEvent*> (e);
-        this ->Popup(mouseEvent->pos());
-        return false;
-    }
-
-
-
-    return QDialog::eventFilter(o,e);
-
-}
-
-void articoli::mousePressEvent(QMouseEvent *event) {
-
-    /******************************************
-      * Imposta il tasto destro per il mouse
-      * riproducendo un menu contestuale
-      *****************************************/
-    if (event->button() == Qt::RightButton) {
-        if(tab_view->currentIndex().isValid()){
-            this->Popup(event ->pos());
-        }
-        event->accept();
-    }
-}
-
-void  articoli::Popup(const QPoint &pt) {
-
-    /**************************************************
-      * Imposta la variabile pt per abilitare il
-      * menu.
-      * @param global = mapToGlobal(pt)
-      * @author Angelo Scarnà
-      *************************************************/
-    QPoint global = this ->mapToGlobal(pt);
-    QMenu* pPopup = new QMenu(this);
-
-    /***********************************************************
-    *  @author Angelo Scarnà
-    *  Immagini per il menu a tendina
-    ************************************************************/
-    QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/dialog-close.png"));
-    QIcon icon1;
-    icon1.addFile(QString::fromUtf8(":/images/edit-delete.png"));
-    QIcon icon2;
-    icon2.addFile(QString::fromUtf8(":/images/filenew.png"));
-    QIcon icon3;
-    icon3.addFile(QString::fromUtf8(":/images/document-save.png"));
-    QIcon icon4;
-    icon4.addFile(QString::fromUtf8(":/images/view-refresh.png"));
-    QIcon icon5;
-    icon5.addFile(QString::fromUtf8(":/images/document-print.png"));
-    QIcon icon6;
-    icon6.addFile(QString::fromUtf8(":/images/torta.png"));
-
-    /***********************************************************
-    *  @author Angelo Scarnà
-    *  Menu a tendina
-    ************************************************************/
-    QAction* pAction1 = new QAction(qApp->translate("articoli","Chiudi"), this);
-    pAction1->setIcon(icon);
-    pAction1->setIconVisibleInMenu(true);
-    QAction* pAction2 = new QAction(qApp->translate("articoli","Elimina"), this);
-    pAction2->setIcon(icon1);
-    pAction2->setIconVisibleInMenu(true);
-    QAction* nw = new QAction(qApp->translate("articoli","Nuovo"),this);
-    nw->setIcon(icon2);
-    nw->setIconVisibleInMenu(true);
-    QAction* sa = new QAction(qApp->translate("articoli","Salva"),this);
-    sa->setIcon(icon3);
-    sa->setIconVisibleInMenu(true);
-    QAction* md = new QAction(qApp->translate("articoli","Aggiorna"),this);
-    md->setIcon(icon4);
-    md->setIconVisibleInMenu(true);
-    QAction* pr = new QAction(qApp->translate("articoli","Stampa"), this);
-    pr->setIcon(icon5);
-    pr->setIconVisibleInMenu(true);
-    QAction* gr = new QAction(qApp->translate("articoli","Visualizza esistenza articoli"),this);
-    gr->setIcon(icon6);
-    gr->setIconVisibleInMenu(true);
-
-    /***********************************************************
-    *  @author Angelo Scarnà
-    *  Instanzio il menu
-    ************************************************************/
-    pPopup->addAction(nw);
-    pPopup->addSeparator();
-    pPopup->addAction(sa);
-    pPopup->addSeparator();
-    pPopup->addAction(md);
-    pPopup->addSeparator();
-    pPopup->addAction(pAction2);
-    pPopup->addSeparator();
-    pPopup->addAction(gr);
-    pPopup->addSeparator();
-    pPopup->addAction(pr);
-    pPopup->addSeparator();
-    pPopup->addAction(pAction1);
-
-    /***********************************************************
-    *  @author Angelo Scarnà
-    *  Imposto la connessione ai moduli
-    ************************************************************/
-    QAction* pItem = pPopup ->exec(global);
-
-    if(pItem == pAction1)
-    {
-        close();
-    }
-    else if(pItem == pAction2)
-    {
-        delete_art();
-    }
-    else if(pItem == nw) {
-        nuovo();
-    }
-    else if(pItem == sa)
-    {
-        aggiungi();
-    }
-    else if(pItem == md)
-    {
-        agg_ass();
-    }
-    else if(pItem == pr)
-    {
-        stampa();
-    }
-    else if(pItem == gr)
-    {
-        visualizza_lista();
-    }
-}
-
-void articoli::reload_list()
-{
-    time_t t;
-    t = time(NULL);
-
-    while( difftime(time(NULL),t) < 2.0  ) {
-        lista();
-    }
+    QMenu scelte(this);
+    scelte.addAction(QIcon::fromTheme("nuovo"),qApp->translate("articoli","Nuovo"),this,&articoli::nuovo);
+    QAction *rimuovi = scelte.addAction(QIcon::fromTheme("elimina"),qApp->translate("articoli","Elimina"),
+                                        this,&articoli::delete_art);
+    rimuovi->setEnabled(modifica);
+    scelte.addSeparator();
+    scelte.addAction(QIcon::fromTheme("stampa"),qApp->translate("articoli","Stampa"),this,&articoli::stampa);
+    scelte.exec(tab_view->viewport()->mapToGlobal(pt));
 }
 
 void articoli::esporta_file_excel()
@@ -946,237 +717,12 @@ void articoli::importa()
 
 void articoli::importa_file_excel()
 {
-    QString filePath = QFileDialog::getOpenFileName(0, qApp->translate("articoli","Apri file excel"), QString(), "*.xlsx");
-    if(filePath.isEmpty())
+    const QString filePath = QFileDialog::getOpenFileName(this, qApp->translate("articoli","Apri file excel"), QString(), "*.xlsx");
+    if(filePath.isEmpty()){
         QMessageBox::warning(this,"FabariaGest",qApp->translate("articoli","Non hai aperto nesssun file"));
-    else {
-        Document xlsx(filePath);
-
-        for(int i=2; i <= xlsx.dimension().rowCount(); i++)
-        {
-            QProgressDialog progressDialog(this);
-            progressDialog.setRange(0, xlsx.dimension().rowCount());
-            progressDialog.setWindowModality(Qt::WindowModal);
-            progressDialog.setWindowTitle(qApp->translate("articoli","Inserimento dati da excel"));
-            progressDialog.setValue(i);
-            progressDialog.setLabelText(qApp->translate("articoli","Inserimento dati %1 di %2...")
-                                        .arg(i).arg(xlsx.dimension().rowCount()));
-            qApp->processEvents();
-            QSqlQuery query,query_up;
-            QString req = "INSERT INTO articoli(cod_articolo,codbarre,nome_articolo,descrizione,unita, "
-                          "prezzo_unitario,prezzo_s_iva,prezzo_c_iva,iva,quantita,sconto,totale, "
-                          "anno_ins,codice_listino,categoria,data_insert,numero_lotto,data_lotto,addMagazzino) VALUES('";
-            Cell *codarticolo = xlsx.cellAt(i,1);
-            query_up.prepare("select * from articoli where cod_articolo='"+codarticolo->value().toString()+"'");
-            query_up.exec();
-            if(query_up.next())
-            {
-                aggiorna_da_excel(filePath);
-            }
-            else {
-                if(Cell *code_articolo = xlsx.cellAt(i,1)) { //cod_articolo
-                    req.append(QString(code_articolo->value().toString().toStdString().c_str()).replace("'","''"));
-                    req.append("','");
-                }
-                if(Cell *codbarre = xlsx.cellAt(i,2)) { //codbarre
-                    req.append(QString(codbarre->value().toString().toStdString().c_str()).replace("'","''"));
-                    req.append("','");
-                }
-                if(Cell *name_articolo = xlsx.cellAt(i,3)) { //nome_articolo
-                    req.append(name_articolo->value().toString());
-                    req.append("','");
-                }
-                if(Cell *desc = xlsx.cellAt(i,4)) { //descrizione
-                    req.append(desc->value().toString());
-                    req.append("','");
-                }
-                if(Cell *un = xlsx.cellAt(i,5)) { //unità
-                    req.append(un->value().toString());
-                    req.append("','");
-                }
-                if(Cell *pr_unit = xlsx.cellAt(i,6)) { //prezzo_unitario
-                    req.append(QString(pr_unit->value().toString().toStdString().c_str()).replace("'","''"));
-                    req.append("','");
-                }
-                if(Cell *pr_s_iva = xlsx.cellAt(i,7)) { //prezzo_s_iva
-                    req.append(pr_s_iva->value().toString());
-                    req.append("','");
-                }
-                if(Cell *pr_c_iva = xlsx.cellAt(i,8)) { //prezzo_c_iva
-                    req.append(pr_c_iva->value().toString());
-                    req.append("','");
-                }
-                if(Cell *m_iva = xlsx.cellAt(i,9)) { //iva
-                    req.append(m_iva->value().toString());
-                    req.append("','");
-                }
-                if(Cell *quan = xlsx.cellAt(i,10)) { //quantita
-                    req.append(quan->value().toString());
-                    req.append("','");
-                }
-                if(Cell *sc = xlsx.cellAt(i,11)) { //sconto
-                    req.append(sc->value().toString());
-                    req.append("','");
-                }
-                if(Cell *tot = xlsx.cellAt(i,12)) { //totale
-                    req.append(tot->value().toString());
-                    req.append("','");
-                }
-                if(Cell *anno = xlsx.cellAt(i,13)) { //anno_ins
-                    req.append(anno->value().toString());
-                    req.append("','");
-                }
-                if(Cell *cod_list = xlsx.cellAt(i,14)) { //codice_listino
-                    req.append(cod_list->value().toString());
-                    req.append("','");
-                }
-                if(Cell *cat = xlsx.cellAt(i,15)) { //categoria
-                    req.append(cat->value().toString());
-                    req.append("','");
-                }
-                if(Cell *date_insert = xlsx.cellAt(i,16)) { //data_insert
-                    req.append(date_insert->value().toString());
-                    req.append("','");
-                }
-                if(Cell *num_lotto = xlsx.cellAt(i,17)) { //numero_lotto
-                    req.append(num_lotto->value().toString());
-                    req.append("','");
-                }
-                if(Cell *date_lotto = xlsx.cellAt(i,18)) { //data_lotto
-                    req.append(date_lotto->value().toString());
-                    req.append("','");
-                }
-                if(Cell *mMag = xlsx.cellAt(i,19)) { //addMagazzino
-                    req.append(mMag->value().toString());
-                    req.append("','");
-                }
-                req.chop(2);
-                req.append(");");
-                query.prepare(req);
-                progressDialog.show();
-                progressDialog.update();
-                if(query.exec())
-                    qDebug() <<  qApp->translate("articoli","Inserimento effettuato");
-                else
-                    QMessageBox::warning(this,"FabariaGest",qApp->translate("articoli","Errore Inserimento:\n ")+query.lastError().text());
-            }
-        }
+        return;
     }
-    lista();
-}
-
-void articoli::aggiorna_da_excel(QString doc)
-{
-    Document xlsx(doc);
-
-    for(int i=2; i <= xlsx.dimension().rowCount(); i++)
-    {
-        QProgressDialog progressDialog(this);
-        progressDialog.setRange(0, xlsx.dimension().rowCount());
-        progressDialog.setWindowModality(Qt::WindowModal);
-        progressDialog.setWindowTitle(qApp->translate("articoli","Aggionamento dati da excel"));
-        progressDialog.setValue(i);
-        progressDialog.setLabelText(qApp->translate("articoli","Aggionamento dati %1 di %2...")
-                                    .arg(i).arg(xlsx.dimension().rowCount()));
-        qApp->processEvents();
-        QSqlQuery query,query_up;
-        Cell *codarticolo = xlsx.cellAt(i,1);
-        query_up.prepare("select * from articoli where cod_articolo='"+codarticolo->value().toString()+"'");
-        query_up.exec();
-        if(query_up.next())
-        {
-            QString req = "UPDATE articoli SET codbarre='";
-            if(Cell *codbarre = xlsx.cellAt(i,2)) { //codbarre
-                req.append(QString(codbarre->value().toString().toStdString().c_str()).replace("'","''"));
-                req.append("',nome_articolo='");
-            }
-            if(Cell *name_articolo = xlsx.cellAt(i,3)) { //nome_articolo
-                req.append(name_articolo->value().toString());
-                req.append("',descrizione='");
-            }
-            if(Cell *desc = xlsx.cellAt(i,4)) { //descrizione
-                req.append(desc->value().toString());
-                req.append("',unita='");
-            }
-            if(Cell *un = xlsx.cellAt(i,5)) { //unità
-                req.append(un->value().toString());
-                req.append("',prezzo_unitario='");
-            }
-            if(Cell *pr_unit = xlsx.cellAt(i,6)) { //prezzo_unitario
-                req.append(pr_unit->value().toString());
-                req.append("',prezzo_s_iva='");
-            }
-            if(Cell *pr_s_iva = xlsx.cellAt(i,7)) { //prezzo_s_iva
-                double prezzo = pr_s_iva->value().toDouble()+query_up.value(6).toDouble();
-                req.append(QString::number(prezzo));
-                req.append("',prezzo_c_iva='");
-            }
-            if(Cell *pr_c_iva = xlsx.cellAt(i,8)) { //prezzo_c_iva
-                double prezzo = pr_c_iva->value().toDouble()+query_up.value(7).toDouble();
-                req.append(QString::number(prezzo));
-                req.append("',iva='");
-            }
-            if(Cell *m_iva = xlsx.cellAt(i,9)) { //iva
-                req.append(m_iva->value().toString());
-                req.append("',quantita='");
-            }
-            if(Cell *quan = xlsx.cellAt(i,10)) { //quantita
-                double prezzo = quan->value().toDouble()+query_up.value(9).toDouble();
-                req.append(QString::number(prezzo));
-                req.append("',sconto='");
-            }
-            if(Cell *sc = xlsx.cellAt(i,11)) { //sconto
-                req.append(sc->value().toString());
-                req.append("',totale='");
-            }
-            if(Cell *tot = xlsx.cellAt(i,12)) { //totale
-                double prezzo = tot->value().toDouble()+query_up.value(11).toDouble();
-                req.append(QString::number(prezzo));
-                req.append("',anno_ins='");
-            }
-            if(Cell *anno = xlsx.cellAt(i,13)) { //anno_ins
-                req.append(anno->value().toString());
-                req.append("',codice_listino='");
-            }
-            if(Cell *cod_list = xlsx.cellAt(i,14)) { //codice_listino
-                req.append(cod_list->value().toString());
-                req.append("',categoria='");
-            }
-            if(Cell *cat = xlsx.cellAt(i,15)) { //categoria
-                req.append(cat->value().toString());
-                req.append("',data_insert='");
-            }
-            if(Cell *date_insert = xlsx.cellAt(i,16)) { //data_insert
-                req.append(date_insert->value().toString());
-                req.append("' numero_lotto='");
-            }
-            if(Cell *num_lotto = xlsx.cellAt(i,17)) { //numero_lotto
-                req.append(num_lotto->value().toString());
-                req.append("' data_lotto='");
-            }
-            if(Cell *date_lotto = xlsx.cellAt(i,18)) { //data_lotto
-                req.append(date_lotto->value().toString());
-                req.append("' addMagazzino='");
-            }
-            if(Cell *date_insert = xlsx.cellAt(i,19)) { //addMagazzino
-                req.append(date_insert->value().toString());
-                req.append("' where cod_articolo='");
-            }
-            if(Cell *code_articolo = xlsx.cellAt(i,1)) { //cod_articolo
-                req.append(QString(code_articolo->value().toString().toStdString().c_str()).replace("'","''"));
-                req.append("','");
-            }
-            req.chop(2);
-            req.append(";");
-            query.prepare(req);
-            progressDialog.show();
-            progressDialog.update();
-            if(query.exec())
-                qDebug() <<  qApp->translate("articoli","Aggionamento effettuato");
-            else
-                QMessageBox::warning(this,"FabariaGest",qApp->translate("articoli","Errore aggiornamento:\n ")+query.lastError().text());
-        }
-    }
+    RigheDocumento::importaArticoli(this, filePath);
     lista();
 }
 

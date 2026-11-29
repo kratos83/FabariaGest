@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "pag.h"
 #include "ui_pag.h"
 #include "itdelegato.h"
@@ -45,6 +46,7 @@
 #include <QMessageBox>
 #include "defines.h"
 #include "queryexception.h"
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -70,6 +72,7 @@ pag::pag(QWidget *parent) :
     mod_grid = new QSqlQueryModel(this);
     lista();
     nuovo_id();
+    SchedaComune::ricercaRapida(this,tableView);
 }
 
 void pag::nuovo_id(){
@@ -86,32 +89,25 @@ void pag::clicca(){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("pag","Inserisci correttamente i dati"));
     }
     else{
-    QSqlQuery Qctrl;
-    Qctrl.prepare("SELECT * FROM pagam WHERE codice = '"+codice->text()+"'");
-    Qctrl.exec();
+    QSqlQuery Qctrl = DatabaseSql::selectQueryExec("SELECT * FROM pagam WHERE codice = '"+Defines::testoSql(codice->text())+"'");
 
     if (Qctrl.next()) //Se esiste già
     {
-        QSqlQuery Query;
+        QString Query;
 
-        Query.prepare("UPDATE pagam SET descrizione='"+textEdit->toPlainText()+"', nota_fattura='"+textEdit_2->toPlainText()+"' "
-                      "WHERE codice = '"+codice->text()+"'");
+        Query = "UPDATE pagam SET descrizione='"+Defines::testoSql(textEdit->toPlainText())+"', note_fattura='"+Defines::testoSql(textEdit_2->toPlainText())+"' "
+                      "WHERE codice = '"+Defines::testoSql(codice->text())+"'";
 
 	try{
-        if(Query.exec()){
-	    nuovo_id();
-            LOG_FILE(qApp->translate("pag","Aggiornamento effettuato correttamente(pag::clicca)"),LOG_INFO_ALL,QIODevice::Append);
+        DatabaseSql::updateQuery(Query, "pagam");
+        nuovo_id();
         }
-        else{
-            LOG_FILE(qApp->translate("pag","Impossibile aggiornare(pag::clicca)"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE("(pag::clicca): "+Query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(Query.lastError().text().toStdString().c_str());
+        catch(const FabariaException &e)
+        {
+            //Messaggio all'utente; il resto della funzione non va eseguito
+            Defines::segnalaErrore(e.what());
+            return;
         }
-        }
-        catch(FabariaException e)
-	{
-	  LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
-	}
     }	
     else
         {
@@ -142,9 +138,7 @@ void pag::lista(){
 
     tableView->setModel(mod_grid);
 
-    tableView->setColumnWidth(0,150);
-    tableView->setColumnWidth(1,150);
-    tableView->setColumnWidth(2,400);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
 
     tableView->setAlternatingRowColors(true);
 
@@ -154,9 +148,7 @@ void pag::lista(){
 
 void pag::cerca(){
 
-    QSqlQuery query;
-    query.prepare("select * from pagam where codice='"+codice->text()+"'");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from pagam where codice='"+Defines::testoSql(codice->text())+"'");
 
     if(query.next()){
         codice->setText(query.value(0).toString());
@@ -175,28 +167,19 @@ void pag::elimina(){
     }
      else if (!codice->text().isEmpty())
         {
-            QSqlQuery qctrl,query;
-            qctrl.prepare("SELECT * FROM pagam WHERE codice = '"+codice->text()+"'");
-            qctrl.exec();
+            QString query;
 	    
-            query.prepare("DELETE FROM pagam WHERE codice = '"+codice->text()+"'");
+            query = "DELETE FROM pagam WHERE codice = '"+Defines::testoSql(codice->text())+"'";
 
 	  try{
-            if (query.exec()) //Se esito OK Eliminato da DB
-            {
-                LOG_FILE(qApp->translate("pag","Eliminazione avvenuta con successo(pag::elimina)"),LOG_INFO_ALL,QIODevice::Append);
-                nuovo_id();
-            }
-            else
-            {
-                LOG_FILE(qApp->translate("pag","Impossibile eliminare(pag::elimina)"),LOG_ERROR_ALL,QIODevice::Append);
-                LOG_FILE("(pag::elimina): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-                throw InvalidQuery(query.lastError().text().toStdString().c_str());
-            }
+            DatabaseSql::eliminaQuery(query, "pagam");
+            nuovo_id();
 	    }
-	    catch(FabariaException e)
+	    catch(const FabariaException &e)
 	    {
-	       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	        //Messaggio all'utente; il resto della funzione non va eseguito
+	        Defines::segnalaErrore(e.what());
+	        return;
 	    }
         }
 
@@ -206,24 +189,18 @@ void pag::elimina(){
 
 void pag::inserisci(){
 
-    QSqlQuery query;
-    query.prepare("INSERT INTO pagam "
-                  "VALUES('"+codice->text()+"','"+textEdit->toPlainText()+"','"+textEdit_2->toPlainText()+"')");
+    QString query = "INSERT INTO pagam "
+                  "VALUES('"+Defines::testoSql(codice->text())+"','"+Defines::testoSql(textEdit->toPlainText())+"','"+Defines::testoSql(textEdit_2->toPlainText())+"')";
 
     try{
-    if(query.exec()){
-        LOG_FILE(qApp->translate("pag","Inserimento avvenuto con successo(pag::inserisci)"),LOG_INFO_ALL,QIODevice::Append);
-        nuovo_id();
+    DatabaseSql::insertQuery(query, "pagam");
+    nuovo_id();
     }
-    else{
-        LOG_FILE(qApp->translate("pag","Impossibile inserire(pag::inserisci)"),LOG_ERROR_ALL,QIODevice::Append);
-        LOG_FILE("(pag::inserisci): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-        throw InvalidQuery(query.lastError().text().toStdString().c_str());
-    }
-    }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-	LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     lista();
     nuovo_id();

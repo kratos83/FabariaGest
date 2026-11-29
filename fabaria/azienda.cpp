@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -41,6 +41,7 @@
 #include <QtSql/QtSql>
 #include <QMessageBox>
 #include <QDebug>
+#include "scheda_comune.h"
 #include "azienda.h"
 #include "ui_azienda.h"
 #include <math.h>
@@ -72,14 +73,14 @@ azienda::azienda(QWidget *parent) :
     connect(pushButton_2,SIGNAL(clicked()),this,SLOT(elimina()));
     pushButton_2->setShortcut(tr("Ctrl+D"));
     //Leggo il cap
-    m_cap = cap->addAction(QIcon(":/images/edit-find.png"),QLineEdit::TrailingPosition);
+    m_cap = cap->addAction(QIcon::fromTheme("cerca"),QLineEdit::TrailingPosition);
     m_cap->setToolTip(qApp->translate("azienda","Seleziona cap"));
     m_cap->setCheckable(true);
     m_cap->setChecked(false);
     connect(m_cap,&QAction::toggled,this,&azienda::inst_cap);
 
     //Leggo la città
-    m_comuni = localita->addAction(QIcon(":/images/edit-find.png"),QLineEdit::TrailingPosition);
+    m_comuni = localita->addAction(QIcon::fromTheme("cerca"),QLineEdit::TrailingPosition);
     m_comuni->setToolTip(qApp->translate("azienda","Seleziona località"));
     m_comuni->setCheckable(true);
     m_comuni->setChecked(false);
@@ -93,6 +94,8 @@ azienda::azienda(QWidget *parent) :
     manager = new SettingsManager;
     cerca();
     lista();
+    nuovo();
+    SchedaComune::ricercaRapida(this,tableView);
 }
 
 void azienda::clearText()
@@ -113,7 +116,7 @@ void azienda::clearText()
 void azienda::nuovo()
 {
     clearText();
-    id->setText(selectQuery("SELECT count(id)+1 FROM azienda",0).toString());
+    id->setText(selectQuery("select coalesce(max(id),0)+1 FROM azienda",0).toString());
 }
 
 void azienda::lista()
@@ -135,17 +138,7 @@ void azienda::lista()
 
     tableView->setModel(mod_grid);
 
-    tableView->setColumnWidth(0, 95);
-    tableView->setColumnWidth(1, 100);
-    tableView->setColumnWidth(2, 150);
-    tableView->setColumnWidth(3, 120);
-    tableView->setColumnWidth(4, 100);
-    tableView->setColumnWidth(5, 100);
-    tableView->setColumnWidth(6, 100);
-    tableView->setColumnWidth(7, 100);
-    tableView->setColumnWidth(8, 100);
-    tableView->setColumnWidth(9, 100);
-    tableView->setColumnWidth(10, 100);
+    tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
 
     tableView->setAlternatingRowColors(true);
     tableView->setColumnHidden(0,true);
@@ -155,28 +148,36 @@ void azienda::lista()
 
 void azienda::inserisci() {
 
-    insertQuery("INSERT INTO azienda VALUES ('"+id->text()+"','"+rag_soc->text().replace("'","''")+"','"+p_iva->text()+"','"+cod_f->text()+"','"+indirizzo->text().replace("'","''")+"','"+cap->text()+"','"
-                  +localita->text().replace("'","''")+"','"+prov->text()+"','"+telef->text()+"','"+fax->text()+"','"+web->text()+"','"+email->text()+"','')","azienda");
-    messaggioAzienda();
-    emit readReady(rag_soc->text());
-    lista();
+    if(id->text().length() == 0)
+        QMessageBox::warning(this,"FabariaGest","Clicca su nuovo per poter inserire l'azienda");
+    else{
+        insertQuery("INSERT INTO azienda VALUES ('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(rag_soc->text())+"','"+Defines::testoSql(p_iva->text())+"','"+Defines::testoSql(cod_f->text())+"','"+Defines::testoSql(indirizzo->text())+"','"+Defines::testoSql(cap->text())+"','"
+                    +Defines::testoSql(localita->text())+"','"+Defines::testoSql(prov->text())+"','"+Defines::testoSql(telef->text())+"','"+Defines::testoSql(fax->text())+"','"+Defines::testoSql(web->text())+"','"+Defines::testoSql(email->text())+"','')","azienda");
+        messaggioAzienda();
+        emit readReady(rag_soc->text());
+        lista();
+    }
 }
 
 void azienda::aggiorna()
 {
-    updateQuery("UPDATE azienda SET nome_azienda='"+rag_soc->text().replace("'","''")+"', partita_iva='"+p_iva->text()+"', cod_fisc='"+cod_f->text()+"', indirizzo='"+indirizzo->text().replace("'","''")+"', "
-                  "cap='"+cap->text()+"', localita='"+localita->text().replace("'","''")+"', prov='"+prov->text()+"', telefono='"+telef->text()+"', fax='"+fax->text()+"', sito='"+web->text()+"', email='"+email->text()+"', predefinito='' "
-                  "WHERE id='"+id->text()+"'","azienda");
-    messaggioAzienda();
-    emit readReady(rag_soc->text());
-    lista();
+    if(id->text().length() == 0)
+        QMessageBox::warning(this,"FabariaGest","Clicca sull'azienda da aggiornare");
+    else{
+        updateQuery("UPDATE azienda SET nome_azienda='"+Defines::testoSql(rag_soc->text())+"', partita_iva='"+Defines::testoSql(p_iva->text())+"', cod_fisc='"+Defines::testoSql(cod_f->text())+"', indirizzo='"+Defines::testoSql(indirizzo->text())+"', "
+                    "cap='"+Defines::testoSql(cap->text())+"', localita='"+Defines::testoSql(localita->text())+"', prov='"+Defines::testoSql(prov->text())+"', telefono='"+Defines::testoSql(telef->text())+"', fax='"+Defines::testoSql(fax->text())+"', sito='"+Defines::testoSql(web->text())+"', email='"+Defines::testoSql(email->text())+"', predefinito='' "
+                    "WHERE id='"+Defines::testoSql(id->text())+"'","azienda");
+        messaggioAzienda();
+        emit readReady(rag_soc->text());
+        lista();
+    }
 }
 
 void azienda::elimina() {
 
     if (!rag_soc->text().isEmpty())
     {
-        eliminaQuery("DELETE FROM azienda WHERE id ='"+id->text()+"' LIMIT 1","azienda");
+        eliminaQuery("DELETE FROM azienda WHERE id ='"+Defines::testoSql(id->text())+"' LIMIT 1","azienda");
         clearText();
     }
     lista();
@@ -195,28 +196,34 @@ void azienda::clickgrid()
 
 void azienda::cerca_query() {
 
-    id->setText(selectQuery("select * from azienda where id='"+id->text()+"'",0).toString());
-    rag_soc->setText(selectQuery("select * from azienda where id='"+id->text()+"'",1).toString());
-    indirizzo->setText(selectQuery("select * from azienda where id='"+id->text()+"'",4).toString());
-    cap->setText(selectQuery("select * from azienda where id='"+id->text()+"'",5).toString());
-    localita->setText(selectQuery("select * from azienda where id='"+id->text()+"'",6).toString());
-    prov->setText(selectQuery("select * from azienda where id='"+id->text()+"'",7).toString());
-    telef->setText(selectQuery("select * from azienda where id='"+id->text()+"'",8).toString());
-    fax->setText(selectQuery("select * from azienda where id='"+id->text()+"'",9).toString());
-    web->setText(selectQuery("select * from azienda where id='"+id->text()+"'",10).toString());
-    email->setText(selectQuery("select * from azienda where id='"+id->text()+"'",11).toString());
-    p_iva->setText(selectQuery("select * from azienda where id='"+id->text()+"'",2).toString());
-    cod_f->setText(selectQuery("select * from azienda where id='"+id->text()+"'",3).toString());
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from azienda where id = ?", QVariantList() << id->text());
+    const bool trovato = query.next();
+    auto campo = [&](int colonna){ return trovato ? query.value(colonna).toString() : QString(); };
+    id->setText(campo(0));
+    rag_soc->setText(campo(1));
+    indirizzo->setText(campo(4));
+    cap->setText(campo(5));
+    localita->setText(campo(6));
+    prov->setText(campo(7));
+    telef->setText(campo(8));
+    fax->setText(campo(9));
+    web->setText(campo(10));
+    email->setText(campo(11));
+    p_iva->setText(campo(2));
+    cod_f->setText(campo(3));
 }
 
 void azienda::cerca() {
 
     QSqlRecord query;
     if(getConfigurazioneSql("AziendaID").toString() == "")
-        query = selectQueryWhileList("select * from azienda where id='"+id->text()+"' and predefinito='Predefinito' ");
+        query = selectQueryWhileList("select * from azienda where id='"+Defines::testoSql(id->text())+"' and predefinito='Predefinito' ");
     else
-        query = selectQueryWhileList("select * from azienda where id='"+getConfigurazioneSql("AziendaID").toString()+"' and predefinito='Predefinito' ");
+        query = selectQueryWhileList("select * from azienda where id='"+Defines::testoSql(getConfigurazioneSql("AziendaID").toString())+"' and predefinito='Predefinito' ");
 
+    if(!query.value(1).toString().isEmpty())
+      {  licenza->setEnabled(false); update_azienda->setEnabled(true);}
+    else {  licenza->setEnabled(true); update_azienda->setEnabled(false);}
     id->setText(query.value(0).toString());
     rag_soc->setText(query.value(1).toString());
     indirizzo->setText(query.value(4).toString());
@@ -301,16 +308,16 @@ void azienda::azienda_predefinita()
     if(selectQuery("select id from azienda where predefinito='Predefinito'",0).toString() == getConfigurazioneSql("AziendaID").toString()) 
     {
         updateQuery("UPDATE azienda SET  predefinito='' "
-                          "WHERE id='"+getConfigurazioneSql("AziendaID").toString()+"'; UPDATE azienda SET  predefinito='Predefinito' "
-                          "WHERE id='"+id->text()+"'","azienda");
+                          "WHERE id='"+Defines::testoSql(getConfigurazioneSql("AziendaID").toString())+"'; UPDATE azienda SET  predefinito='Predefinito' "
+                          "WHERE id='"+Defines::testoSql(id->text())+"'","azienda");
     }
     else {
         updateQuery("UPDATE azienda SET  predefinito='Predefinito' "
-                    "WHERE id='"+id->text()+"'","azienda");
+                    "WHERE id='"+Defines::testoSql(id->text())+"'","azienda");
     }
 
     emit readReady(rag_soc->text());
-    updateQuery("UPDATE configurazione set AziendaID='"+id->text()+"' "
+    updateQuery("UPDATE configurazione set AziendaID='"+Defines::testoSql(id->text())+"' "
                 "WHERE id='1'","azienda");
     lista();
     cerca();

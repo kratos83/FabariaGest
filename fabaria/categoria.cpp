@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "categoria.h"
 #include "ui_categoria.h"
 #include <QSqlQuery>
@@ -74,53 +75,21 @@ porto::porto(QWidget *parent) :
     //Chiamata della tastiera per inserire una nuova categoria
     ui->nuovo->setShortcut(tr("Ctrl+N"));
     connect(ui->tableView,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
-    connect(ui->search,SIGNAL(textEdited(QString)),this,SLOT(cerca_libri(QString)));
-    connect(ui->cerca_categ,SIGNAL(clicked()),this,SLOT(filtro()));
     mod_grid = new QSqlRelationalTableModel;
     ui->id->setEnabled(false);
     lista();
     nuovo();
+    SchedaComune::ricercaRapida(this,ui->tableView);
 }
 
 void porto::nuovo(){
-    if(selectQuery("select count(categ)+1 from categoria",0).toString() == "0")
+    if(selectQuery("select coalesce(max(categ),0)+1 from categoria",0).toString() == "0")
             ui->id->setText("1");
     else {
-        QString text = selectQuery("select count(categ)+1 from categoria",0).toString();
+        QString text = selectQuery("select coalesce(max(categ),0)+1 from categoria",0).toString();
         ui->id->setText(text);
     }
     ui->lineEdit->setText("");
-}
-
-void porto::cerca_libri(const QString &){
-
-    QString text;
-    text = ui->search->text();
-    QStringList list_st;
-    if(ui->comboBox->currentIndex() == 0){
-        list_st << selectQueryWhile("select tipo_categ from categoria",0);
-    }
-    else if(ui->comboBox->currentIndex() == 1){
-        list_st << selectQueryWhile("select categ from categoria",0);
-    }
-    QCompleter *complete = new QCompleter(list_st,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    ui->search->setCompleter(complete);
-    if(text.length() == 0){
-        lista();
-    }
-}
-
-void porto::filtro(){
-    if(ui->search->text().length() == 0){
-        lista();
-    }
-    else if(ui->comboBox->currentIndex() == 0){
-        mod_grid->setFilter(QString("tipo_categ = '" +ui->search->text()+"'").arg(ui->search->text()));
-    }
-    else if(ui->comboBox->currentIndex() == 1){
-        mod_grid->setFilter(QString("categ = '" +ui->search->text()+"'").arg(ui->search->text()));
-    }
 }
 
 void porto::aggiorna(){
@@ -132,20 +101,21 @@ void porto::aggiorna(){
     QSqlQuery querys;
     if(!ui->id->text().isEmpty()){
 
-    querys.prepare("select categ from categoria where categ='"+ui->id->text()+"'");
-    querys.exec();
+    querys = DatabaseSql::selectQueryExec("select categ from categoria where categ='"+Defines::testoSql(ui->id->text())+"'");
     try{
     if(querys.next()){
-        updateQuery("UPDATE categoria SET tipo_categ = '"+ui->lineEdit->text()+"' "
-                      " where categ='"+ui->id->text()+"'","categoria");
+        updateQuery("UPDATE categoria SET tipo_categ = '"+Defines::testoSql(ui->lineEdit->text())+"' "
+                      " where categ='"+Defines::testoSql(ui->id->text())+"'","categoria");
     }
     else{
         salva();
     }
     }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-      LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     }
     }
@@ -161,7 +131,7 @@ void porto::clearText()
 }
 
 void porto::salva(){
-    insertQuery("INSERT INTO categoria VALUES('"+ui->id->text()+"','"+ui->lineEdit->text()+"')","categoria");    
+    insertQuery("INSERT INTO categoria VALUES('"+Defines::testoSql(ui->id->text())+"','"+Defines::testoSql(ui->lineEdit->text())+"')","categoria");    
     nuovo();
     lista();
 }
@@ -170,7 +140,7 @@ void porto::elimina(){
 
         if (ui->tableView->selectionModel()->currentIndex().isValid())
         {
-            eliminaQuery("DELETE FROM categoria WHERE categ='"+ui->id->text()+"'","categoria");
+            eliminaQuery("DELETE FROM categoria WHERE categ='"+Defines::testoSql(ui->id->text())+"'","categoria");
         }
         else{
             QMessageBox MsgBox;
@@ -269,15 +239,15 @@ void porto::Popup(const QPoint& pt){
     *  Immagini per il menu a tendina
     ************************************************************/
     QIcon icon;
-    icon.addFile(QString::fromUtf8(":/images/dialog-close.png"));
+    icon = QIcon::fromTheme("chiudi");
     QIcon icon1;
-    icon1.addFile(QString::fromUtf8(":/images/edit-delete.png"));
+    icon1 = QIcon::fromTheme("elimina");
     QIcon icon2;
-    icon2.addFile(QString::fromUtf8(":/images/filenew.png"));
+    icon2 = QIcon::fromTheme("nuovo");
     QIcon icon3;
-    icon3.addFile(QString::fromUtf8(":/images/document-save.png"));
+    icon3 = QIcon::fromTheme("salva");
     QIcon icon4;
-    icon4.addFile(QString::fromUtf8(":/images/view-refresh.png"));
+    icon4 = QIcon::fromTheme("aggiorna");
 
     /***********************************************************
     *  @author Angelo Scarnà

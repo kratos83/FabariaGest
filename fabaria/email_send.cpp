@@ -23,15 +23,18 @@
 
 
 #include "email_send.h"
+#include "documenti.h"
+#include "tipi_documento.h"
 #include "ui_email_send.h"
 #include "defines.h"
+#include "databasesql.h"
 
 using namespace std;
 using namespace Defines;
 
 Q_LOGGING_CATEGORY(FabariaGestEmailSend, "fabariagest")
 
-email_send *m_emailSend = 0;
+QPointer<email_send> m_emailSend;
 
 email_send::email_send(QWidget *parent, double id, QString cl_fr, QString data, QString tipo_fattura) : 
     QDialog(parent)
@@ -56,18 +59,17 @@ email_send::email_send(QWidget *parent, double id, QString cl_fr, QString data, 
 	vis_allegati();
     }
       
-     if(tipo_doc == qApp->translate("email_send","Fattura immediata") || tipo_doc == qApp->translate("email_send","Fattura accompagnatoria")
-      || tipo_doc == qApp->translate("email_send","Fattura proforma") || tipo_doc == qApp->translate("email_send","Nota di credito"))
+    if(Tipi::fattura_di_vendita(tipo_doc))
     {
       vis_allegati_email();
     }
-    else if(tipo_doc == qApp->translate("email_send","DDT")){
+    else if(tipo_doc == Tipi::Ddt){
       vis_allegati_email_ddt();
     }
-    else if(tipo_doc == qApp->translate("email_send","Ordine")){
+    else if(tipo_doc == Tipi::Ordine){
       vis_allegati_email_ord();
     }
-    else if(tipo_doc == qApp->translate("email_send","Preventivo")){
+    else if(tipo_doc == Tipi::Preventivo){
       vis_allegati_email_prev();
     }
     
@@ -76,9 +78,9 @@ email_send::email_send(QWidget *parent, double id, QString cl_fr, QString data, 
     list_file->sortItems(Qt::AscendingOrder);
     
     QString testo = QString(qApp->translate("email_send","<p align=\"justify\">Spettabile ")+cliente_fornitore+qApp->translate("email_send",","
-		    "in allegato trasmettiamo nostro/a ")+tipo_doc+qApp->translate("email_send"," nr. ")+QString::number(id_fat)+qApp->translate("email_send"," del ")+data_fat+qApp->translate("email_send"," in formato PDF."
+		    "in allegato trasmettiamo nostro/a ")+Tipi::nome(tipo_doc)+qApp->translate("email_send"," nr. ")+QString::number(id_fat)+qApp->translate("email_send"," del ")+data_fat+qApp->translate("email_send"," in formato PDF."
 		    "Come da precedenti accordi, e nel rispetto delle disposizioni di Legge, non verrà spedita alcuna copia cartacea."
-		    "Il/La/L' ")+tipo_doc+qApp->translate("email_send"," allegata/o va stampata/o e conservata/o per tutti i necessari adempimenti di Legge, come disposto dal DPR 633/72 (succ. modifiche) e dalla risoluzione del Ministero delle Finanze PROT.450217 del 30 Luglio 1990."
+		    "Il/La/L' ")+Tipi::nome(tipo_doc)+qApp->translate("email_send"," allegata/o va stampata/o e conservata/o per tutti i necessari adempimenti di Legge, come disposto dal DPR 633/72 (succ. modifiche) e dalla risoluzione del Ministero delle Finanze PROT.450217 del 30 Luglio 1990."
 		    "Per visualizzare l'allegato è necessario utilizzare Acrobat Reader (gratuitamente scaricabile presso questo indirizzo:" 
 		    "<a href=\"http://www.adobe.it/products/acrobat/readstep2.html\">http://www.adobe.it/products/acrobat/readstep2.html</a>)."
 		    "Porgendo distinti saluti e ringraziando per la fiducia accordata, restiamo a completa disposizione per ogni ulteriore informazione.</p></br></br></br>"
@@ -236,9 +238,9 @@ void email_send::vis_allegati_email()
     list_file->clear();
     QStringList list;
     QString m_fileName;
-    QSqlQuery qvis_allegati("select * from allegati_email where id='"+QString::number(id_fat)+"'");
+    QSqlQuery qvis_allegati = DatabaseSql::selectQueryExec("select * from allegati_email where id='"+QString::number(id_fat)+"'");
     try{
-    if(qvis_allegati.exec()){
+    if(qvis_allegati.isActive()){
     while(qvis_allegati.next())
     {	
 	list = qvis_allegati.value(1).toStringList();
@@ -254,7 +256,7 @@ void email_send::vis_allegati_email()
 	QString m_name = fi.fileName();
 	item->setText(m_name);
 	//Imposto icona file allegato
-	QIcon icon(":/images/pdf.png");
+	QIcon icon = QIcon::fromTheme("pdf");
 	item->setIcon(icon);
 	item->setFont(f);
 	}
@@ -266,9 +268,11 @@ void email_send::vis_allegati_email()
       throw InvalidQuery(qvis_allegati.lastError().text().toStdString().c_str());
     }
     }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     list_file->update();
 }
@@ -279,9 +283,10 @@ void email_send::vis_allegati()
     list_file->clear();
     QStringList list;
     QString m_fileName;
-    QSqlQuery qvis_allegati("select * from allegati_fattura where id='"+QString::number(id_fat)+"'");
+    QSqlQuery qvis_allegati = DatabaseSql::selectQueryExec("select * from allegati_fattura where id=? and anno_ins=?",
+                                                              QVariantList() << int(id_fat) << Documenti::esercizio());
     try{
-    if(qvis_allegati.exec()){
+    if(qvis_allegati.isActive()){
     while(qvis_allegati.next())
     {	
 	list = qvis_allegati.value(1).toStringList();
@@ -297,7 +302,7 @@ void email_send::vis_allegati()
 	QString m_name = fi.fileName();
 	item->setText(m_name);
 	//Imposto icona file allegato
-	QIcon icon(":/images/pdf.png");
+	QIcon icon = QIcon::fromTheme("pdf");
 	item->setIcon(icon);
 	item->setFont(f);
 	}
@@ -309,9 +314,11 @@ void email_send::vis_allegati()
       throw InvalidQuery(qvis_allegati.lastError().text().toStdString().c_str());
     }
     }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     list_file->update();
 }
@@ -321,9 +328,9 @@ void email_send::vis_allegati_email_ddt()
     list_file->clear();
     QStringList list;
     QString m_fileName;
-    QSqlQuery qvis_allegati("select * from allegati_email_ddt where id='"+QString::number(id_fat)+"'");
+    QSqlQuery qvis_allegati = DatabaseSql::selectQueryExec("select * from allegati_email_ddt where id='"+QString::number(id_fat)+"'");
     try{
-    if(qvis_allegati.exec()){
+    if(qvis_allegati.isActive()){
     while(qvis_allegati.next())
     {	
 	list = qvis_allegati.value(1).toStringList();
@@ -352,9 +359,11 @@ void email_send::vis_allegati_email_ddt()
       throw InvalidQuery(qvis_allegati.lastError().text().toStdString().c_str());
     }
     }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     list_file->update();
 }
@@ -364,9 +373,9 @@ void email_send::vis_allegati_email_prev()
     list_file->clear();
     QStringList list;
     QString m_fileName;
-    QSqlQuery qvis_allegati("select * from allegati_email_prev where id='"+QString::number(id_fat)+"'");
+    QSqlQuery qvis_allegati = DatabaseSql::selectQueryExec("select * from allegati_email_prev where id='"+QString::number(id_fat)+"'");
     try{
-    if(qvis_allegati.exec()){
+    if(qvis_allegati.isActive()){
     while(qvis_allegati.next())
     {	
 	list = qvis_allegati.value(1).toStringList();
@@ -395,9 +404,11 @@ void email_send::vis_allegati_email_prev()
       throw InvalidQuery(qvis_allegati.lastError().text().toStdString().c_str());
     }
     }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     list_file->update();
 }
@@ -407,9 +418,9 @@ void email_send::vis_allegati_email_ord()
     list_file->clear();
     QStringList list;
     QString m_fileName;
-    QSqlQuery qvis_allegati("select * from allegati_email_ord where id='"+QString::number(id_fat)+"'");
+    QSqlQuery qvis_allegati = DatabaseSql::selectQueryExec("select * from allegati_email_ord where id='"+QString::number(id_fat)+"'");
     try{
-    if(qvis_allegati.exec()){
+    if(qvis_allegati.isActive()){
     while(qvis_allegati.next())
     {	
 	list = qvis_allegati.value(1).toStringList();
@@ -438,9 +449,11 @@ void email_send::vis_allegati_email_ord()
       throw InvalidQuery(qvis_allegati.lastError().text().toStdString().c_str());
     }
     }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     list_file->update();
 }
@@ -463,25 +476,20 @@ void email_send::visNotifica(bool vero)
 
 void email_send::insert_storico_mail(QString nome_file, QString forn_cl, QDateTime data_ora)
 {
-    QSqlQuery query_storico, query_count;
-    query_count.exec("select max(id+1) from lista_invio_mail");
+    QSqlQuery query_count;
+    QString query_storico;
+    query_count = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 from lista_invio_mail");
     if(query_count.next()){
-        query_storico.prepare("INSERT INTO lista_invio_mail"
-                " VALUES('"+query_count.value(0).toString()+"','"+nome_file+"','"+forn_cl+"','"+data_ora.toString("yyyy-MM-dd hh:mm:ss")+"')");
+        query_storico = "INSERT INTO lista_invio_mail"
+                " VALUES('"+Defines::testoSql(query_count.value(0).toString())+"','"+Defines::testoSql(nome_file)+"','"+Defines::testoSql(forn_cl)+"','"+Defines::testoSql(data_ora.toString("yyyy-MM-dd hh:mm:ss"))+"')";
         try{
-        if(query_storico.exec())
+        DatabaseSql::insertQuery(query_storico, "lista_invio_mail");
+        }
+        catch(const FabariaException &e)
         {
-        LOG_FILE(qApp->translate("email_send","Inserimento effettuato con successo(email_send::insert_storico_mail)"),LOG_INFO_ALL,QIODevice::Append);
-        }
-        else{
-        LOG_FILE(qApp->translate("email_send","Impossile inserire(email_send::insert_storico_mail)"),LOG_ERROR_ALL,QIODevice::Append);
-        LOG_FILE(qApp->translate("email_send","(email_send::insert_storico_mail): ")+query_storico.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-        throw QueryException(query_storico.lastError().text().toStdString().c_str());
-        }
-        }
-        catch(FabariaException e)
-        {
-        LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+            //Messaggio all'utente; il resto della funzione non va eseguito
+            Defines::segnalaErrore(e.what());
+            return;
         }
     }
 }

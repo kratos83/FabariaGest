@@ -1,4 +1,6 @@
 #include "splashscreen.h"
+#include <QGuiApplication>
+#include <QScreen>
 #include "defines.h"
 #include <QtCore>
 #include <QtWidgets>
@@ -11,7 +13,7 @@ SplashScreen::SplashScreen(QPixmap image, QWidget *parent) :
     setAttribute(Qt::WA_TranslucentBackground);
     setWindowFlags(Qt::FramelessWindowHint);
     //Centro la schermata
-    QRect reale = qApp->desktop()->screenGeometry();
+    QRect reale = QGuiApplication::primaryScreen()->geometry();
     int x = (reale.width()-width())/2;
     int y = (reale.height()-height())/2;
     move(x,y);

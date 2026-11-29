@@ -17,9 +17,8 @@ ifeq (,$(findstring nostrip,$(DEB_BUILD_OPTIONS)))
 endif
 
 build: 
-	cmake -DCMAKE_INSTALL_PREFIX=/opt/fabaria_gest
+	cmake -DCMAKE_INSTALL_PREFIX=/opt/FabariaGest
 	$(MAKE) -j5
-	touch build
 	
      
 clean:
@@ -38,10 +37,9 @@ install: build
 	dh_installdirs
 
 	$(MAKE) DESTDIR=$(CURDIR)/debian/fabariagest $(INSTALL_PROGRAM)
-	cp -rv $(CURDIR)/fabaria/images/logo4.png $(CURDIR)/debian/fabariagest/opt/fabaria_gest/
-	cp -rv $(CURDIR)/fabaria/installdb/install_db.sql $(CURDIR)/debian/fabariagest/opt/fabaria_gest/installdb/
-	cp -rv $(CURDIR)/fabaria/updatedb/update_db.sql $(CURDIR)/debian/fabariagest/opt/fabaria_gest/updatedb/
-	cp -rv $(CURDIR)/fabaria/fabaria_gest $(CURDIR)/debian/fabariagest/opt/fabaria_gest/
+	cp -rv $(CURDIR)/fabaria/images/logo4.png $(CURDIR)/debian/fabariagest/opt/FabariaGest/
+	cp -rv $(CURDIR)/fabaria/installdb/install_db.sql $(CURDIR)/debian/fabariagest/opt/FabariaGest/installdb/
+	cp -rv $(CURDIR)/fabaria/FabariaGest $(CURDIR)/debian/fabariagest/opt/FabariaGest/
 	cp -rv $(CURDIR)/fabaria/desktop/fabaria.desktop $(CURDIR)/debian/fabariagest/usr/share/applications/
 
 # Build architecture-independent files here.

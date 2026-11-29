@@ -1,0 +1,395 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ui version="4.0">
+ <class>inserisci_articolo</class>
+ <widget class="QDialog" name="inserisci_articolo">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>900</width>
+    <height>520</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Inserisci articoli</string>
+  </property>
+  <layout class="QVBoxLayout" name="disposizione">
+   <item>
+    <layout class="QHBoxLayout" name="testata">
+     <item>
+      <widget class="QLabel" name="titolo">
+       <property name="text">
+        <string>Articolo del documento</string>
+       </property>
+       <property name="titolo" stdset="0">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spazio_2">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>20</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="colonne" stretch="1,1">
+     <item>
+      <widget class="QGroupBox" name="gruppo_articolo">
+       <property name="title">
+        <string>Articolo</string>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>440</width>
+         <height>0</height>
+        </size>
+       </property>
+       <layout class="QGridLayout" name="griglia_articolo" columnstretch="0,1">
+        <item row="0" column="0">
+         <widget class="QLabel" name="label">
+          <property name="text">
+           <string>Codice prodotto</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1" rowspan="1" colspan="1">
+         <widget class="QLineEdit" name="cod_art">
+          <property name="chiave" stdset="0">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="label_2">
+          <property name="text">
+           <string>Prodotto</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1" rowspan="1" colspan="1">
+         <widget class="QLineEdit" name="art_nom">
+            </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="label_15">
+          <property name="text">
+           <string>Codice a barre</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1" rowspan="1" colspan="1">
+         <widget class="QLineEdit" name="cod_barre" />
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="label_3">
+          <property name="text">
+           <string>Descrizione</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1" rowspan="1" colspan="1">
+         <widget class="QTextEdit" name="descrizione">
+          <property name="tabChangesFocus">
+           <bool>true</bool>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>16777215</width>
+            <height>90</height>
+           </size>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="label_5">
+          <property name="text">
+           <string>Categoria</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1" rowspan="1" colspan="1">
+         <widget class="QComboBox" name="categ">
+          <property name="editable">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="0">
+         <widget class="QLabel" name="label_16">
+          <property name="text">
+           <string>Tipo listino</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="1" rowspan="1" colspan="1">
+         <widget class="QComboBox" name="tipo_listino" />
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QWidget" name="colonna_prezzi">
+       <property name="minimumSize">
+        <size>
+         <width>380</width>
+         <height>0</height>
+        </size>
+       </property>
+       <layout class="QVBoxLayout" name="disposizione_prezzi">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QGroupBox" name="gruppo_prezzi">
+          <property name="title">
+           <string>Quantità e prezzi</string>
+          </property>
+          <layout class="QGridLayout" name="griglia_prezzi" columnstretch="1,1">
+           <item row="0" column="0" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_14">
+             <property name="text">
+              <string>Unità di misura</string>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="0" rowspan="1" colspan="1">
+            <widget class="QComboBox" name="um">
+             <property name="editable">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="1" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_13">
+             <property name="text">
+              <string>Prezzo unitario</string>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="1" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="prezzo_unitario" />
+           </item>
+           <item row="2" column="0" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_4">
+             <property name="text">
+              <string>IVA %</string>
+             </property>
+            </widget>
+           </item>
+           <item row="3" column="0" rowspan="1" colspan="1">
+            <widget class="QComboBox" name="comboBox">
+             <property name="editable">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item row="2" column="1" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_10">
+             <property name="text">
+              <string>Sconto %</string>
+             </property>
+            </widget>
+           </item>
+           <item row="3" column="1" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="sconto">
+            </widget>
+           </item>
+           <item row="4" column="0" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_6">
+             <property name="text">
+              <string>Prezzo senza iva</string>
+             </property>
+            </widget>
+           </item>
+           <item row="5" column="0" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="p_s_iva">
+            </widget>
+           </item>
+           <item row="4" column="1" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_8">
+             <property name="text">
+              <string>Prezzo con iva</string>
+             </property>
+            </widget>
+           </item>
+           <item row="5" column="1" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="p_c_iva">
+            </widget>
+           </item>
+           <item row="6" column="0" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_7">
+             <property name="text">
+              <string>Quantità</string>
+             </property>
+            </widget>
+           </item>
+           <item row="7" column="0" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="quant">
+            </widget>
+           </item>
+           <item row="6" column="1" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_12">
+             <property name="text">
+              <string>Totale</string>
+             </property>
+            </widget>
+           </item>
+           <item row="7" column="1" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="totale">
+            </widget>
+           </item>
+           <item row="8" column="0" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_nlotto">
+             <property name="text">
+              <string>Numero lotto</string>
+             </property>
+            </widget>
+           </item>
+           <item row="9" column="0" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="numero_lotto" />
+           </item>
+           <item row="8" column="1" rowspan="1" colspan="1">
+            <widget class="QLabel" name="label_slotto">
+             <property name="text">
+              <string>Scadenza lotto</string>
+             </property>
+            </widget>
+           </item>
+           <item row="9" column="1" rowspan="1" colspan="1">
+            <widget class="QLineEdit" name="data_lotto" />
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <spacer name="spazio_1">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>20</width>
+            <height>10</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+       </layout>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="testo_show">
+     <property name="text">
+      <string />
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="bottoni">
+     <item>
+      <widget class="QPushButton" name="agg_art">
+       <property name="toolTip">
+        <string>Salva</string>
+       </property>
+       <property name="text">
+        <string>Salva</string>
+       </property>
+       <property name="icon">
+        <iconset theme="salva" />
+       </property>
+       <property name="primario" stdset="0">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="aggiorna">
+       <property name="text">
+        <string>Aggiorna</string>
+       </property>
+       <property name="icon">
+        <iconset theme="aggiorna" />
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spazio_3">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>20</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="exit_art">
+       <property name="toolTip">
+        <string>Esci</string>
+       </property>
+       <property name="text">
+        <string>Chiudi</string>
+       </property>
+       <property name="icon">
+        <iconset theme="chiudi" />
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <tabstops>
+  <tabstop>cod_art</tabstop>
+  <tabstop>art_nom</tabstop>
+  <tabstop>cod_barre</tabstop>
+  <tabstop>descrizione</tabstop>
+  <tabstop>categ</tabstop>
+  <tabstop>tipo_listino</tabstop>
+  <tabstop>um</tabstop>
+  <tabstop>prezzo_unitario</tabstop>
+  <tabstop>comboBox</tabstop>
+  <tabstop>sconto</tabstop>
+  <tabstop>p_s_iva</tabstop>
+  <tabstop>p_c_iva</tabstop>
+  <tabstop>quant</tabstop>
+  <tabstop>totale</tabstop>
+  <tabstop>numero_lotto</tabstop>
+  <tabstop>data_lotto</tabstop>
+  <tabstop>agg_art</tabstop>
+  <tabstop>aggiorna</tabstop>
+  <tabstop>exit_art</tabstop>
+ </tabstops>
+ <resources>
+  <include location="../../backup_restore_db/images.qrc" />
+  <include location="../fabaria.qrc" />
+ </resources>
+ <connections />
+</ui>

@@ -3,7 +3,6 @@
 
 #include <QDialog>
 #include <QtSql/QtSql>
-#include <QProcess>
 #include <QDir>
 #include <QSettings>
 #include "ui_db_bk_rs.h"
@@ -25,14 +24,10 @@ private slots:
     void esci();
 private:
 
-    QProcess *backup;
-    QProcess *restore;
     QString error;
     QSettings *general;
     QDir *settingsDir;
-    QString getLineFromCommandOutput( QString command );
     QString Base64ToAscii(QString String);
-    QString GetRunCommandMySql();
 };
 
 #endif // DB_BK_RS_H

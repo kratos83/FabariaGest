@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,11 +38,13 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "listino.h"
 #include "ui_listino.h"
 #include "itdelegato.h"
 #include "defines.h"
 #include "queryexception.h"
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -73,6 +75,7 @@ listino::listino(QWidget *parent) :
     mod_grid = new QSqlQueryModel(this);
     //Visualizza listini
     lista();
+    SchedaComune::ricercaRapida(this,ui->tableView);
 }
 
 bool listino::vis_label(bool click)
@@ -85,7 +88,7 @@ bool listino::vis_label(bool click)
 
         frame_popup = new QFrame(this,Qt::Popup | Qt::FramelessWindowHint);
         frame_popup->resize(433,54);
-        frame_popup->setStyleSheet("QFrame {border: 1px solid gray; border-radius: 10px; background-color: silver } QLabel { color: black; border: 1px solid gray; border-radius: 10px;}");
+        frame_popup->setProperty("suggerimento", "info");
         cl_popup = new classe(frame_popup,txt);
         frame_popup->setFocus();
         frame_popup->move(mapToGlobal(cl_popup->geometry().bottomRight()));
@@ -98,7 +101,7 @@ bool listino::vis_label(bool click)
 
         frame_popup = new QFrame(this,Qt::Popup | Qt::FramelessWindowHint);
         frame_popup->resize(404,41);
-        frame_popup->setStyleSheet("QFrame {border: 1px solid gray; border-radius: 10px; background-color: silver } QLabel { color: black; border: 1px solid gray; border-radius: 10px;}");
+        frame_popup->setProperty("suggerimento", "info");
         cl_popup = new classe(frame_popup,txt);
         frame_popup->setFocus();
         frame_popup->move(mapToGlobal(cl_popup->geometry().bottomRight()));
@@ -138,25 +141,19 @@ void listino::nuovo()
 
 void listino::inserisci()
 {
-    QSqlQuery query;
-    query.prepare("INSERT INTO tipo_listino "
-                  "VALUES('"+ui->codelistinoEdit->text()+"','"+ui->desclineEdit->text()+"',"
-		  "'"+ui->comboBoxListino->currentText()+"','"+QString::number(ui->checkBoxIVA->isChecked())+"')");
+    QString query = "INSERT INTO tipo_listino "
+                  "VALUES('"+Defines::testoSql(ui->codelistinoEdit->text())+"','"+Defines::testoSql(ui->desclineEdit->text())+"',"
+		  "'"+Defines::testoSql(ui->comboBoxListino->currentText())+"','"+QString::number(ui->checkBoxIVA->isChecked())+"')";
 
     try{
-    if(query.exec()){
-        LOG_FILE(qApp->translate("listino","Inserimento effettuato con successo(listino::inserisci)"),LOG_INFO_ALL,QIODevice::Append);
-        nuovo();
+    DatabaseSql::insertQuery(query, "tipo_listino");
+    nuovo();
     }
-    else{
-        LOG_FILE(qApp->translate("listino","Impossibile inserire(listino::inserisci)"),LOG_ERROR_ALL,QIODevice::Append);
-        LOG_FILE("(listino::inserisci): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-        throw InvalidQuery(query.lastError().text().toStdString().c_str());
-    }
-    }
-    catch(FabariaException e)
+    catch(const FabariaException &e)
     {
-       LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+        //Messaggio all'utente; il resto della funzione non va eseguito
+        Defines::segnalaErrore(e.what());
+        return;
     }
     lista();
     emit add_listino();
@@ -164,24 +161,18 @@ void listino::inserisci()
 
 void listino::aggiorna()
 {
-        QSqlQuery query;
-        query.prepare("UPDATE tipo_listino SET descrizione ='"+ui->desclineEdit->text()+"', "
-                      "tipo='"+ui->comboBoxListino->currentText()+"',ricarico_flag='"+QString::number(ui->checkBoxIVA->isChecked())+"' "
-                      " where codice='"+ui->codelistinoEdit->text()+"'");
+        QString query = "UPDATE tipo_listino SET descrizione ='"+Defines::testoSql(ui->desclineEdit->text())+"', "
+                      "tipo='"+Defines::testoSql(ui->comboBoxListino->currentText())+"',ricarico_flag='"+QString::number(ui->checkBoxIVA->isChecked())+"' "
+                      " where codice='"+Defines::testoSql(ui->codelistinoEdit->text())+"'";
 	try{
-        if(query.exec()){
-            LOG_FILE(qApp->translate("listino","Aggiornamento effettuato con successo(listino::aggiorna)"),LOG_INFO_ALL,QIODevice::Append);
-            nuovo();
-        }
-        else{
-            LOG_FILE(qApp->translate("listino","Impossibile aggiornare(listino::aggiorna)"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE("(listino::aggiorna): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::updateQuery(query, "tipo_listino");
+        nuovo();
 	}
-	catch(FabariaException e)
+	catch(const FabariaException &e)
 	{
-	   LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	    //Messaggio all'utente; il resto della funzione non va eseguito
+	    Defines::segnalaErrore(e.what());
+	    return;
 	}
         lista();
 
@@ -191,27 +182,18 @@ void listino::elimina()
 {
     if (ui->tableView->selectionModel()->currentIndex().isValid())
     {
-        QSqlQuery qctrl;
-        qctrl.prepare("SELECT * FROM tipo_listino WHERE codice ='"+ui->codelistinoEdit->text()+"'");
-        qctrl.exec();
 
-        QSqlQuery query;
-        query.prepare("DELETE FROM tipo_listino WHERE codice ='"+ui->codelistinoEdit->text()+"'");
+        QString query = "DELETE FROM tipo_listino WHERE codice ='"+Defines::testoSql(ui->codelistinoEdit->text())+"'";
 
         try{
-        if(query.exec()){
-            LOG_FILE(qApp->translate("listino","Eliminazione effettuata con successo(listino::elimina)"),LOG_INFO_ALL,QIODevice::Append);
-            nuovo();
-        }
-        else{
-            LOG_FILE(qApp->translate("listino","Impossibile eliminare(listino::elimina)"),LOG_ERROR_ALL,QIODevice::Append);
-            LOG_FILE("(listino::elimina): "+query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-            throw InvalidQuery(query.lastError().text().toStdString().c_str());
-        }
+        DatabaseSql::eliminaQuery(query, "tipo_listino");
+        nuovo();
 	}
-	catch(FabariaException e)
+	catch(const FabariaException &e)
 	{
-	   LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+	    //Messaggio all'utente; il resto della funzione non va eseguito
+	    Defines::segnalaErrore(e.what());
+	    return;
 	}
     }
     else{
@@ -240,9 +222,7 @@ void listino::clickgrid()
 
 void listino::cerca()
 {
-    QSqlQuery query;
-    query.prepare("select * from tipo_listino where codice ='"+ui->codelistinoEdit->text()+"'");
-    query.exec();
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from tipo_listino where codice ='"+Defines::testoSql(ui->codelistinoEdit->text())+"'");
 
     if(query.next()){
         ui->codelistinoEdit->setText(query.value(0).toString());

@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -49,28 +49,18 @@ FabariaApplication::FabariaApplication(int& argc, char ** argv) : QApplication(a
 
 bool FabariaApplication::notify(QObject *receiver, QEvent *event)
 {
+    //Le classi derivate vanno intercettate prima della classe base
     try {
       return QApplication::notify(receiver, event);
-    } catch(FabariaException e) {
-      qCritical() << qApp->translate("FabariaApplication","Software chiuso inaspettatamente") << e.what();
     }
-    catch(InvalidFile file)
+    catch(const InvalidFile &file)
     {
-      QMessageBox box;
-      box.setWindowTitle("FabariaGest");
-      box.setText("FabariaGest");
-      box.setIcon(QMessageBox::Critical);
-      box.setInformativeText(QString(file.get_messagges().c_str())+"\n"+file.file_path);
-      box.exec();
+      Defines::segnalaErrore(QString::fromUtf8(file.what())+"\n"+file.file_path);
     }
-    catch(InvalidQuery query)
+    catch(const FabariaException &e)
     {
-      QMessageBox box;
-      box.setWindowTitle("FabariaGest");
-      box.setText("FabariaGest");
-      box.setIcon(QMessageBox::Critical);
-      box.setInformativeText(QString(query.get_messagges().c_str()));
-      box.exec();
+      Defines::segnalaErrore(QString::fromUtf8(e.what()));
     }
     return false;
 }
+

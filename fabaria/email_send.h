@@ -22,6 +22,7 @@
 /******************************
  * Classi QT
  *************************/
+#include <QPointer>
 #include <QBuffer>
 #include <QFile>
 #include <QtNetwork>
@@ -122,5 +123,5 @@ public slots:
   void insert_storico_mail(QString nome_file, QString forn_cl, QDateTime data_ora);
 };
 
-extern email_send *m_emailSend;
+extern QPointer<email_send> m_emailSend;
 #endif // EMAIL_SEND_H

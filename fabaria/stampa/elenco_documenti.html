@@ -1,0 +1,48 @@
+<html>
+<head><meta charset="utf-8"><style type="text/css">{{{stile}}}</style></head>
+<body>
+
+<table width="100%" cellspacing="0" cellpadding="0">
+<tr>
+  <td width="55%" valign="top">
+    <span class="azienda">{{azienda_nome}}</span><br>
+    <span class="nota">{{azienda_dettagli}}</span>
+  </td>
+  <td width="45%" valign="top" align="right">
+    <span class="titolo">{{titolo}}</span><br>
+  </td>
+</tr>
+</table>
+<hr>
+
+<table width="100%" cellspacing="0" cellpadding="3">
+<thead>
+<tr bgcolor="#1f3a5f">
+  <th width="10%" align="left">ID</th>
+  <th width="15%" align="left">Data</th>
+  <th width="55%" align="left">{{intestazione_nome}}</th>
+  <th width="20%" align="right">Totale</th>
+</tr>
+</thead>
+{{#righe}}<tr bgcolor="{{sfondo}}">
+  <td>{{id}}</td>
+  <td>{{data}}</td>
+  <td>{{intestatario}}</td>
+  <td align="right">{{totale}}</td>
+</tr>
+{{/righe}}
+</table>
+
+<br>
+<table width="100%" cellspacing="0" cellpadding="0">
+<tr><td width="60%"></td><td width="40%">
+<table width="100%" cellspacing="0" cellpadding="4" bgcolor="#eef2f7">
+<tr><td class="grande">Totale</td><td align="right" class="grande">{{somma}}</td></tr>
+</table>
+</td></tr>
+</table>
+
+<br>
+<p align="center" class="nota">{{pie_pagina}}</p>
+</body>
+</html>

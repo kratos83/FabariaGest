@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>esci</class>
  <widget class="QDialog" name="esci">
@@ -9,8 +9,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>242</width>
-    <height>150</height>
+    <width>420</width>
+    <height>200</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -35,93 +35,116 @@
    <string>Esci da FabariaGest</string>
   </property>
   <property name="windowIcon">
-   <iconset resource="../fabaria.qrc">
-    <normaloff>:/images/application-exit.png</normaloff>:/images/application-exit.png</iconset>
-  </property>
-  <property name="styleSheet">
-   <string notr="true"/>
+   <iconset theme="esci" />
   </property>
   <property name="modal">
    <bool>true</bool>
   </property>
-  <layout class="QGridLayout" name="gridLayout">
-   <item row="0" column="0" colspan="3">
-    <widget class="QGroupBox" name="groupBox">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
-     </property>
-     <property name="title">
-      <string>Sei sicuro di voler uscire?</string>
-     </property>
-     <layout class="QGridLayout" name="gridLayout_2">
-      <item row="0" column="0">
-       <widget class="QLabel" name="label">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="text">
-         <string/>
-        </property>
-        <property name="pixmap">
-         <pixmap resource="../fabaria.qrc">:/images/exit.png</pixmap>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
-   <item row="1" column="0">
-    <widget class="QPushButton" name="pushButton">
+  <layout class="QVBoxLayout" name="disposizione">
+   <item>
+    <widget class="QLabel" name="titolo">
      <property name="text">
-      <string>Cancella</string>
+      <string>Esci</string>
      </property>
-     <property name="icon">
-      <iconset resource="../fabaria.qrc">
-       <normaloff>:/images/dialog-ok-apply.png</normaloff>:/images/dialog-ok-apply.png</iconset>
-     </property>
-     <property name="autoDefault">
+     <property name="titolo" stdset="0">
       <bool>true</bool>
      </property>
     </widget>
    </item>
-   <item row="1" column="1">
-    <spacer name="horizontalSpacer">
+   <item>
+    <layout class="QHBoxLayout" name="riga_domanda" stretch="0,1">
+     <item>
+      <widget class="QLabel" name="label">
+       <property name="text">
+        <string />
+       </property>
+       <property name="pixmap">
+        <pixmap resource="../fabaria.qrc">:/images/exit.png</pixmap>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>64</width>
+         <height>64</height>
+        </size>
+       </property>
+       <property name="scaledContents">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="domanda">
+       <property name="text">
+        <string>Sei sicuro di voler uscire?</string>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <spacer name="spazio_46">
      <property name="orientation">
-      <enum>Qt::Horizontal</enum>
+      <enum>Qt::Vertical</enum>
      </property>
      <property name="sizeHint" stdset="0">
       <size>
-       <width>53</width>
-       <height>28</height>
+       <width>20</width>
+       <height>10</height>
       </size>
      </property>
     </spacer>
    </item>
-   <item row="1" column="2">
-    <widget class="QPushButton" name="pushButton_2">
-     <property name="text">
-      <string>Esci</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../fabaria.qrc">
-       <normaloff>:/images/application-exit.png</normaloff>:/images/application-exit.png</iconset>
-     </property>
-    </widget>
+   <item>
+    <layout class="QHBoxLayout" name="bottoni">
+     <item>
+      <spacer name="spazio_47">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>20</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pushButton_2">
+       <property name="text">
+        <string>Esci</string>
+       </property>
+       <property name="icon">
+        <iconset theme="esci" />
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pushButton">
+       <property name="text">
+        <string>Annulla</string>
+       </property>
+       <property name="icon">
+        <iconset theme="conferma" />
+       </property>
+       <property name="autoDefault">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
   </layout>
  </widget>
  <tabstops>
-  <tabstop>pushButton</tabstop>
   <tabstop>pushButton_2</tabstop>
+  <tabstop>pushButton</tabstop>
  </tabstops>
  <resources>
-  <include location="../fabaria.qrc"/>
+  <include location="../fabaria.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

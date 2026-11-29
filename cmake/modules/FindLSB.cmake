@@ -80,4 +80,4 @@ if(LSB_RELEASE_EXECUTABLE)
 endif()
 
 include(FindPackageHandleStandardArgs)
-find_package_handle_standard_args(LSB_RELEASE DEFAULT_MSG LSB_RELEASE_EXECUTABLE)
+find_package_handle_standard_args(LSB DEFAULT_MSG LSB_RELEASE_EXECUTABLE)

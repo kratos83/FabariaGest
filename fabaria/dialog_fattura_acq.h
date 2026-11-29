@@ -43,7 +43,6 @@
 
 #include <QDialog>
 #include <QtGui>
-#include "fatt_new.h"
 #include "ui_dialog_fattura_acq.h"
 
 namespace Ui {
@@ -65,6 +64,9 @@ public:
     
 private:
     tipo_fattura_acq tipo_fattura;
+private:
+    void apri(const QString &tipo);
+
 public slots:
     void add_fattura_acq();
     void add_nota_credito();

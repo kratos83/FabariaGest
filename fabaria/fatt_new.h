@@ -41,116 +41,23 @@
 #ifndef FATT_NEW_H
 #define FATT_NEW_H
 
-#include <QDialog>
-#include <QtSql>
-#include <QLocale>
-#include <QCompleter>
-#include <QtGui>
-#include <QLoggingCategory>
-#include <QtCore>
+#include "schermata_documento.h"
 #include "ui_fatt_new.h"
 
-//Importo excel
-#include "../xlsx/xlsxdocument.h"
-#include "../xlsx/xlsxformat.h"
-
-using namespace std;
-using namespace QXlsx;
-
-namespace Ui {
-    class fatt_new;
-}
-
-class fatt_new : public QDialog, public Ui::fatt_new
+//Fatture di acquisto e relative note di credito
+class fatt_new : public SchermataDocumento, public Ui::fatt_new
 {
     Q_OBJECT
 
 public:
-    explicit fatt_new(QWidget *parent = 0);
-    fatt_new(QWidget *parent,QString title, int id);
-    ~fatt_new();
-    QSqlRelationalTableModel *mod_grid;
-    double cl,cn,ts;
-    void interfaccia();
-    QString tipo_fattura_acq;
-    int id_fattura;
-
-private:
-    QCompleter *complete;
-    QLocale *local_settings;
-    bool found, isCreateRow,m_submit;
-    double m_prezzos_iva,m_prezzo_c_iva,m_perc,m_totale;
+    //Senza "tipo" si apre una fattura di acquisto
+    explicit fatt_new(QWidget *parent = 0, const QString &tipo = QString());
 
 protected:
-    bool eventFilter(QObject *o, QEvent *j);
-public slots:
-    void fattura_riga_open();
-    void formatta_num();
-    void clickgrid();
-    void clickgrid_add_row();
-    void salva_fattura_ric();
-    void open_fornitore();
-    void modifica_riga();
-    void modifica_riga_one(QModelIndex index);
-    void combo_fornitori();
-    void combo_pagamenti();
-    void elimina_riga();
-    void elimina();
-    void sconto_1t(const QString &);
-    void sconto_2t(const QString &);
-    void sconto_3t(const QString &);
-    void spesa_trasp(const QString &);
-    void spesa_in(const QString &);
-    void fatt_aggiorna();
-    void fatt_inserisci();
-    void lista();
-    void tot_imp_iva();
-    void totale_impo_iva();
-    void insert_f_prodotti();
-    void update_f_prodotti();
-    double s_iva(double psiva);
-    double c_iva(double pciva);
-    double iva_tot(double ivatot);
-    void chiudi();
-    void listino();
-    //Importo righe da file excel
-    void importa();
-    void import_file_excel();
-    void aggiorna_file_excel(QString doc);
-    //Aggiungo riga da tabella
-    void addRow();
-    bool InserisciRiga();
-    void submit();
-    //Aggiungo righe
-    void update_articoli(double qua, double _p_siva, double _p_civa, double _tot);
-    void update_carico_prod( double ca, double _p_siva, double _p_civa, double _tot  );
-    void insert_articoli();
-    void insert_carico_magazzino();
-    //recupero dati dalla QTableView
-    QString getFATT_ACQID();
-    QString getCodArt();
-    QString getCodBarre();
-    QString getNomeArticolo();
-    QString getDesc();
-    QString getUnita();
-    QString getPrezzoUnit();
-    QString getPrezzoSIVA();
-    QString getPrezzoCIVA();
-    QString getIVA();
-    QString getQuantita();
-    QString getSconto();
-    QString getTotale();
-    QString getAnnoIns();
-    QString getListino();
-    QString getCateg();
-    QString getDataInsert();
-    QString getDataLotto();
-    QString getNumeroLotto();
-
-signals:
-    void salvafatturanew();
-    void savefatt();
+    QList<QWidget*> campi_mancanti() const override;
+    QVariantMap valori_dettaglio() const override;
+    void carica_dettaglio(const QSqlRecord &dati) override;
+    void aggiorna_elenco() override;
 };
 
-extern fatt_new *fattura_acq_insert;
 #endif // FATT_NEW_H

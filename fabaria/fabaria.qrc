@@ -1,95 +1,166 @@
 <RCC>
     <qresource prefix="/">
-        <file>images/dialog-close.png</file>
+        <file>tema/tema.qss</file>
+        <file>icone/chiaro/index.theme</file>
+        <file>icone/scuro/index.theme</file>
+        <file>icone/chiaro/svg/agente.svg</file>
+        <file>icone/chiaro/svg/aggiorna.svg</file>
+        <file>icone/chiaro/svg/aggiornamento.svg</file>
+        <file>icone/chiaro/svg/aggiungi.svg</file>
+        <file>icone/chiaro/svg/analizza.svg</file>
+        <file>icone/chiaro/svg/anteprima.svg</file>
+        <file>icone/chiaro/svg/archivio.svg</file>
+        <file>icone/chiaro/svg/avanti.svg</file>
+        <file>icone/chiaro/svg/azienda.svg</file>
+        <file>icone/chiaro/svg/bacchetta.svg</file>
+        <file>icone/chiaro/svg/banca.svg</file>
+        <file>icone/chiaro/svg/calendario.svg</file>
+        <file>icone/chiaro/svg/camion.svg</file>
+        <file>icone/chiaro/svg/carica.svg</file>
+        <file>icone/chiaro/svg/carrello.svg</file>
+        <file>icone/chiaro/svg/cerca.svg</file>
+        <file>icone/chiaro/svg/chiudi.svg</file>
+        <file>icone/chiaro/svg/clienti.svg</file>
+        <file>icone/chiaro/svg/codice.svg</file>
+        <file>icone/chiaro/svg/collega.svg</file>
+        <file>icone/chiaro/svg/conferma.svg</file>
+        <file>icone/chiaro/svg/contanti.svg</file>
+        <file>icone/chiaro/svg/destra.svg</file>
+        <file>icone/chiaro/svg/dividi.svg</file>
+        <file>icone/chiaro/svg/documento.svg</file>
+        <file>icone/chiaro/svg/elimina.svg</file>
+        <file>icone/chiaro/svg/esci.svg</file>
+        <file>icone/chiaro/svg/esegui.svg</file>
+        <file>icone/chiaro/svg/excel.svg</file>
+        <file>icone/chiaro/svg/fattura.svg</file>
+        <file>icone/chiaro/svg/fornitore.svg</file>
+        <file>icone/chiaro/svg/giu.svg</file>
+        <file>icone/chiaro/svg/grafico.svg</file>
+        <file>icone/chiaro/svg/home.svg</file>
+        <file>icone/chiaro/svg/impostazioni.svg</file>
+        <file>icone/chiaro/svg/indietro.svg</file>
+        <file>icone/chiaro/svg/informazioni.svg</file>
+        <file>icone/chiaro/svg/installa.svg</file>
+        <file>icone/chiaro/svg/libro.svg</file>
+        <file>icone/chiaro/svg/listino.svg</file>
+        <file>icone/chiaro/svg/magazzino.svg</file>
+        <file>icone/chiaro/svg/modifica.svg</file>
+        <file>icone/chiaro/svg/nonpagato.svg</file>
+        <file>icone/chiaro/svg/nuovo.svg</file>
+        <file>icone/chiaro/svg/nuvola.svg</file>
+        <file>icone/chiaro/svg/pacco.svg</file>
+        <file>icone/chiaro/svg/pagato.svg</file>
+        <file>icone/chiaro/svg/pausa.svg</file>
+        <file>icone/chiaro/svg/pdf.svg</file>
+        <file>icone/chiaro/svg/percentuale.svg</file>
+        <file>icone/chiaro/svg/plugin.svg</file>
+        <file>icone/chiaro/svg/posta.svg</file>
+        <file>icone/chiaro/svg/preventivo.svg</file>
+        <file>icone/chiaro/svg/pulisci.svg</file>
+        <file>icone/chiaro/svg/report.svg</file>
+        <file>icone/chiaro/svg/riba.svg</file>
+        <file>icone/chiaro/svg/righello.svg</file>
+        <file>icone/chiaro/svg/rimuovi.svg</file>
+        <file>icone/chiaro/svg/ripristina.svg</file>
+        <file>icone/chiaro/svg/salva.svg</file>
+        <file>icone/chiaro/svg/scadenze.svg</file>
+        <file>icone/chiaro/svg/scarica.svg</file>
+        <file>icone/chiaro/svg/selezionatutto.svg</file>
+        <file>icone/chiaro/svg/stampa.svg</file>
+        <file>icone/chiaro/svg/stella.svg</file>
+        <file>icone/chiaro/svg/strumenti.svg</file>
+        <file>icone/chiaro/svg/su.svg</file>
+        <file>icone/chiaro/svg/spunta.svg</file>
+        <file>icone/chiaro/svg/tessera.svg</file>
+        <file>icone/chiaro/svg/trasforma.svg</file>
+        <file>icone/chiaro/svg/utenti.svg</file>
+        <file>icone/scuro/svg/agente.svg</file>
+        <file>icone/scuro/svg/aggiorna.svg</file>
+        <file>icone/scuro/svg/aggiornamento.svg</file>
+        <file>icone/scuro/svg/aggiungi.svg</file>
+        <file>icone/scuro/svg/analizza.svg</file>
+        <file>icone/scuro/svg/anteprima.svg</file>
+        <file>icone/scuro/svg/archivio.svg</file>
+        <file>icone/scuro/svg/avanti.svg</file>
+        <file>icone/scuro/svg/azienda.svg</file>
+        <file>icone/scuro/svg/bacchetta.svg</file>
+        <file>icone/scuro/svg/banca.svg</file>
+        <file>icone/scuro/svg/calendario.svg</file>
+        <file>icone/scuro/svg/camion.svg</file>
+        <file>icone/scuro/svg/carica.svg</file>
+        <file>icone/scuro/svg/carrello.svg</file>
+        <file>icone/scuro/svg/cerca.svg</file>
+        <file>icone/scuro/svg/chiudi.svg</file>
+        <file>icone/scuro/svg/clienti.svg</file>
+        <file>icone/scuro/svg/codice.svg</file>
+        <file>icone/scuro/svg/collega.svg</file>
+        <file>icone/scuro/svg/conferma.svg</file>
+        <file>icone/scuro/svg/contanti.svg</file>
+        <file>icone/scuro/svg/destra.svg</file>
+        <file>icone/scuro/svg/dividi.svg</file>
+        <file>icone/scuro/svg/documento.svg</file>
+        <file>icone/scuro/svg/elimina.svg</file>
+        <file>icone/scuro/svg/esci.svg</file>
+        <file>icone/scuro/svg/esegui.svg</file>
+        <file>icone/scuro/svg/excel.svg</file>
+        <file>icone/scuro/svg/fattura.svg</file>
+        <file>icone/scuro/svg/fornitore.svg</file>
+        <file>icone/scuro/svg/giu.svg</file>
+        <file>icone/scuro/svg/grafico.svg</file>
+        <file>icone/scuro/svg/home.svg</file>
+        <file>icone/scuro/svg/impostazioni.svg</file>
+        <file>icone/scuro/svg/indietro.svg</file>
+        <file>icone/scuro/svg/informazioni.svg</file>
+        <file>icone/scuro/svg/installa.svg</file>
+        <file>icone/scuro/svg/libro.svg</file>
+        <file>icone/scuro/svg/listino.svg</file>
+        <file>icone/scuro/svg/magazzino.svg</file>
+        <file>icone/scuro/svg/modifica.svg</file>
+        <file>icone/scuro/svg/nonpagato.svg</file>
+        <file>icone/scuro/svg/nuovo.svg</file>
+        <file>icone/scuro/svg/nuvola.svg</file>
+        <file>icone/scuro/svg/pacco.svg</file>
+        <file>icone/scuro/svg/pagato.svg</file>
+        <file>icone/scuro/svg/pausa.svg</file>
+        <file>icone/scuro/svg/pdf.svg</file>
+        <file>icone/scuro/svg/percentuale.svg</file>
+        <file>icone/scuro/svg/plugin.svg</file>
+        <file>icone/scuro/svg/posta.svg</file>
+        <file>icone/scuro/svg/preventivo.svg</file>
+        <file>icone/scuro/svg/pulisci.svg</file>
+        <file>icone/scuro/svg/report.svg</file>
+        <file>icone/scuro/svg/riba.svg</file>
+        <file>icone/scuro/svg/righello.svg</file>
+        <file>icone/scuro/svg/rimuovi.svg</file>
+        <file>icone/scuro/svg/ripristina.svg</file>
+        <file>icone/scuro/svg/salva.svg</file>
+        <file>icone/scuro/svg/scadenze.svg</file>
+        <file>icone/scuro/svg/scarica.svg</file>
+        <file>icone/scuro/svg/selezionatutto.svg</file>
+        <file>icone/scuro/svg/stampa.svg</file>
+        <file>icone/scuro/svg/stella.svg</file>
+        <file>icone/scuro/svg/strumenti.svg</file>
+        <file>icone/scuro/svg/su.svg</file>
+        <file>icone/scuro/svg/spunta.svg</file>
+        <file>icone/scuro/svg/tessera.svg</file>
+        <file>icone/scuro/svg/trasforma.svg</file>
+        <file>icone/scuro/svg/utenti.svg</file>
         <file>images/dialog-ok-apply.png</file>
-        <file>images/document-print.png</file>
-        <file>images/document-save.png</file>
-        <file>images/edit-delete.png</file>
-        <file>images/system-users.png</file>
-        <file>images/vcs_add.png</file>
-        <file>images/vcs_remove.png</file>
-        <file>images/svn_status.png</file>
-        <file>images/filenew.png</file>
-        <file>images/view-refresh.png</file>
         <file>images/logo_p32.png</file>
-        <file>images/document-edit.png</file>
-        <file>images/document-preview.png</file>
-        <file>images/about.png</file>
-        <file>images/delete-database.png</file>
         <file>images/exit.png</file>
         <file>images/list-remove.png</file>
         <file>images/backup_restor.png</file>
-        <file>images/preferences-contact-list.png</file>
-        <file>images/edit-find.png</file>
-        <file>images/user-group-properties.png</file>
-        <file>images/frame.png</file>
-        <file>images/preferences-system.png</file>
-        <file>images/logo_maj.png</file>
-        <file>images/application-exit.png</file>
-        <file>images/accessories-dictionary.png</file>
         <file>images/system-software-update.png</file>
         <file>images/wizard.png</file>
-        <file>images/system-run.png</file>
-        <file>images/svn-commit.png</file>
-        <file>images/media-optical-blu-ray.png</file>
-        <file>images/ric_24x24.png</file>
         <file>images/logo4.png</file>
-        <file>images/login.wav</file>
-        <file>images/install.png</file>
-        <file>images/pause.png</file>
-        <file>images/start.png</file>
-        <file>images/upgrade.png</file>
         <file>images/cash2.png</file>
-        <file>images/codicefisc.png</file>
-        <file>images/iva.png</file>
-        <file>images/documentation.png</file>
         <file>images/icons32x32.png</file>
-        <file>images/pdf.png</file>
-        <file>images/excel.png</file>
         <file>images/splash.png</file>
-        <file>qss/default.qss</file>
-        <file>images/split.png</file>
-        <file>images/codicefiscale.png</file>
         <file>images/codicefiscale_800x600.png</file>
         <file>images/codicefiscale_paint.png</file>
-        <file>images/banca.png</file>
-        <file>images/azienda.png</file>
-        <file>images/listino.png</file>
-        <file>images/plugin.png</file>
-        <file>images/ddt.png</file>
-        <file>images/fattura.png</file>
-        <file>images/ordine.png</file>
-        <file>images/pacco.png</file>
-        <file>images/preventivo.png</file>
-        <file>images/scadenze.png</file>
-        <file>images/misura.png</file>
-        <file>images/riba.png</file>
-        <file>images/xml.png</file>
         <file>images/logo_pa.png</file>
-        <file>images/calendario.png</file>
-        <file>images/go-next.png</file>
-        <file>images/transform.png</file>
-        <file>images/paypal.png</file>
         <file>images/mail.png</file>
-        <file>images/invio_mail.png</file>
-        <file>images/torta.png</file>
-        <file>images/report.png</file>
-        <file>images/agenti.png</file>
-        <file>images/clean.png</file>
-        <file>images/pagate.png</file>
-        <file>images/non_pagate.png</file>
-        <file>images/select_all.png</file>
-        <file>images/connect.png</file>
-        <file>images/disconnect.png</file>
-        <file>images/download.png</file>
-        <file>images/upload.png</file>
-        <file>images/dropbox.png</file>
-        <file>images/go-previous.png</file>
-        <file>qss/moderno.qss</file>
         <file>qml/splash.qml</file>
-        <file>images/analizza.png</file>
-        <file>images/ripristina.png</file>
-        <file>images/predefinito.png</file>
         <file>images/mini_tutorial/azienda.png</file>
         <file>images/mini_tutorial/crea_magazzino.png</file>
         <file>images/mini_tutorial/fatture_ddt_prev_ordini_insert_row.png</file>
@@ -101,5 +172,20 @@
         <file>stampa/agenti.html</file>
         <file>stampa/banche.html</file>
         <file>stampa/carico_mag.html</file>
+        <file>stampa/inventario.html</file>
+        <file>stampa/scarico_mag.html</file>
+        <file>stampa/clienti.html</file>
+        <file>stampa/fornitori.html</file>
+        <file>stampa/elenco_documenti.html</file>
+        <file>stampa/scadenze.html</file>
+        <file>stampa/email.html</file>
+        <file>stampa/distinta_riba.html</file>
+        <file>stampa/riepilogo_agenti.html</file>
+        <file>stampa/statistiche.html</file>
+        <file>stampa/registro_iva.html</file>
+        <file>stampa/documento.html</file>
+        <file>stampa/etichette.html</file>
+        <file>stampa/codice_fiscale.html</file>
+        <file>stampa/stile.css</file>
     </qresource>
 </RCC>

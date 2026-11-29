@@ -48,7 +48,7 @@
 #include <QFile>
 #include <QObject>
 #include <QQueue>
-#include <QTime>
+#include <QElapsedTimer>
 #include <QUrl>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
@@ -77,7 +77,7 @@ private:
     QNetworkReply *currentDownload;
     QNetworkRequest mCurrentRequest;
     QFile *output;
-    QTime downloadTime;
+    QElapsedTimer downloadTime;
     QProcess *lin_start,*win_start, *mac_start, *unix_start;
     int totalCount;
     

@@ -103,18 +103,8 @@ void license::read_conf(){
 
 void license::esci(){
 
-        #if defined (Q_OS_LINUX) || defined (Q_OS_FREEBSD)
-        QProcess *proc = new QProcess();
-        proc->start("/opt/FabariaGestt/FabariaGestt");
-        #endif
-        #ifdef Q_OS_WIN
-        QProcess *proc = new QProcess();
-        proc->start("FabariaGestt.exe");
-        #endif
-        #ifdef Q_OS_MAC
-        QProcess *proc = new QProcess();
-        proc->start("/Applications/FabariaGestt.app");
-        #endif
+        //Il nuovo processo deve sopravvivere alla chiusura di quello corrente
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
         exit(0);
 }
 
@@ -122,15 +112,6 @@ void license::closeEvent(QCloseEvent *event){
     event->ignore();
 }
 
-void license::load_style(const QString &sheetName){
-
-        QFile file(":/qss/" + sheetName.toLower() + ".qss");
-        file.open(QFile::ReadOnly);
-        QString styleSheet = QLatin1String(file.readAll());
-
-        qApp->setStyleSheet(styleSheet);
-        qApp->setStyle(styleSheet);
-}
 license::~license()
 {
     delete ui;

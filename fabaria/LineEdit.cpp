@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -46,7 +46,7 @@ LineEdit::LineEdit(QWidget *parent) :
 {
         setText(QDate::currentDate().toString("dd/MM/yyyy"));
         setInputMask("00/00/0000");
-        m_data = addAction(QIcon(":/images/calendario.png"),QLineEdit::TrailingPosition);
+        m_data = addAction(QIcon::fromTheme("calendario"),QLineEdit::TrailingPosition);
         m_data->setToolTip(qApp->translate("LineEdit","Apri calendario"));
         connect(m_data, &QAction::triggered, this, &LineEdit::setData);
 }

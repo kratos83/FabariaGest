@@ -41,6 +41,7 @@
 #ifndef PREVENTIVI_H
 #define PREVENTIVI_H
 
+#include <QPointer>
 #include <QDialog>
 #include <QtGui>
 #include <QtSql>
@@ -52,7 +53,8 @@
 #include <QtWidgets>
 #include "email_send.h"
 #include "ui_preventivi.h"
-#include "preventivi_rg.h"
+
+class ElencoDocumento;
 
 namespace Ui {
 class preventivi;
@@ -76,31 +78,25 @@ public slots:
     void elimina_prev();
     void elimina_riga();
     void vis_dati_prev_prodotti();
-    void cerca_prev();
     void aggiorna_prev_prodotti();
     void agg_prev_prodotti(QModelIndex index);
-    void clickgrid_prodotti();
-    void filtro();
-    void cerca_dxt_prodotti(const QString &);
     void esporta_pdf_prodotti();
     void stampa_prodotti();
     void preview_prodotti(QPrinter *printer);
     void trasforma(QString fattura);
     void Popup(const QPoint& pt);
-    void tr_ordine(QString ordine);
-    void tr_fattura(QString fattura);
+    void tr_ordine();
     void invia_email();
     void insert_all_email(double id, QString fileName);
     void update_all_email(double id, QString fileName);
     
 private:
     QSqlRelationalTableModel *mod_grid;
-    QSortFilterProxyModel *model;
+    ElencoDocumento *elenco_documento;
     QAction* pAction1,*pAction2,*pAction3,*send_mail;
     QMenu *menu;
-    preventivi_rg *prev_rg;
     email_send *email;
 };
 
-extern preventivi *prev_wid;
+extern QPointer<preventivi> prev_wid;
 #endif // PREVENTIVI_H

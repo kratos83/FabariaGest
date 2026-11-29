@@ -46,16 +46,24 @@
 
 using namespace std;
 
+//Gestisco eccezione software: base di tutte le eccezioni del programma
+class FabariaException : public std::exception
+{
+public:
+      inline const char* what() const throw() override { return "FabariaException"; }
+};
+
 /**********************************************************
  * La classe QueryException serve a gestire le eccezioni
  * durante l'inserimento, aggiornamento e eliminazione
  * di una query;
  * *********************************************************/
-class QueryException
+class QueryException : public FabariaException
 {
 public:
       QueryException(const char* query="") : messaggio(query) {}
       virtual string get_messagges() throw() {return messaggio;}
+      const char* what() const throw() override { return messaggio.c_str(); }
 private:
   string messaggio;
 };
@@ -84,12 +92,5 @@ public:
       : QueryException(messaggio.c_str()),file_path(path_file) {}
 };
 
-//Gestisco eccezione software
-class FabariaException : public std::exception
-{
-public:
-      
-      inline virtual const char* what() const throw() { return "FabariaException"; }     
-};
 #endif // QUERYEXCEPTION_H
 

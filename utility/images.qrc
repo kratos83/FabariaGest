@@ -1,8 +1,20 @@
 <RCC>
     <qresource prefix="/">
+        <file>tema/tema.qss</file>
+        <file>icone/chiaro/index.theme</file>
+        <file>icone/scuro/index.theme</file>
+        <file>icone/chiaro/svg/aggiungi.svg</file>
+        <file>icone/chiaro/svg/chiudi.svg</file>
+        <file>icone/chiaro/svg/conferma.svg</file>
+        <file>icone/chiaro/svg/giu.svg</file>
+        <file>icone/chiaro/svg/spunta.svg</file>
+        <file>icone/chiaro/svg/su.svg</file>
+        <file>icone/scuro/svg/aggiungi.svg</file>
+        <file>icone/scuro/svg/chiudi.svg</file>
+        <file>icone/scuro/svg/conferma.svg</file>
+        <file>icone/scuro/svg/giu.svg</file>
+        <file>icone/scuro/svg/spunta.svg</file>
+        <file>icone/scuro/svg/su.svg</file>
         <file>images/backup_restor.png</file>
-        <file>images/dialog-close.png</file>
-        <file>images/vcs_add.png</file>
-        <file>images/svn-commit.png</file>
     </qresource>
 </RCC>

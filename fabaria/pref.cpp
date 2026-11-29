@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -50,10 +50,14 @@
 #include <QSysInfo>
 #include "f_rest.h"
 #include "articoli.h"
-#include "tab_style.h"
+#include "tema.h"
 #include "resizedialog.h"
 #include "../initdb/connessione.h"
 #include "databasesql.h"
+#include "defines.h"
+#include "tema.h"
+#include "versione.h"
+#include <QVersionNumber>
 
 using namespace Defines;
 using namespace DatabaseSql;
@@ -71,7 +75,7 @@ pref::pref(QWidget *parent) :
     connect(apply,SIGNAL(clicked()),this,SLOT(applica()));
     apply->setShortcut(qApp->translate("pref","Ctrl+P"));
     manager = new QNetworkAccessManager(this);
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)));
+    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
     connect(en_update,SIGNAL(clicked(bool)),this,SLOT(agg_en()));
     connect(ds_update,SIGNAL(clicked(bool)),this,SLOT(agg_dis()));
     connect(sel_tema,SIGNAL(currentIndexChanged(QString)),this,SLOT(seleziona_tema(const QString &)));
@@ -89,16 +93,13 @@ pref::pref(QWidget *parent) :
     graphicsView->setMouseTracking(true);
     gridLayout_11->addWidget(graphicsView, 0, 0, 1, 1);
     graphicsView->setStyleSheet("background-color: transparent");
-    tabWidget->tabBar()->setStyle(new Tab_style);
-    tabWidget->setTabIcon(0,QIcon(":/images/preferences-system.png"));
-    tabWidget->setTabIcon(1,QIcon(":/images/svn-commit.png"));
+    tabWidget->setTabIcon(0,QIcon::fromTheme("impostazioni"));
+    tabWidget->setTabIcon(1,QIcon::fromTheme("conferma"));
     tabWidget->setTabIcon(2,QIcon(":/images/mail.png"));
-    tabWidget->setTabIcon(3,QIcon(":/images/cash2.png"));
-    tabWidget->setTabIcon(4,QIcon(":/images/fattura.png"));
-    tabWidget->setTabIcon(5,QIcon(":/images/system-software-update.png"));
-    QStringList lista;
-    lista << qApp->translate("pref","Default") <<  qApp->translate("pref","Moderno");
-    sel_tema->addItems(lista);
+    tabWidget->setTabIcon(3,QIcon::fromTheme("contanti"));
+    tabWidget->setTabIcon(4,QIcon::fromTheme("fattura"));
+    tabWidget->setTabIcon(5,QIcon::fromTheme("aggiornamento"));
+    sel_tema->addItems(Tema::nomi());
 
     readsettings();
     visagg();
@@ -134,7 +135,7 @@ void pref::readsettings(){
     alt_larg = new QLabel("Larghezza logo "+QString::number(getPreferenzeSql("ImageResizeLarghezza").toInt())+" px\nAltezza logo     "+QString::number(getPreferenzeSql("ImageResizeAltezza").toInt())+" px",this);
 
     dir_save->setText(getPreferenzeSql("CartellaDestinazione").toString());
-    sel_tema->setCurrentText(getPreferenzeSql("SelTema").toString());
+    sel_tema->setCurrentText(Tema::normalizza(getPreferenzeSql("SelTema").toString()));
     
     vis_banca_cmb->setCurrentText(getPreferenzeSql("ListaNomeBanca").toString());
     banca_imposta->setChecked(getPreferenzeSql("ListaBancaCheck").toBool());
@@ -145,12 +146,12 @@ void pref::readsettings(){
     //FONT APPLICATION
     QFont fnt;
     fnt.fromString(getPreferenzeSql("ApplicationFont").toString());
-    cmbFontName->setFont(fnt);
+    cmbFontName->setCurrentFont(fnt);
     spinFontSize->setValue(fnt.pixelSize());
 
     QFont appfnt;
     appfnt.fromString(getPreferenzeSql("ApplicationFont2").toString());
-    cmbApplicationFontName->setFont(appfnt);
+    cmbApplicationFontName->setCurrentFont(appfnt);
     spinApplicationFontSize->setValue(appfnt.pixelSize());
 
     //Lingua
@@ -163,12 +164,12 @@ void pref::readsettings(){
 }
 
 void pref::menu_ex(){
-    if(menu_d->isChecked()){
-       form->disable_menu();
-    }
-    else{
+    if(!form)
+        return;
+    if(menu_d->isChecked())
+        form->disable_menu();
+    else
         form->enable_menu();
-    }
 }
 
 void pref::agg_en(){
@@ -317,7 +318,11 @@ void pref::save_file(){
                 QApplication::setOverrideCursor(Qt::WaitCursor);
                 imageWriter.write(imagePixmapItem->pixmap().toImage());
                 images = image_resize(fileName);
+#if QT_VERSION >= QT_VERSION_CHECK(5,15,0)
+                graphicsView->resetTransform();
+#else
                 graphicsView->resetMatrix();
+#endif
                 QApplication::restoreOverrideCursor();
                 updateDisplay();
 
@@ -348,7 +353,7 @@ void pref::label_file(){
         QPushButton *save = new QPushButton();
         save->setText(qApp->translate("pref","Salva immagine"));
         QIcon icon1;
-        icon1.addFile(QString::fromUtf8(":/images/document-save.png"));
+        icon1 = QIcon::fromTheme("salva");
         save->setIcon(icon1);
         gridLayout_8->addWidget(save,1,2,1,1);
         QSpacerItem *spacer = new QSpacerItem(40, 20, QSizePolicy::Expanding, QSizePolicy::Minimum);
@@ -406,27 +411,27 @@ void pref::self_update(){
 #if defined(Q_OS_LINUX) && defined(__x86_64__)
     QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-lin64.xml");
     manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)));
+    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
 #elif defined(Q_OS_LINUX) && defined(__x86)
     QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-lin32.xml");
     manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)));
+    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
 #elif defined(Q_OS_WIN64)
     QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-win64.xml");
     manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)));
+    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
 #elif defined(Q_OS_WIN32)
     QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-win32.xml");
     manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)));
+    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
 #elif defined(Q_OS_MACX)
     QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-macx.xml");
     manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)));
+    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
 #elif defined(Q_OS_FREEBSD)
     QUrl url("http://www.codelinsoft.it/package/fabaria/fabaria-unix.xml");
     manager->get(QNetworkRequest(QUrl(url)));
-    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)));
+    connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(self_update_parse(QNetworkReply*)),Qt::UniqueConnection);
 #endif
 }
 
@@ -470,7 +475,7 @@ void pref::self_update_parse(QNetworkReply* reply){
             }
 
             // Compare current version with the one on the server
-            if( getConfigurazioneSql("VersioneFabariaGest").toString() < latest_version){
+            if( QVersionNumber::fromString(FABARIA_VERSIONE) < QVersionNumber::fromString(latest_version)){
                     std::string htmlText =
                             "<html>"+
                             qApp->translate("pref","<b>E' disponibile la nuova versione:</b> ").toStdString()+ latest_version.toStdString() + "<br><br>"
@@ -507,13 +512,14 @@ void pref::self_update_parse(QNetworkReply* reply){
             else{
                     // Update success dialog
                     QSystemTrayIcon::MessageIcon is1 = QSystemTrayIcon::Information;
-                    form->trayIcon->showMessage(qApp->translate("pref",""),qApp->translate("pref","Stai usando la nuova versione"),is1,15*10000);
+                    if(form)
+                        form->trayIcon->showMessage(qApp->translate("pref",""),qApp->translate("pref","Stai usando la nuova versione"),is1,15*10000);
             }
 }
 
 
 void pref::up_dw(QString package, QString url){
-    process = new QProcess(this);
+    process = new Process(this);
 #if defined(Q_OS_LINUX)
     process->start("./update -u "+url+" -p "+package);
 #elif defined(Q_OS_WIN)
@@ -545,10 +551,10 @@ void pref::connetti_database()
         MsgBox2.setWindowIcon(icon);
         MsgBox2.setIcon(QMessageBox::Warning);
         MsgBox2.exec();
-        ip->setStyleSheet("background-color: rgb(249, 22, 5)");
-        db_rete->setStyleSheet("background-color: rgb(249, 22, 5)");
-        utente->setStyleSheet("background-color: rgb(249, 22, 5)");
-        pwd->setStyleSheet("background-color: rgb(249, 22, 5)");
+        Tema::segnalaCampo(ip);
+        Tema::segnalaCampo(db_rete);
+        Tema::segnalaCampo(utente);
+        Tema::segnalaCampo(pwd);
     }
     else{
     db = QSqlDatabase::addDatabase("QMYSQL");
@@ -568,8 +574,8 @@ void pref::connetti_database()
 
     if (db.open())
     {
-        QSqlQuery query1;
-        query1.exec("GRANT ALL ON fabaria.* TO 'fabaria'@'"+ip->text()+"' IDENTIFIED BY 'fabaria'");
+        QString query1;
+        DatabaseSql::eseguiQuery("GRANT ALL ON fabaria.* TO 'fabaria'@'"+ip->text()+"' IDENTIFIED BY 'fabaria'", "all");
         messaggio();
     }
     else{
@@ -602,17 +608,17 @@ void pref::messaggio()
     case QMessageBox::Ok:
          //Close
 #if defined (Q_OS_LINUX) || defined (Q_OS_FREEBSD)
-        QProcess *proc = new QProcess();
+        Process *proc = new Process();
         proc->start("./FabariaGest");
         #endif
-        #ifdef Q_OS_WIN
-        QProcess *proc = new QProcess();
+#ifdef Q_OS_WIN
+        Process *proc = new Process();
         proc->start("FabariaGest.exe");
-        #endif
-        #ifdef Q_OS_MAC
-        QProcess *proc = new QProcess();
+#endif
+#ifdef Q_OS_MAC
+        Process *proc = new Process();
         proc->start("/Applications/FabariaGest/FabariaGest.app");
-        #endif
+#endif
          box->close();
          exit(0);
          break;
@@ -621,12 +627,7 @@ void pref::messaggio()
 
 void pref::seleziona_tema(const QString &sheetName)
 {
-    QFile file(":/qss/" + sheetName.toLower() + ".qss");
-    file.open(QFile::ReadOnly);
-    QString styleSheet = QLatin1String(file.readAll());
-
-    qApp->setStyleSheet(styleSheet);
-    qApp->setStyle(styleSheet);
+    Tema::applica(sheetName);
 }
 
 void pref::changeEvent(QEvent *e)
@@ -681,10 +682,10 @@ void pref::cancella_riga()
         MsgBox2.setWindowIcon(icon);
         MsgBox2.setIcon(QMessageBox::Warning);
         MsgBox2.exec();
-        ip->setStyleSheet("background-color: rgb(249, 22, 5)");
-        db_rete->setStyleSheet("background-color: rgb(249, 22, 5)");
-        utente->setStyleSheet("background-color: rgb(249, 22, 5)");
-        pwd->setStyleSheet("background-color: rgb(249, 22, 5)");
+        Tema::segnalaCampo(ip);
+        Tema::segnalaCampo(db_rete);
+        Tema::segnalaCampo(utente);
+        Tema::segnalaCampo(pwd);
     }
     else{
     db = QSqlDatabase::database("QMYSQL");
@@ -695,14 +696,14 @@ void pref::cancella_riga()
     db.setPassword(pwd->text());
 
     QStringList m_list;
-    m_list << QString("DatabaseServerIP='"+ip->text()+"'") <<
+    m_list << QString("DatabaseServerIP='"+Defines::testoSql(ip->text())+"'") <<
               QString("DatabaseServerPortaDB='"+QString::number(porta->value())+"'") <<
-              QString("DatabaseServerNomeDB='"+db_rete->text()+"'") <<
-              QString("DatabaseServerUserDB='"+utente->text()+"'") <<
-              QString("DatabaseServerPWD='"+pwd->text().toLatin1().toBase64()+"'") <<
+              QString("DatabaseServerNomeDB='"+Defines::testoSql(db_rete->text())+"'") <<
+              QString("DatabaseServerUserDB='"+Defines::testoSql(utente->text())+"'") <<
+              QString("DatabaseServerPWD='"+Defines::testoSql(pwd->text().toLatin1().toBase64())+"'") <<
               QString("DatabaseLocale='server'");
     QString m_clist = m_list.join(",");
-    insertConfigurazione(m_clist);
+    updateConfigurazione(m_clist);
 
     if (db.open())
     {
@@ -737,8 +738,8 @@ void pref::vis_banca()
 {
     vis_banca_cmb->clear();
     QStringList list;
-    QSqlQuery query("select * from banca");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select * from banca");
+    if(query.isActive()){
     while(query.next()){
         list << query.value(2).toString();
     }
@@ -754,8 +755,8 @@ void pref::vis_banca()
 void pref::vis_iva()
 {
     QStringList list;
-    QSqlQuery query("select iva from aliquota");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select iva from aliquota");
+    if(query.isActive()){
     while(query.next()){
         list << query.value(0).toString();
     }

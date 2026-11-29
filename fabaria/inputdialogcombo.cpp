@@ -22,6 +22,7 @@
 #include "queryexception.h"
 #include <QDebug>
 #include <QCompleter>
+#include "databasesql.h"
 
 using namespace Defines;
 
@@ -45,9 +46,7 @@ QString InputDialogCombo::getCombo()
 
 void InputDialogCombo::setCombo()
 {
-    QSqlQuery Qctrl;
-    Qctrl.prepare("SELECT * FROM azienda");
-    Qctrl.exec();
+    QSqlQuery Qctrl = DatabaseSql::selectQueryExec("SELECT * FROM azienda");
     QStringList list;
     while(Qctrl.next()) //Se esiste già
     {
@@ -61,9 +60,7 @@ void InputDialogCombo::setCombo()
 
 void InputDialogCombo::comboString(QString azienda)
 {
-     QSqlQuery Qctrl;
-    Qctrl.prepare("SELECT * FROM azienda where nome_azienda='"+azienda.replace("'","''")+"'");
-    Qctrl.exec();
+     QSqlQuery Qctrl = DatabaseSql::selectQueryExec("SELECT * FROM azienda where nome_azienda='"+Defines::testoSql(azienda)+"'");
     if(Qctrl.next()) //Se esiste già
     {
         setId(Qctrl.value("id").toString());
@@ -93,35 +90,32 @@ void InputDialogCombo::setAzienda(QString azienda)
 
 void InputDialogCombo::accetta()
 {
-    QSqlQuery Query,m_query;
-    m_query.prepare("select id from azienda where predefinito='"+qApp->translate("InputDialogCombo","Predefinito")+"'");
-    if(m_query.exec()){
+    QSqlQuery m_query;
+    QString Query;
+    m_query = DatabaseSql::selectQueryExec("select id from azienda where predefinito='"+Defines::testoSql(qApp->translate("InputDialogCombo","Predefinito"))+"'");
+    if(m_query.isActive()){
         if(m_query.next())
         {
-                Query.prepare("UPDATE azienda SET  predefinito='' "
-                            "WHERE id='"+m_query.value(0).toString()+"'; UPDATE azienda SET  predefinito='"+qApp->translate("InputDialogCombo","Predefinito")+"' "
-                            "WHERE id='"+getId()+"'");
+                Query = "UPDATE azienda SET  predefinito='' "
+                            "WHERE id='"+Defines::testoSql(m_query.value(0).toString())+"'; UPDATE azienda SET  predefinito='"+Defines::testoSql(qApp->translate("InputDialogCombo","Predefinito"))+"' "
+                            "WHERE id='"+Defines::testoSql(getId())+"'";
         }
         else{
-        Query.prepare("UPDATE azienda SET  predefinito='"+qApp->translate("InputDialogCombo","Predefinito")+"'"
-                        "WHERE id='"+getId()+"'");
+        Query = "UPDATE azienda SET  predefinito='"+Defines::testoSql(qApp->translate("InputDialogCombo","Predefinito"))+"'"
+                        "WHERE id='"+Defines::testoSql(getId())+"'";
         }
     }
          
     try{
-        if(Query.exec()){
-            settingsManager->setGeneralValue("Azienda/id",getId());
-            emit SetAzienda(getAzienda());
+        DatabaseSql::updateQuery(Query, "azienda");
+        settingsManager->setGeneralValue("Azienda/id",getId());
+        emit SetAzienda(getAzienda());
         }
-        else{
-	    LOG_FILE(qApp->translate("InputDialogCombo","Impossibile rendere predifinita azienda"),LOG_ERROR_ALL,QIODevice::Append);
-	    LOG_FILE(Query.lastError().text(),LOG_ERROR_ALL,QIODevice::Append);
-	    throw InvalidQuery(QString(qApp->translate("InputDialogCombo","Impossibile rendere predifinita azienda\n")+Query.lastError().text()).toStdString().c_str());
-        }
-        }
-      catch(FabariaException e)
+      catch(const FabariaException &e)
       {
-	  LOG_FILE(QString(e.what()),LOG_ERROR_ALL,QIODevice::Append);
+          //Messaggio all'utente; il resto della funzione non va eseguito
+          Defines::segnalaErrore(e.what());
+          return;
       }
     accept();
 }
@@ -135,10 +129,10 @@ void InputDialogCombo::cerca()
 {
         QSqlQuery query;
         if(settingsManager->generalValue("Azienda/id",QVariant()).toString() == "")
-            query.prepare("select * from azienda where id='"+getId()+"' and predefinito='"+qApp->translate("InputDialogCombo","Predefinito")+"' ");
+            query = DatabaseSql::selectQueryExec("select * from azienda where id='"+Defines::testoSql(getId())+"' and predefinito='"+Defines::testoSql(qApp->translate("InputDialogCombo","Predefinito"))+"' ");
         else
-            query.prepare("select * from azienda where id='"+settingsManager->generalValue("Azienda/id",QVariant()).toString()+"' and predefinito='"+qApp->translate("InputDialogCombo","Predefinito")+"'");
-        if(query.exec())
+            query = DatabaseSql::selectQueryExec("select * from azienda where id='"+Defines::testoSql(settingsManager->generalValue("Azienda/id",QVariant()).toString())+"' and predefinito='"+Defines::testoSql(qApp->translate("InputDialogCombo","Predefinito"))+"'");
+        if(query.isActive())
         {
             if(query.next())
                 ui->aziendaCombo->setCurrentText(query.value("nome_azienda").toString());

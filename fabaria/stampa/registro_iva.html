@@ -1,0 +1,62 @@
+<html>
+<head><meta charset="utf-8"><style type="text/css">{{{stile}}}</style></head>
+<body>
+
+<table width="100%" cellspacing="0" cellpadding="0">
+<tr>
+  <td width="55%" valign="top">
+    <span class="azienda">{{azienda_nome}}</span><br>
+    <span class="nota">{{azienda_dettagli}}</span>
+  </td>
+  <td width="45%" valign="top" align="right">
+    <span class="titolo">Registro IVA - Fatture di {{#acquisti}}acquisto{{/acquisti}}{{#vendite}}vendita{{/vendite}}</span><br>
+    {{#periodo}}Periodo: <span class="forte">{{periodo}}</span><br>{{/periodo}}
+  </td>
+</tr>
+</table>
+<hr>
+
+<table width="100%" cellspacing="0" cellpadding="3">
+<thead>
+<tr bgcolor="#1f3a5f">
+  <th width="11%" align="left">Data reg.</th>
+  {{#acquisti}}<th width="11%" align="left">Data doc.</th>{{/acquisti}}
+  <th width="8%" align="left">Num. prog.</th>
+  {{#acquisti}}<th width="10%" align="left">Num. fatt.</th>{{/acquisti}}
+  {{#acquisti}}<th width="27%" align="left">Ragione sociale / Nome e cognome</th>{{/acquisti}}
+  {{#vendite}}<th width="48%" align="left">Ragione sociale / Nome e cognome</th>{{/vendite}}
+  <th width="11%" align="right">Importo</th>
+  <th width="11%" align="right">Imponibile</th>
+  <th width="11%" align="right">Iva</th>
+</tr>
+</thead>
+{{#righe}}<tr bgcolor="{{sfondo}}">
+  <td>{{data}}</td>
+  {{#acquisti}}<td>{{data_fattura}}</td>{{/acquisti}}
+  <td>{{id}}</td>
+  {{#acquisti}}<td>{{numero_fattura}}</td>{{/acquisti}}
+  {{#acquisti}}<td>{{fornitore}}</td>{{/acquisti}}
+  {{#vendite}}<td>{{fornitore}}</td>{{/vendite}}
+  <td align="right">{{totale}}</td>
+  <td align="right">{{imponibile}}</td>
+  <td align="right">{{iva}}</td>
+</tr>
+{{/righe}}
+</table>
+
+<br>
+<table width="100%" cellspacing="0" cellpadding="0">
+<tr><td width="60%"></td><td width="40%">
+<table width="100%" cellspacing="0" cellpadding="4" bgcolor="#eef2f7">
+<tr><td>Imponibile</td><td align="right">{{somma_imponibile}}</td></tr>
+<tr><td>{{#acquisti}}Iva per acquisti{{/acquisti}}{{#vendite}}Iva per le vendite{{/vendite}}</td><td align="right">{{somma_iva}}</td></tr>
+<tr><td>Iva a {{#acquisti}}credito{{/acquisti}}{{#vendite}}debito{{/vendite}} (dal periodo precedente)</td><td align="right">{{iva_precedente}}</td></tr>
+<tr><td class="grande">Iva a {{#acquisti}}credito{{/acquisti}}{{#vendite}}debito{{/vendite}}</td><td align="right" class="grande">{{iva_totale}}</td></tr>
+</table>
+</td></tr>
+</table>
+
+<br>
+<p align="center" class="nota">{{pie_pagina}}</p>
+</body>
+</html>

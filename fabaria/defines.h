@@ -58,7 +58,6 @@
 #endif
 
 #include "settingsmanager.h"
-#include "../quazip/JlCompress.h"
 
 #include "../xlsx/xlsxdocument.h"
 #include "../xlsx/xlsxformat.h"
@@ -157,6 +156,12 @@ using namespace std;
                 
 namespace Defines {
 
+//Rende un testo inseribile tra apici in una query SQL (nomi come D'Angelo)
+inline QString testoSql(QString testo)
+{
+    return testo.replace('\\',"\\\\").replace('\'',"''");
+}
+
 /*
  * Istanzio gli errori
  */
@@ -198,7 +203,13 @@ QString getVerificaCodiceFiscale(QString code,QLabel *label1);
 QString getPartitaIva(QString code, QLabel *label);
 
 //Estraggo i file
-void extractFileZip(QString zipFile, QString destDir);
+//Registra un errore nel log e lo mostra all'utente
+void segnalaErrore(const QString &messaggio);
+
+//Cartella privata dell'utente in cui scaricare aggiornamenti e plugin
+QString cartellaDownload();
+
+bool extractFileZip(const QString &zipFile, const QString &destDir);
 
 //Lancio i comandi da terminale
 QString getLineFromCommandOutput( QString command );

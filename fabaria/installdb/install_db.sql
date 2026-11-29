@@ -35,7 +35,7 @@ CREATE TABLE `aliquota` (
   `iva` char(40) NULL,
   `descrizione` char(40) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -59,7 +59,7 @@ CREATE TABLE `anno` (
   `id` int(11) AUTO_INCREMENT,
   `anno_ins` int(11),
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -84,13 +84,13 @@ CREATE TABLE `articoli` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unitario` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unitario` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
   `iva` decimal(4,2) NULL DEFAULT '0.00',
   `quantita` decimal(10,2) NULL DEFAULT '0.00',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
@@ -99,7 +99,7 @@ CREATE TABLE `articoli` (
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
   PRIMARY KEY (`cod_articolo`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -122,7 +122,7 @@ CREATE TABLE `aspetto_esteriore` (
   `id` int(11),
   `aspetto` varchar(200) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -156,8 +156,8 @@ CREATE TABLE `azienda` (
   `sito` varchar(300) NULL,
   `email` varchar(300) NULL,
   `predefinito` varchar(300) NULL,
-  PRIMARY KEY (`id`,`nome_azienda`)
-) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 
 --
 -- Dumping data for table `azienda`
@@ -183,7 +183,7 @@ CREATE TABLE `banca` (
   `indirizzo` char(30) NULL,
   `comune` char(40) NULL,
   PRIMARY KEY (`iban`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -208,13 +208,13 @@ CREATE TABLE `carico_magazzino` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unitario` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unitario` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
   `iva` decimal(4,2) NULL DEFAULT '0.00',
-  `quantita` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `quantita` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
@@ -223,7 +223,7 @@ CREATE TABLE `carico_magazzino` (
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
   PRIMARY KEY (`cod_articolo`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -246,7 +246,7 @@ CREATE TABLE `categoria` (
   `categ` int(11),
   `tipo_categ` varchar(40) NULL,
   PRIMARY KEY (`categ`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -269,7 +269,7 @@ CREATE TABLE `caus_pagam` (
   `codice` varchar(30),
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -292,7 +292,7 @@ CREATE TABLE `causali` (
   `id` int(11),
   `nome_causale` char(40) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -327,7 +327,7 @@ CREATE TABLE `clienti` (
   `part_iva` char(11) DEFAULT NULL,
   `fax` char(15) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -350,7 +350,7 @@ CREATE TABLE `cond_pagam` (
   `codice` varchar(30),
   `descrizione` varchar(800) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -359,10 +359,10 @@ CREATE TABLE `cond_pagam` (
 
 LOCK TABLES `cond_pagam` WRITE;
 /*!40000 ALTER TABLE `cond_pagam` DISABLE KEYS */;
-INSERT INTO `cond_pagam` VALUES ('A', `Prestazioni di lavoro autonomo rientranti nell\'esercizio di arte o professione abituale`),
-	      ('B', `Utilizzazione economica, da parte dell\'autore o dell\'inventore, di opere dell\'ingegno, di brevetti industriali e di processi, formule o informazioni relativi a esperienze acquisite in campo industriale, commerciale o scientifico.`),
-	      ('C', `Utili derivanti da contratti di associazione in partecipazione e da contratti di cointeressenza, quando l\'apporto è costituito esclusivamente dalla prestazione di lavoro.'),('D','Utili spettanti ai soci promotori e ai soci fondatori delle società di capitali.`),
-	      ('E', `Levata di protesti cambiari da parte dei segretari comunali.`),('G',`Indennità corrisposte per la cessazione di attività sportiva professionale.`),('H',`Indennità corrisposte per la cessazione dei rapporti di agenzia delle persone fisiche e delle società di persone, con esclusione delle somme maturate entro il 31.12.2003, già imputate per competenza e tassate come reddito d\'impresa.`),('I',`Indennità corrisposte per la cessazione da funzioni notarili.`),('L',`Utilizzazione economica, da parte di soggetto diverso dall\'autore o dall\'inventore, di opere dell\'ingegno, di brevetti industriali e di processi, formule e informazioni relative a esperienze acquisite in campo industriale, commerciale o scientifico.`),('M',`Prestazioni di lavoro autonomo non esercitate abitualmente, obblighi di fare, di non fare o permettere.`),('N',`Indennità di trasferta, rimborso forfetario di spese, premi e compensi erogati`),('O',`Prestazioni di lavoro autonomo non esercitate abitualmente, obblighi di fare, di non fare o permettere, per le quali non sussiste l\'obbligo di iscrizione alla gestione separata (Circ. Inps 104/2001).`),('P',`Compensi corrisposti a soggetti non residenti privi di stabile organizzazione per l\'uso o la concessione in uso di attrezzature industriali, commerciali o scientifiche che si trovano nel territorio dello Stato, ecc.`),('Q',`Provvigioni corrisposte ad agente o rappresentante di commercio monomandatario.'),('R','Provvigioni corrisposte ad agente o rappresentante di commercio plurimandatario.`),('S',`Provvigioni corrisposte a commissionario.`),('T',`Provvigioni corrisposte a mediatore.`),('U',`Provvigioni corrisposte a procacciatore di affari.`),('V',`Provvigioni corrisposte a incaricato per le vendite a domicilio e provvigioni corrisposte a incaricato per la vendita porta a porta e per la vendita ambulante di giornali quotidiani e periodici (L. 25.02.1987, n. 67).`),('W',`Corrispettivi erogati nel 2013 per prestazioni relative a contratti d\'appalto cui si sono resi applicabili le disposizioni contenute nell\'art. 25-ter D.P.R. 600/1973.`),('X',`Canoni corrisposti nel 2004 da società o enti residenti, ovvero da stabili organizzazioni di società estere di cui all\'art. 26-quater, c. 1, lett. a) e b) D.P.R. 600/1973, a società o stabili organizzazioni di società,situate in altro Stato membro dell\'Unione Europea in presenza dei relativi requisiti richiesti, per i quali è stato effettuato nel 2006 il rimborso della ritenuta ai sensi dell\'art. 4 D. Lgs. 143/2005.`),('Y',`Canoni corrisposti dal 1.01.2005 al 26.07.2005 da soggetti di cui al punto precedente.`),('Z',`Titolo diverso dai precedenti.`);
+INSERT INTO `cond_pagam` VALUES ('A', 'Prestazioni di lavoro autonomo rientranti nell\'esercizio di arte o professione abituale'),
+	      ('B', 'Utilizzazione economica, da parte dell\'autore o dell\'inventore, di opere dell\'ingegno, di brevetti industriali e di processi, formule o informazioni relativi a esperienze acquisite in campo industriale, commerciale o scientifico.'),
+	      ('C', 'Utili derivanti da contratti di associazione in partecipazione e da contratti di cointeressenza, quando l\'apporto è costituito esclusivamente dalla prestazione di lavoro.'),('D','Utili spettanti ai soci promotori e ai soci fondatori delle società di capitali.'),
+	      ('E', 'Levata di protesti cambiari da parte dei segretari comunali.'),('G','Indennità corrisposte per la cessazione di attività sportiva professionale.'),('H','Indennità corrisposte per la cessazione dei rapporti di agenzia delle persone fisiche e delle società di persone, con esclusione delle somme maturate entro il 31.12.2003, già imputate per competenza e tassate come reddito d\'impresa.'),('I','Indennità corrisposte per la cessazione da funzioni notarili.'),('L','Utilizzazione economica, da parte di soggetto diverso dall\'autore o dall\'inventore, di opere dell\'ingegno, di brevetti industriali e di processi, formule e informazioni relative a esperienze acquisite in campo industriale, commerciale o scientifico.'),('M','Prestazioni di lavoro autonomo non esercitate abitualmente, obblighi di fare, di non fare o permettere.'),('N','Indennità di trasferta, rimborso forfetario di spese, premi e compensi erogati'),('O','Prestazioni di lavoro autonomo non esercitate abitualmente, obblighi di fare, di non fare o permettere, per le quali non sussiste l\'obbligo di iscrizione alla gestione separata (Circ. Inps 104/2001).'),('P','Compensi corrisposti a soggetti non residenti privi di stabile organizzazione per l\'uso o la concessione in uso di attrezzature industriali, commerciali o scientifiche che si trovano nel territorio dello Stato, ecc.'),('Q','Provvigioni corrisposte ad agente o rappresentante di commercio monomandatario.'),('R','Provvigioni corrisposte ad agente o rappresentante di commercio plurimandatario.'),('S','Provvigioni corrisposte a commissionario.'),('T','Provvigioni corrisposte a mediatore.'),('U','Provvigioni corrisposte a procacciatore di affari.'),('V','Provvigioni corrisposte a incaricato per le vendite a domicilio e provvigioni corrisposte a incaricato per la vendita porta a porta e per la vendita ambulante di giornali quotidiani e periodici (L. 25.02.1987, n. 67).'),('W','Corrispettivi erogati nel 2013 per prestazioni relative a contratti d\'appalto cui si sono resi applicabili le disposizioni contenute nell\'art. 25-ter D.P.R. 600/1973.'),('X','Canoni corrisposti nel 2004 da società o enti residenti, ovvero da stabili organizzazioni di società estere di cui all\'art. 26-quater, c. 1, lett. a) e b) D.P.R. 600/1973, a società o stabili organizzazioni di società,situate in altro Stato membro dell\'Unione Europea in presenza dei relativi requisiti richiesti, per i quali è stato effettuato nel 2006 il rimborso della ritenuta ai sensi dell\'art. 4 D. Lgs. 143/2005.'),('Y','Canoni corrisposti dal 1.01.2005 al 26.07.2005 da soggetti di cui al punto precedente.'),('Z','Titolo diverso dai precedenti.');
 /*!40000 ALTER TABLE `cond_pagam` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -377,7 +377,7 @@ CREATE TABLE `consegna` (
   `id` int(11),
   `tipo_consegna` varchar(200) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -400,14 +400,18 @@ DROP TABLE IF EXISTS `ddt`;
 CREATE TABLE `ddt` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(50) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_ddt` varchar(100) NULL,
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
-  `anno_ins` int(11),
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
   `evaso` varchar(100) NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  `evaso_id` int(11) NULL,
+  `evaso_anno` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -429,18 +433,18 @@ DROP TABLE IF EXISTS `ddt_righe`;
 CREATE TABLE `ddt_righe` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(200) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_cliente` char(20) NULL,
-  `sconto_1` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_2` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_3` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_trasporto` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_incasso` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto_1` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_2` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_3` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_trasporto` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_incasso` decimal(15,5) NULL DEFAULT '0.00000',
   `annotazioni` char(120) NULL,
   `vs_ordine` char(30) NULL,
   `tipo_pagamento` char(200) NULL,
   `note_pagamento` char(200) NULL,
-  `rag_soc` char(100) NULL,
+  `rag_soc` varchar(300) NULL,
   `indirizzo` char(100) DEFAULT NULL,
   `cap` char(100) DEFAULT NULL,
   `localita` char(100) DEFAULT NULL,
@@ -448,22 +452,24 @@ CREATE TABLE `ddt_righe` (
   `telefono` char(200) DEFAULT NULL,
   `fax` char(200) DEFAULT NULL,
   `piva_cfis` char(200) DEFAULT NULL,
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `causale_trasporto` varchar(200) NULL,
   `asp_est` varchar(200) DEFAULT NULL,
   `vettore` varchar(200) DEFAULT NULL,
   `cons_trasp` varchar(200) DEFAULT NULL,
   `porto` varchar(200) DEFAULT NULL,
-  `n_colli` decimal(10,5) DEFAULT NULL,
-  `peso_lordo` decimal(10,5) DEFAULT NULL,
+  `n_colli` decimal(15,5) DEFAULT NULL,
+  `peso_lordo` decimal(15,5) DEFAULT NULL,
   `data_ora` datetime DEFAULT NULL,
-  `peso_netto` decimal(10,5) DEFAULT NULL,
-  `anno_ins` int(11),
+  `peso_netto` decimal(15,5) DEFAULT NULL,
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -489,13 +495,13 @@ CREATE TABLE `ddt_righe_art` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unit` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unit` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
   `quantita` decimal(10,2) NULL DEFAULT '0.00',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
@@ -503,7 +509,8 @@ CREATE TABLE `ddt_righe_art` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `qta_magazzino` decimal(15,5) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -526,7 +533,7 @@ CREATE TABLE `dett_pagam` (
   `codice` varchar(30),
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -549,13 +556,15 @@ DROP TABLE IF EXISTS `fattura_vendita`;
 CREATE TABLE `fattura_vendita` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(50) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_fattura` varchar(100) NULL,
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
-  `anno_ins` int(11),
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -577,13 +586,14 @@ DROP TABLE IF EXISTS `fatture_acq`;
 CREATE TABLE `fatture_acq` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(50) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_fattura` varchar(100) NULL,
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
-  `anno_ins` int(11),
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_fornitore` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -605,23 +615,24 @@ DROP TABLE IF EXISTS `fatture_acq_righe`;
 CREATE TABLE `fatture_acq_righe` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(200) NULL,
-  `sconto_1` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_2` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_3` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_trasporto` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_incasso` decimal(10,5) NULL DEFAULT '0.00000',
+  `fornitore` varchar(300) NULL,
+  `sconto_1` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_2` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_3` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_trasporto` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_incasso` decimal(15,5) NULL DEFAULT '0.00000',
   `tipo_pagamento` char(200) NULL,
   `numero_fattura` char(200) NULL,
   `data_fattura` date NULL,
   `note_fattura` char(40) NULL,
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
-  `anno_ins` int(11),
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_fornitore` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -647,21 +658,22 @@ CREATE TABLE `fatture_righe_acq_art` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unit` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `quantita` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unit` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `quantita` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
   `data_insert` date DEFAULT NULL,
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
-  `addMagazzino` varchar(300) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `addMagazzino` varchar(300) DEFAULT NULL,
+  `qta_magazzino` decimal(15,5) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -687,21 +699,22 @@ CREATE TABLE `fatture_righe_vendita_art` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unit` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unit` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
   `quantita` decimal(10,2) NULL DEFAULT '0.00',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
   `data_insert` date DEFAULT NULL,
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
-  `addMagazzino` varchar(300) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `addMagazzino` varchar(300) DEFAULT NULL,
+  `qta_magazzino` decimal(15,5) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -723,18 +736,18 @@ DROP TABLE IF EXISTS `fatture_vendita_righe`;
 CREATE TABLE `fatture_vendita_righe` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(200) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_cliente` char(20) NULL,
-  `sconto_1` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_2` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_3` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_trasporto` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_incasso` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto_1` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_2` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_3` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_trasporto` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_incasso` decimal(15,5) NULL DEFAULT '0.00000',
   `annotazioni` char(120) NULL,
   `vs_ordine` char(30) NULL,
   `tipo_pagamento` char(200) NULL,
   `note_pagamento` char(200) NULL,
-  `rag_soc` char(100) NULL,
+  `rag_soc` varchar(300) NULL,
   `indirizzo` char(100) DEFAULT NULL,
   `cap` char(100) DEFAULT NULL,
   `localita` char(100) DEFAULT NULL,
@@ -745,29 +758,31 @@ CREATE TABLE `fatture_vendita_righe` (
   `banca` char(100) NULL,
   `iban` char(100) DEFAULT NULL,
   `agente` char(50) NULL,
-  `provvigione` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `provvigione` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `scadenza_1` date DEFAULT NULL,
   `scadenza_2` date DEFAULT NULL,
   `scadenza_3` date DEFAULT NULL,
-  `importo_1` decimal(10,5) DEFAULT '0.00000',
-  `importo_2` decimal(10,5) DEFAULT '0.00000',
-  `importo_3` decimal(10,5) DEFAULT '0.00000',
+  `importo_1` decimal(15,5) DEFAULT '0.00000',
+  `importo_2` decimal(15,5) DEFAULT '0.00000',
+  `importo_3` decimal(15,5) DEFAULT '0.00000',
   `causale_trasporto` varchar(200) NULL,
   `asp_est` varchar(200) DEFAULT NULL,
   `vettore` varchar(200) DEFAULT NULL,
   `cons_trasp` varchar(200) DEFAULT NULL,
   `porto` varchar(200) DEFAULT NULL,
-  `n_colli` decimal(10,5) DEFAULT NULL,
-  `peso_lordo` decimal(10,5) DEFAULT NULL,
+  `n_colli` decimal(15,5) DEFAULT NULL,
+  `peso_lordo` decimal(15,5) DEFAULT NULL,
   `data_ora` datetime DEFAULT NULL,
-  `peso_netto` decimal(10,5) DEFAULT NULL,
-  `anno_ins` int(11),
+  `peso_netto` decimal(15,5) DEFAULT NULL,
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -800,7 +815,7 @@ CREATE TABLE `fornitori` (
   `email` varchar(300) NOT NULL,
   `sito` varchar(300) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -825,7 +840,7 @@ CREATE TABLE `misura` (
   `matricola` varchar(300) DEFAULT NULL,
   `data_scadenza` date DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -848,14 +863,18 @@ DROP TABLE IF EXISTS `ordine`;
 CREATE TABLE `ordine` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(50) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_ordine` varchar(100) NULL,
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
-  `anno_ins` int(11),
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
   `evaso` varchar(100) NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  `evaso_id` int(11) NULL,
+  `evaso_anno` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -877,18 +896,18 @@ DROP TABLE IF EXISTS `ordine_righe`;
 CREATE TABLE `ordine_righe` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(200) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_cliente` char(20) NULL,
-  `sconto_1` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_2` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_3` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_trasporto` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_incasso` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto_1` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_2` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_3` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_trasporto` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_incasso` decimal(15,5) NULL DEFAULT '0.00000',
   `annotazioni` char(120) NULL,
   `vs_preventivo` char(30) NULL,
   `tipo_pagamento` char(200) NULL,
   `note_pagamento` char(200) NULL,
-  `rag_soc` char(100) NULL,
+  `rag_soc` varchar(300) NULL,
   `indirizzo` char(100) DEFAULT NULL,
   `cap` char(100) DEFAULT NULL,
   `localita` char(100) DEFAULT NULL,
@@ -896,22 +915,24 @@ CREATE TABLE `ordine_righe` (
   `telefono` char(200) DEFAULT NULL,
   `fax` char(200) DEFAULT NULL,
   `piva_cfis` char(200) DEFAULT NULL,
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `causale_trasporto` varchar(200) NULL,
   `asp_est` varchar(200) DEFAULT NULL,
   `vettore` varchar(200) DEFAULT NULL,
   `cons_trasp` varchar(200) DEFAULT NULL,
   `porto` varchar(200) DEFAULT NULL,
-  `n_colli` decimal(10,5) DEFAULT NULL,
-  `peso_lordo` decimal(10,5) DEFAULT NULL,
+  `n_colli` decimal(15,5) DEFAULT NULL,
+  `peso_lordo` decimal(15,5) DEFAULT NULL,
   `data_ora` datetime DEFAULT NULL,
-  `peso_netto` decimal(10,5) DEFAULT NULL,
-  `anno_ins` int(11),
+  `peso_netto` decimal(15,5) DEFAULT NULL,
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -937,21 +958,22 @@ CREATE TABLE `ordine_righe_art` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unit` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unit` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
   `quantita` decimal(10,2) NULL DEFAULT '0.00',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
   `data_insert` date DEFAULT NULL,
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
-  `addMagazzino` varchar(300) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `addMagazzino` varchar(300) DEFAULT NULL,
+  `qta_magazzino` decimal(15,5) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -975,7 +997,7 @@ CREATE TABLE `pagam` (
   `descrizione` varchar(250) NULL,
   `note_fattura` char(40) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -999,7 +1021,7 @@ CREATE TABLE `porto` (
   `id` int(11),
   `tipo_di_porto` varchar(150) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1022,18 +1044,18 @@ DROP TABLE IF EXISTS `prev_righe`;
 CREATE TABLE `prev_righe` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(200) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_cliente` char(20) NULL,
-  `sconto_1` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_2` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto_3` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_trasporto` decimal(10,5) NULL DEFAULT '0.00000',
-  `spese_incasso` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto_1` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_2` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto_3` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_trasporto` decimal(15,5) NULL DEFAULT '0.00000',
+  `spese_incasso` decimal(15,5) NULL DEFAULT '0.00000',
   `annotazioni` char(120) NULL,
   `vs_ordine` char(30) NULL,
   `tipo_pagamento` char(200) NULL,
   `note_pagamento` char(200) NULL,
-  `rag_soc` char(100) NULL,
+  `rag_soc` varchar(300) NULL,
   `indirizzo` char(100) DEFAULT NULL,
   `cap` char(100) DEFAULT NULL,
   `localita` char(100) DEFAULT NULL,
@@ -1041,22 +1063,24 @@ CREATE TABLE `prev_righe` (
   `telefono` char(200) DEFAULT NULL,
   `fax` char(200) DEFAULT NULL,
   `piva_cfis` char(200) DEFAULT NULL,
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `causale_trasporto` varchar(200) NULL,
   `asp_est` varchar(200) DEFAULT NULL,
   `vettore` varchar(200) DEFAULT NULL,
   `cons_trasp` varchar(200) DEFAULT NULL,
   `porto` varchar(200) DEFAULT NULL,
-  `n_colli` decimal(10,5) DEFAULT NULL,
-  `peso_lordo` decimal(10,5) DEFAULT NULL,
+  `n_colli` decimal(15,5) DEFAULT NULL,
+  `peso_lordo` decimal(15,5) DEFAULT NULL,
   `data_ora` datetime DEFAULT NULL,
-  `peso_netto` decimal(10,5) DEFAULT NULL,
-  `anno_ins` int(11),
+  `peso_netto` decimal(15,5) DEFAULT NULL,
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1082,21 +1106,22 @@ CREATE TABLE `prev_righe_art` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unit` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `iva` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unit` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `iva` decimal(15,5) NULL DEFAULT '0.00000',
   `quantita` decimal(10,2) NULL DEFAULT '0.00',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
   `data_insert` date DEFAULT NULL,
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
-  `addMagazzino` varchar(300) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `addMagazzino` varchar(300) DEFAULT NULL,
+  `qta_magazzino` decimal(15,5) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1118,14 +1143,18 @@ DROP TABLE IF EXISTS `preventivi`;
 CREATE TABLE `preventivi` (
   `id` int(10) unsigned,
   `data` date NULL,
-  `fornitore` char(50) NULL,
+  `fornitore` varchar(300) NULL,
   `tipo_preventivo` varchar(100) NULL,
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
-  `anno_ins` int(11),
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
+  `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
   `evaso` varchar(100) NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `id_cliente` int(11) NULL,
+  `id_fornitore` int(11) NULL,
+  `evaso_id` int(11) NULL,
+  `evaso_anno` int(11) NULL,
+  PRIMARY KEY (`id`,`anno_ins`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1148,7 +1177,7 @@ CREATE TABLE `reg_fiscale` (
   `codice` varchar(30),
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1176,7 +1205,7 @@ CREATE TABLE `scadenze` (
   `doc_anno` int(11),
   `data_scadenza` date NULL,
   `pag_fatt` varchar(100) NULL,
-  `importo` decimal(10,5) NULL DEFAULT '0.00000',
+  `importo` decimal(15,5) NULL DEFAULT '0.00000',
   `note_pag` text,
   `flag_sc` varchar(10) NULL DEFAULT 'N',
   `idcliente` int(11),
@@ -1184,7 +1213,7 @@ CREATE TABLE `scadenze` (
   `banca` varchar(200) NULL,
   `iban` varchar(200) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1209,13 +1238,13 @@ CREATE TABLE `scarico_mag` (
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
   `unita` char(5) NULL,
-  `prezzo_unitario` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_s_iva` decimal(10,5) NULL DEFAULT '0.00000',
-  `prezzo_c_iva` decimal(10,5) NULL DEFAULT '0.00000',
+  `prezzo_unitario` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_s_iva` decimal(15,5) NULL DEFAULT '0.00000',
+  `prezzo_c_iva` decimal(15,5) NULL DEFAULT '0.00000',
   `iva` decimal(4,2) NULL DEFAULT '0.00',
-  `quantita` decimal(10,5) NULL DEFAULT '0.00000',
-  `sconto` decimal(10,5) NULL DEFAULT '0.00000',
-  `totale` decimal(10,5) NULL DEFAULT '0.00000',
+  `quantita` decimal(15,5) NULL DEFAULT '0.00000',
+  `sconto` decimal(15,5) NULL DEFAULT '0.00000',
+  `totale` decimal(15,5) NULL DEFAULT '0.00000',
   `anno_ins` int(11),
   `codice_listino` varchar(100) DEFAULT NULL,
   `categoria` varchar(100) DEFAULT NULL,
@@ -1223,7 +1252,7 @@ CREATE TABLE `scarico_mag` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   PRIMARY KEY (`cod_articolo`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1246,7 +1275,7 @@ CREATE TABLE `tipo_cassa` (
   `codice` varchar(30) NULL,
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1270,7 +1299,7 @@ CREATE TABLE `tipo_doc` (
   `codice` varchar(30) NULL,
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1296,7 +1325,7 @@ CREATE TABLE `tipo_listino` (
   `tipo` varchar(50) DEFAULT NULL,
   `ricarico_flag` char(1) DEFAULT NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1319,7 +1348,7 @@ CREATE TABLE `tipo_natura` (
   `codice` varchar(30),
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1343,7 +1372,7 @@ CREATE TABLE `vettori` (
   `id` int(11),
   `vett` varchar(200) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1367,7 +1396,7 @@ CREATE TABLE `fatt_elettronica` (
   `id` int(11) unsigned,
   `data_ora` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1391,7 +1420,7 @@ CREATE TABLE `cedprest_cesscomm` (
   `codice` varchar(30),
   `descrizione` varchar(300) NULL,
   PRIMARY KEY (`codice`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1415,8 +1444,9 @@ CREATE TABLE `allegati_fattura` (
   `id` int(11) unsigned,
   `nome_file` varchar(400) NULL,
   `chiave_univoca` varchar(400) NULL,
-  `riga` int(11)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+  `riga` int(11),
+  `anno_ins` int(11) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1441,7 +1471,7 @@ CREATE TABLE `allegati_email` (
   `nome_file` varchar(400) NULL,
   `chiave_univoca` varchar(400) NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1465,7 +1495,7 @@ CREATE TABLE `allegati_email_prev` (
   `nome_file` varchar(400) NULL,
   `chiave_univoca` varchar(400) NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1489,7 +1519,7 @@ CREATE TABLE `allegati_email_ord` (
   `nome_file` varchar(400) NULL,
   `chiave_univoca` varchar(400) NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1514,7 +1544,7 @@ CREATE TABLE `allegati_email_ddt` (
   `nome_file` varchar(400) NULL,
   `chiave_univoca` varchar(400) NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1539,7 +1569,7 @@ CREATE TABLE `lista_invio_mail` (
   `forn_cl` varchar(400) NULL,
   `data` datetime NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1565,7 +1595,7 @@ CREATE TABLE `lista_iva_liq_mese_trim` (
   `trim` char(1) NULL,
   `data` datetime NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1605,10 +1635,10 @@ CREATE TABLE IF NOT EXISTS `configurazione` (
   `PosizioneMassimizza` text DEFAULT NULL,
   `PosizionePOS` text DEFAULT NULL,
   `PosizioneSize` text DEFAULT NULL,
-  `AnnoIns` text DEFAULT NULL,
+  `AnnoIns` INT(11) DEFAULT NULL,
   `Tutorial` text DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 LOCK TABLES `configurazione` WRITE;
 /*!40000 ALTER TABLE `configurazione` DISABLE KEYS */;
@@ -1643,7 +1673,7 @@ CREATE TABLE IF NOT EXISTS `preferenze` (
   `ImageResizeLarghezza` text DEFAULT NULL,
   `ImageResizeAltezza` text DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 LOCK TABLES `preferenze` WRITE;
 /*!40000 ALTER TABLE `preferenze` DISABLE KEYS */;
@@ -1656,7 +1686,7 @@ CREATE TABLE IF NOT EXISTS `fabarialog` (
   `logo_linea` text DEFAULT NULL,
   `dataLog` DATE NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 LOCK TABLES `fabarialog` WRITE;
 /*!40000 ALTER TABLE `fabarialog` DISABLE KEYS */;
@@ -1674,7 +1704,7 @@ CREATE TABLE `email` (
   `id` int(11),
   `descrizione` varchar(300) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1698,7 +1728,7 @@ CREATE TABLE `magazzino` (
   `descrizione` varchar(300) NOT NULL,
   `predefinito` varchar(300) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1728,10 +1758,10 @@ CREATE TABLE `lista_agenti` (
   `telefono` varchar(400) NULL,
   `email` varchar(400) NULL,
   `note` varchar(400) NULL,
-  `provvigione` decimal(10,5) NULL,
+  `provvigione` decimal(15,5) NULL,
   `data` date NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1753,14 +1783,15 @@ DROP TABLE IF EXISTS `lista_riep_agenti`;
 CREATE TABLE `lista_riep_agenti` (
   `id` int(11) AUTO_INCREMENT,
   `agente` varchar(400) NULL,
-  `provvigione` decimal(10,5) NULL,
-  `importo` decimal(10,5) NULL,
+  `provvigione` decimal(15,5) NULL,
+  `importo` decimal(15,5) NULL,
   `id_agente` int(11),
   `id_fattura` int(11),
   `data` date NULL,
   `flag_agenti` varchar(10) NULL DEFAULT 'N',
+  `anno_ins` int(11) NULL,
   PRIMARY KEY(`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1777,7 +1808,7 @@ CREATE TABLE IF NOT EXISTS `comuni` (
   `comune` varchar(200) DEFAULT NULL,
   `prov` varchar(200) DEFAULT NULL,
   `codice` varchar(200) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 LOCK TABLES `comuni` WRITE;
 /*!40000 ALTER TABLE `comuni` DISABLE KEYS */;
@@ -9923,7 +9954,7 @@ DROP TABLE IF EXISTS `paesi`;
 CREATE TABLE IF NOT EXISTS `paesi` (
   `paesi` varchar(200) DEFAULT NULL,
   `sigla` varchar(200) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 LOCK TABLES `paesi` WRITE;
 /*!40000 ALTER TABLE `paesi` DISABLE KEYS */;
@@ -10173,7 +10204,7 @@ CREATE TABLE IF NOT EXISTS `stati` (
     `stato` varchar(100) default NULL,
     `cod_stato` varchar(100) default NULL,
     `provincia` varchar(100) default NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 LOCK TABLES `stati` WRITE;
 INSERT INTO `stati` (`stato`, `cod_stato`, `provincia`) VALUES
@@ -10468,7 +10499,7 @@ CREATE TABLE IF NOT EXISTS `codcomune` (
     `comune` varchar(100) DEFAULT NULL,
     `cod_comune` varchar(100) DEFAULT NULL,
     `provincia` varchar(100) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 LOCK TABLES `codcomune` WRITE;
 INSERT INTO `codcomune` (`comune`, `cod_comune`, `provincia`) VALUES

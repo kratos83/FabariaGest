@@ -42,6 +42,7 @@
 #define PLUGINMANAGER_H
 
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QTreeWidgetItem>
 #include <QBuffer>
 #include <QFile>
@@ -117,7 +118,7 @@ private:
     QNetworkReply *currentDownload;
     QNetworkRequest mCurrentRequest;
     QFile *output;
-    QTime downloadTime;
+    QElapsedTimer downloadTime;
     int downloadedCount;
     int totalCount;
 };

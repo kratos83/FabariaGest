@@ -1,4 +1,5 @@
 #include <QApplication>
+#include "tema.h"
 #include <QMessageBox>
 #include "db_bk_rs.h"
 
@@ -28,6 +29,7 @@ static void message()
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
+    Tema::applica(Tema::salvato());
     message();
 
     return app.exec();

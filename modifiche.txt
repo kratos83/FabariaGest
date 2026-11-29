@@ -10,3 +10,6 @@
 10) Log FabariaGest in SQL(ok), manca solo vedere i log tramite Gui
 11) modificare in pref la configurazione del database(ok)
 12)sistemare databasesql(ok)
+13) sistemare database su tutto, manca la configurazione anno, i ddt non si vedono e 
+    c'è errore, controllare tutti gli errori(fatto ddt,fatt_acq)
+14) fare listino prezzi con aggancio alla fattura acquisto

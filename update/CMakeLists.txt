@@ -1,11 +1,11 @@
-cmake_minimum_required(VERSION 2.6)
+cmake_minimum_required(VERSION 3.10)
 
 set( CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/modules )
 
 if(WIN32)
-SET( CMAKE_CXX_FLAGS  "-std=c++11 -mwindows" )
+SET( CMAKE_CXX_FLAGS  "-std=c++14 -mwindows" )
 ELSE()
-SET( CMAKE_CXX_FLAGS  "-std=c++11" )
+SET( CMAKE_CXX_FLAGS  "-std=c++14" )
 ENDIF()
 
 FIND_PACKAGE(Qt5Widgets REQUIRED)
@@ -42,6 +42,7 @@ qt5_wrap_ui(update_ui_hdrs ${update_uis})
 
 set(update_srcs 
 	main.cpp
+	tema.cpp
         update.cpp 
         settingsmanager.cpp
 )

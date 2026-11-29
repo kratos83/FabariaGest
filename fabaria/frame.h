@@ -47,7 +47,7 @@ class frame : public QWidget
 {
     Q_OBJECT
 public:
-    explicit frame(QWidget *parent = 0, Qt::WindowFlags f = 0);
+    explicit frame(QWidget *parent = nullptr, Qt::WindowFlags f = Qt::WindowFlags());
 
 signals:
 

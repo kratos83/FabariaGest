@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -44,6 +44,8 @@
 #include <QDebug>
 #include "mainwindow.h"
 #include "databasesql.h"
+#include "defines.h"
+#include "queryexception.h"
 
 using namespace Defines;
 using namespace DatabaseSql;
@@ -66,11 +68,23 @@ void chiudi_anno_contabile::avvia_chiusura()
          QMessageBox::warning(this,"FabariaGest",qApp->translate("chiudi_anno_contabile","Impossibile chiudere anno contabile ")+getConfigurazioneSql("Esercizioconfigurazione").toString());
     }
     else{
-        insertQuery("INSERT INTO anno(anno_ins) VALUES('"+QString::number(QDate::currentDate().year())+"')","anno");
+        try{
+            Transazione transazione;
+            insertQuery("INSERT INTO anno(anno_ins) VALUES('"+QString::number(QDate::currentDate().year())+"')","anno");
+            updateConfigurazione("Esercizioconfigurazione='"+QString::number(QDate::currentDate().year())+"'");
+            transazione.conferma();
+        }
+        catch(const FabariaException &e)
+        {
+            Defines::segnalaErrore(e.what());
+            return;
+        }
 
-        updateConfigurazione("Esercizioconfigurazione='"+QString::number(QDate::currentDate().year())+"'");
         QSystemTrayIcon::MessageIcon ts = QSystemTrayIcon::Information;
-        form->trayIcon->showMessage("FabariaGest", qApp->translate("chiudi_anno_contabile","Chiusura anno contabile effettuata correttamente..."),ts, 15*10000);
+        if(form){
+            form->reload_all();
+            form->trayIcon->showMessage("FabariaGest", qApp->translate("chiudi_anno_contabile","Chiusura anno contabile effettuata correttamente..."),ts, 15*10000);
+        }
     }
 }
 

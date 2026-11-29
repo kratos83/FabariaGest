@@ -1,6 +1,7 @@
 #include "comuni.h"
 #include "itdelegato.h"
 #include "ui_comuni.h"
+#include "defines.h"
 
 using namespace Defines;
 using namespace DatabaseSql;
@@ -32,7 +33,9 @@ void Comuni::lista()
     model->setHeaderData(1,Qt::Horizontal,qApp->translate("Comuni","Provincia"));
     model->setHeaderData(2,Qt::Horizontal,qApp->translate("Comuni","C.A.P."));
     
-    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    ui->tableView->horizontalHeader()->setStretchLastSection(true);
+    resize(560,480);
     ui->tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->tableView->verticalHeader()->hide();
@@ -44,11 +47,17 @@ void Comuni::lista()
 
 void Comuni::insertComuni()
 {
-    QString comune = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString();
-    QString provincia = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),1),Qt::DisplayRole).toString();
-    QString cap = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),2),Qt::DisplayRole).toString();
-    emit addComuni(comune,provincia,cap);
-    close();
+    if(!ui->tableView->selectionModel()->currentIndex().isValid())
+    {
+        QMessageBox::warning(this,"FabariaGest","Seleziona una riga");
+    }
+    else{
+        QString comune = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString();
+        QString provincia = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),1),Qt::DisplayRole).toString();
+        QString cap = model->data(model->index(ui->tableView->selectionModel()->currentIndex().row(),2),Qt::DisplayRole).toString();
+        emit addComuni(comune,provincia,cap);
+        close();
+    }
 }
 
 void Comuni::cerca(QString m_comune)
@@ -56,9 +65,9 @@ void Comuni::cerca(QString m_comune)
     if(m_comune.isEmpty())
         lista();
     else if(__comune == "comune")
-        model->setFilter(QString("comune = '" +m_comune+"'").arg(m_comune));
+        model->setFilter(QString("comune = '" +Defines::testoSql(m_comune)+"'").arg(m_comune));
     else if(__comune == "cap")
-        model->setFilter(QString("codice = '" +m_comune+"'").arg(m_comune));
+        model->setFilter(QString("codice = '" +Defines::testoSql(m_comune)+"'").arg(m_comune));
 }
 
 void Comuni::findComuni()

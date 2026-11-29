@@ -1,4 +1,5 @@
 #include "update.h"
+#include <QStandardPaths>
 #include "ui_update.h"
 #include <QtNetwork/QNetworkRequest>
 #include <QDir>
@@ -23,14 +24,15 @@ update::update(QWidget *wig, QString url, QString agg):
     dw_ps->setEnabled(false);
 }
 
-void update::download(){
+//File scaricato, in una cartella privata dell'utente
+static QString percorsoScaricato(const QString &pacchetto)
+{
+    const QString cartella = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    QDir().mkpath(cartella);
+    return cartella+"/"+QFileInfo(QUrl(pacchetto).path()).fileName();
+}
 
-    QProcess *lin_start = new QProcess(this);
-#if defined (Q_OS_LINUX)
-    lin_start->start("pkexec chmod 777 /opt/fabaria_gest");
-#elif defined (Q_OS_FREEBSD)
-    lin_start->start("pkexec chmod 777 /opt/fabaria_gest");
-#endif
+void update::download(){
 
     dw_ps->setEnabled(true);
     inst_agg->setEnabled(false);
@@ -38,8 +40,8 @@ void update::download(){
     QString filename = QFileInfo(url.path()).fileName();
     sizepause =0;
     mCurrentRequest = QNetworkRequest(url);
-    output = new QFile(filename+".part");
-    output->open(QIODevice::ReadWrite);
+    output = new QFile(percorsoScaricato(txts)+".part");
+    output->open(QIODevice::WriteOnly | QIODevice::Truncate);
     QString dw = tr("Scaricamento in corso di:  ");
     QString w = filename;
     textEdit->setText(dw+" "+w);
@@ -110,37 +112,24 @@ void update::downloadProgress(qint64 bytesReceived, qint64 bytesTotal){
 }
 
 void update::downloadFinished(){
-                output->close();
-                QUrl url(txts);
-                QString filename = QFileInfo(url.path()).fileName();
-                QDir *direct = new QDir( QCoreApplication::applicationDirPath() );
-#if defined(Q_OS_LINUX)
-                QString fileNames=direct->currentPath()+"/"+filename+".part";
-#elif defined(Q_OS_MACX)
-                QString fileNames=direct->currentPath()+"/"+filename+".part";
-#elif defined(Q_OS_WIN)
-                QString fileNames=direct->currentPath()+"\\"+filename+".part";
-#elif defined (Q_OS_FREEBSD)
-                QString fileNames=direct->currentPath()+"/"+filename+".part";
-#endif
-                
+    downloadReadyRead();
+    output->close();
+    const QString scaricato = percorsoScaricato(txts);
+    const QString parziale = scaricato+".part";
 
-                if(currentDownload->error()){
-                    QString ts = tr("Download fallito: ")+currentDownload->errorString();
-                    textEdit->setText(ts);
-                    output->remove(fileNames);
-                }
-                else{
-		    output->rename(fileNames,filename);
-		    downloadReadyRead();
-		    inst_agg->setEnabled(true);
-		    ++downloadedCount;
-		    QString txs = tr("Scaricamento completato");
-		    textEdit->setText(txs);
-		    emit finished();
-		    install_package();
-                }
-
+    if(currentDownload->error()){
+        textEdit->setText(tr("Download fallito: ")+currentDownload->errorString());
+        QFile::remove(parziale);
+    }
+    else{
+        QFile::remove(scaricato);
+        QFile::rename(parziale,scaricato);
+        inst_agg->setEnabled(true);
+        ++downloadedCount;
+        textEdit->setText(tr("Scaricamento completato"));
+        emit finished();
+        install_package();
+    }
 }
 
 void update::downloadReadyRead(){
@@ -155,6 +144,7 @@ void update::pause(){
 
     if( currentDownload == 0 ) {
         textEdit->setText(tr("Errore scaricamento"));
+        return;
     }
 
     disconnect(currentDownload,SIGNAL(downloadProgress(qint64,qint64)),this,SLOT(downloadProgress(qint64,qint64)));
@@ -171,29 +161,23 @@ void update::pause(){
 
 void update::install_package(){
 
-   QUrl url(txts);
-   QString filename = QFileInfo(url.path()).fileName();
-
-   QDir *direct = new QDir( QCoreApplication::applicationDirPath() );
-   QString file_dir=direct->currentPath()+"/"+filename;
-   QStringList fileNames=direct->entryList( QStringList("*.zip"), QDir::Files, QDir::Name);
-   fileNames << filename;
+   const QString file_dir = percorsoScaricato(txts);
 #if defined(Q_OS_LINUX)
     lin_start = new QProcess(this);
     connect(lin_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    lin_start->start("pkexec unzip -o "+file_dir+" -d /opt/fabaria_gest/");
+    lin_start->start("pkexec", QStringList() << "unzip" << "-o" << file_dir << "-d" << "/opt/fabaria_gest/");
 #elif defined(Q_OS_WIN)
     win_start = new QProcess(this);
     connect(win_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    win_start->start(QDir::currentPath()+"\\unzip -o "+file_dir+" -d "+QDir::currentPath()+"\\FabariaGest");
+    win_start->start(QDir::currentPath()+"\\windows\\unzip.exe", QStringList() << "-o" << file_dir << "-d" << QDir::currentPath()+"\\FabariaGest");
 #elif defined(Q_OS_MAC64)
     mac_start = new QProcess(this);
     connect(mac_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-    mac_start->start("unzip -o "+file_dir+" -d /Application/FabariaGest/");
+    mac_start->start("unzip", QStringList() << "-o" << file_dir << "-d" << "/Application/FabariaGest/");
 #elif defined (Q_OS_FREEBSD)
    unix_start = new QProcess(this);
    connect(unix_start,SIGNAL(readyReadStandardOutput()),this,SLOT(display_progress_bar()));
-   unix_start->start("pkexec unzip -o "+file_dir+" -d /opt/FabariaGest/");
+   unix_start->start("pkexec", QStringList() << "unzip" << "-o" << file_dir << "-d" << "/opt/FabariaGest/");
 #endif
 }
 

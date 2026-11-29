@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -42,6 +42,7 @@
 #include "mainwindow.h"
 #include <QtWidgets>
 #include "defines.h"
+#include "databasesql.h"
 
 LineEditDelegate::LineEditDelegate(QTableView *view, QObject *parent)
         : QItemDelegate(parent),table(view) {}
@@ -79,14 +80,13 @@ void LineEditDelegate::cerca_txt()
 {
         QLineEdit *editor = qobject_cast<QLineEdit *>(sender());
         frame *frame_popup = new frame(table,Qt::Popup | Qt::FramelessWindowHint);
-        QSqlQuery query;
-        query.exec("select nome_articolo from carico_magazzino where nome_articolo='"+editor->text()+"'");
+        QSqlQuery query = DatabaseSql::selectQueryExec("select nome_articolo from carico_magazzino where nome_articolo='"+Defines::testoSql(editor->text())+"'");
         if(query.next())
         {
             editor->setText(query.value(0).toString());
             QString txt =qApp->translate("LineEditDelegate","Prodotto trovato");
             frame_popup->resize(112,20);
-            frame_popup->setStyleSheet("QFrame {border: 1px solid gray; border-radius: 10px; background-color: yellow } QLabel { color: black; border: 1px solid gray; border-radius: 10px;}");
+            frame_popup->setProperty("suggerimento", "info");
             cl_popup = new QLabel(txt,frame_popup);
             frame_popup->setFocus();
             frame_popup->move(table->mapToGlobal(QPoint(QCursor::pos().x(),QCursor::pos().y()-95)));
@@ -94,7 +94,7 @@ void LineEditDelegate::cerca_txt()
         else{
             QString txt =qApp->translate("LineEditDelegate","Prodotto non trovato");
             frame_popup->resize(140,20);
-            frame_popup->setStyleSheet("QFrame {border: 1px solid gray; border-radius: 10px; background-color: red } QLabel { color: yellow; border: 1px solid gray; border-radius: 10px;}");
+            frame_popup->setProperty("suggerimento", "errore");
             cl_popup = new QLabel(txt,frame_popup);
             frame_popup->setFocus();
             frame_popup->move(table->mapToGlobal(QPoint(QCursor::pos().x(),QCursor::pos().y()-95)));
@@ -106,14 +106,13 @@ void LineEditDelegate::cerca_id()
 {
     QLineEdit *editor = qobject_cast<QLineEdit *>(sender());
     frame *frame_popup = new frame(table,Qt::Popup | Qt::FramelessWindowHint);
-    QSqlQuery query;
-    query.exec("select cod_articolo from carico_magazzino where cod_articolo='"+editor->text()+"'");
+    QSqlQuery query = DatabaseSql::selectQueryExec("select cod_articolo from carico_magazzino where cod_articolo='"+Defines::testoSql(editor->text())+"'");
     if(query.next())
     {
         editor->setText(query.value(0).toString());
         QString txt =qApp->translate("LineEditDelegate","Prodotto trovato");
         frame_popup->resize(112,20);
-        frame_popup->setStyleSheet("QFrame {border: 1px solid gray; border-radius: 10px; background-color: yellow } QLabel { color: black; border: 1px solid gray; border-radius: 10px;}");
+        frame_popup->setProperty("suggerimento", "info");
         cl_popup = new QLabel(txt,frame_popup);
         frame_popup->setFocus();
         frame_popup->move(table->mapToGlobal(QPoint(QCursor::pos().x(),QCursor::pos().y()-95)));
@@ -121,7 +120,7 @@ void LineEditDelegate::cerca_id()
     else{
         QString txt =qApp->translate("LineEditDelegate","Prodotto non trovato");
         frame_popup->resize(140,20);
-        frame_popup->setStyleSheet("QFrame {border: 1px solid gray; border-radius: 10px; background-color: red } QLabel { color: yellow; border: 1px solid gray; border-radius: 10px;}");
+        frame_popup->setProperty("suggerimento", "errore");
         cl_popup = new QLabel(txt,frame_popup);
         frame_popup->setFocus();
         frame_popup->move(table->mapToGlobal(QPoint(QCursor::pos().x(),QCursor::pos().y()-95)));
@@ -162,8 +161,8 @@ QWidget *combo_um::createEditor(QWidget *parent,
     const QModelIndex & ) const
 {
     QStringList lista;
-    QSqlQuery query("select unita from misura");
-    if(query.exec()){
+    QSqlQuery query = DatabaseSql::selectQueryExec("select unita from misura");
+    if(query.isActive()){
         while(query.next()){
            lista << query.value(0).toString();
         }
@@ -214,8 +213,8 @@ QWidget *Iva::createEditor(QWidget *parent1,
     const QModelIndex & ) const
 {
             QStringList list;
-            QSqlQuery query("select iva from aliquota");
-            if(query.exec()){
+            QSqlQuery query = DatabaseSql::selectQueryExec("select iva from aliquota");
+            if(query.isActive()){
             while(query.next()){
                 list << query.value(0).toString();
             }

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>esistenza_articoli</class>
  <widget class="QDialog" name="esistenza_articoli">
@@ -17,7 +17,10 @@
    <item row="1" column="0">
     <widget class="QGroupBox" name="groupBox">
      <property name="title">
-      <string/>
+      <string />
+     </property>
+     <property name="senzatitolo" stdset="0">
+      <bool>true</bool>
      </property>
      <layout class="QGridLayout" name="gridLayout">
       <item row="1" column="3">
@@ -32,8 +35,7 @@
          <string>Esci</string>
         </property>
         <property name="icon">
-         <iconset resource="../fabaria.qrc">
-          <normaloff>:/images/dialog-close.png</normaloff>:/images/dialog-close.png</iconset>
+         <iconset theme="chiudi" />
         </property>
        </widget>
       </item>
@@ -49,8 +51,7 @@
          <string>Esporta</string>
         </property>
         <property name="icon">
-         <iconset resource="../fabaria.qrc">
-          <normaloff>:/images/pdf.png</normaloff>:/images/pdf.png</iconset>
+         <iconset theme="pdf" />
         </property>
        </widget>
       </item>
@@ -70,7 +71,7 @@
       <item row="0" column="0" colspan="4">
        <widget class="QLabel" name="labe_test">
         <property name="text">
-         <string/>
+         <string />
         </property>
        </widget>
       </item>
@@ -78,7 +79,7 @@
     </widget>
    </item>
    <item row="0" column="0">
-    <widget class="QwtPlot" name="esistenza"/>
+    <widget class="QwtPlot" name="esistenza" />
    </item>
   </layout>
  </widget>
@@ -94,7 +95,7 @@
   <tabstop>esci</tabstop>
  </tabstops>
  <resources>
-  <include location="../fabaria.qrc"/>
+  <include location="../fabaria.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

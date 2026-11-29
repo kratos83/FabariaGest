@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -39,11 +39,16 @@
 **
 ****************************************************************************/
 #include "dialog_fattura.h"
+#include "tipi_documento.h"
 #include "ui_dialog_fattura.h"
 #include "fattura.h"
 #include "fattura_rg.h"
 #include "settingsmanager.h"
 #include "defines.h"
+#include "databasesql.h"
+
+using namespace Defines;
+using namespace DatabaseSql;
 
 dialog_fattura::dialog_fattura(QWidget *parent) :
     QDialog(parent)
@@ -104,142 +109,36 @@ void dialog_fattura::interfaccia()
 
 void dialog_fattura::fa_imm()
 {
-    close();
-    QString ft = fatt_tipo.Fattura_immediata;
-    ft = qApp->translate("dialog_fattura","Fattura immediata");
-
-    QSqlQuery query("select max(id)+1 from fattura_vendita where anno_ins='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"'");
-    query.exec();
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            fs = new fattura_rg(this,ft,1);
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-
-    connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-    fs->exec();
-    }
-    else{
-            fs = new fattura_rg(this,ft,query.value(0).toInt());
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-            connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-            fs->exec();
-        }
-    }
+    apri(Tipi::FatturaImmediata);
 }
 
 void dialog_fattura::fa_acc()
 {
-    close();
-    QString ft = fatt_tipo.Fattura_accompagnatoria;
-    ft = qApp->translate("dialog_fattura","Fattura accompagnatoria");
-
-    QSqlQuery query("select max(id)+1 from fattura_vendita where anno_ins='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"'");
-    query.exec();
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            fs = new fattura_rg(this,ft,1);
-            fs->formatta_num();
-            fs->enable_fatt_acc();   //Abilita la finestra di dialogo per
-                                       // la fattura accompagnatoria
-    connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-    fs->exec();
-    }
-    else{
-            fs = new fattura_rg(this,ft,query.value(0).toInt());
-            fs->formatta_num();
-            fs->enable_fatt_acc();  //Abilita la finestra di dialogo per
-                                       // la fattura accompagnatoria
-            connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-            fs->exec();
-        }
-    }
+    apri(Tipi::FatturaAccompagnatoria);
 }
 
 void dialog_fattura::fa_proforma()
 {
-    close();
-    QString ft = fatt_tipo.Fattura_proforma;
-    ft = qApp->translate("dialog_fattura","Fattura proforma");
-
-    QSqlQuery query("select max(id)+1 from fattura_vendita where anno_ins='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"'");
-    query.exec();
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            fs = new fattura_rg(this,ft,1);
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-
-    connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-    fs->exec();
-    }
-    else{
-            fs = new fattura_rg(this,ft,query.value(0).toInt());
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-            connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-            fs->exec();
-        }
-    }
+    apri(Tipi::Proforma);
 }
 
 void dialog_fattura::nota_credito()
 {
-    close();
-    QString ft = fatt_tipo.Nota_di_credito;
-    ft = qApp->translate("dialog_fattura","Nota di credito");
-
-    QSqlQuery query("select max(id)+1 from fattura_vendita where anno_ins='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"'");
-    query.exec();
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            fs = new fattura_rg(this,ft,1);
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-	    fs->dis_allegati();
-    connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-    fs->exec();
-    }
-    else{
-            fs = new fattura_rg(this,ft,query.value(0).toInt());
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-	    fs->dis_allegati();
-            connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-            fs->exec();
-        }
-    }
+    apri(Tipi::NotaDiCredito);
 }
 
 void dialog_fattura::scontrino()
 {
+    apri(Tipi::Scontrino);
+}
+
+//Fattura nuova del tipo scelto
+void dialog_fattura::apri(const QString &tipo)
+{
     close();
-    QString ft = fatt_tipo.Scontrino;
-    ft = qApp->translate("dialog_fattura","Scontrino");
-
-    QSqlQuery query("select max(id)+1 from fattura_vendita where anno_ins='"+settingsManager->generalValue("Esercizio/anno",QVariant()).toString()+"'");
-    query.exec();
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            fs = new fattura_rg(this,ft,1);
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-	    fs->dis_allegati();
-
-    connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-    fs->exec();
-    }
-    else{
-            fs = new fattura_rg(this,ft,query.value(0).toInt());
-            fs->formatta_num();
-            fs->disable_fatt_acc();
-	    fs->dis_allegati();
-            connect(fs,SIGNAL(salvafattura()),fatt_vendita,SLOT(lista_prodotti()));
-            fs->exec();
-        }
-    }
-    fs->exec();
+    fattura_rg schermata(this, tipo);
+    schermata.nuovo();
+    schermata.exec();
 }
 
 void dialog_fattura::not_selected()

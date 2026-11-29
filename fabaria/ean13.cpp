@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -42,6 +42,7 @@
 #include <QDebug>
 
 #include "ean13.h"
+#include <QRegularExpression>
 
 /********************************************************************************/
 EAN13::EAN13(QWidget *parent)
@@ -175,6 +176,37 @@ painter->translate((26 * barWidth), 0);
 painter->drawText(checksumRect, Qt::AlignLeft, checksumDigit);            // draw checksum digit
 
 painter->restore();
+}
+
+/********************************************************************************/
+QImage EAN13::immagine(const QString &code)
+{
+    static const QRegularExpression cifre("^\\d{12,13}$");
+    if(!cifre.match(code).hasMatch())
+        return QImage();
+    //La tredicesima cifra e' di controllo: se presente deve essere corretta
+    makePattern(code.left(12));
+    if(code.length() == 13 && numero() != code)
+        return QImage();
+
+    const int modulo = 3, altezza = 140, spazio = 14;
+    QImage img(pattern.length()*modulo, altezza, QImage::Format_RGB32);
+    img.fill(Qt::white);
+    for(int i = 0; i < pattern.length(); i++){
+        if(pattern.at(i) != '1')
+            continue;
+        //Le barre dei dati sono piu' corte di quelle di guardia
+        const bool dati = (i > 12 && i < 55) || (i > 57 && i < 101);
+        for(int x = i*modulo; x < (i+1)*modulo; x++)
+            for(int y = 0; y < altezza - (dati ? spazio : 0); y++)
+                img.setPixel(x, y, qRgb(0,0,0));
+    }
+    return img;
+}
+
+QString EAN13::numero() const
+{
+    return barcode.left(13);
 }
 
 /********************************************************************************/

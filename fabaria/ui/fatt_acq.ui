@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>fatt_acq</class>
  <widget class="QDialog" name="fatt_acq">
@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>809</width>
-    <height>481</height>
+    <width>1180</width>
+    <height>720</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -17,253 +17,289 @@
    <iconset>
     <normaloff>:/images/logo.png</normaloff>:/images/logo.png</iconset>
   </property>
-  <layout class="QGridLayout" name="gridLayout_4">
-   <item row="0" column="0">
-    <widget class="QTableView" name="tab_view">
-     <attribute name="verticalHeaderDefaultSectionSize">
-      <number>15</number>
-     </attribute>
-    </widget>
-   </item>
-   <item row="1" column="0" colspan="2">
-    <layout class="QGridLayout" name="gridLayout_3">
-     <item row="0" column="0">
-      <widget class="QLabel" name="label">
+  <layout class="QVBoxLayout" name="disposizione">
+   <item>
+    <layout class="QHBoxLayout" name="testata">
+     <item>
+      <widget class="QLabel" name="titolo">
        <property name="text">
-        <string>Totale fatture</string>
+        <string>Fatture d'acquisto</string>
        </property>
-      </widget>
-     </item>
-     <item row="0" column="1">
-      <widget class="QLineEdit" name="tot_fatt">
-       <property name="readOnly">
+       <property name="titolo" stdset="0">
         <bool>true</bool>
        </property>
       </widget>
      </item>
-     <item row="0" column="2">
-      <spacer name="horizontalSpacer_5">
+     <item>
+      <spacer name="spazio_3">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>
        </property>
        <property name="sizeHint" stdset="0">
         <size>
-         <width>169</width>
-         <height>20</height>
+         <width>20</width>
+         <height>10</height>
         </size>
        </property>
       </spacer>
      </item>
-     <item row="0" column="3">
-      <widget class="QLabel" name="label_2">
+     <item>
+      <widget class="QFrame" name="riquadro_numero">
+       <property name="frameShape">
+        <enum>QFrame::StyledPanel</enum>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>140</width>
+         <height>0</height>
+        </size>
+       </property>
+       <layout class="QVBoxLayout" name="disposizione_riquadro_numero">
+        <item>
+         <widget class="QLabel" name="et_riquadro_numero">
+          <property name="text">
+           <string>Fatture</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="tot_fatt">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="titolo" stdset="0">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QFrame" name="riquadro_totale">
+       <property name="frameShape">
+        <enum>QFrame::StyledPanel</enum>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>140</width>
+         <height>0</height>
+        </size>
+       </property>
+       <layout class="QVBoxLayout" name="disposizione_riquadro_totale">
+        <item>
+         <widget class="QLabel" name="et_riquadro_totale">
+          <property name="text">
+           <string>Totale</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="tot_eur">
+          <property name="text">
+           <string>-</string>
+          </property>
+          <property name="titolo" stdset="0">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QSplitter" name="divisore">
+     <property name="orientation">
+      <enum>Qt::Horizontal</enum>
+     </property>
+     <property name="childrenCollapsible">
+      <bool>false</bool>
+     </property>
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+       <horstretch>0</horstretch>
+       <verstretch>1</verstretch>
+      </sizepolicy>
+     </property>
+     <widget class="QWidget" name="pannello_elenco">
+      <layout class="QVBoxLayout" name="disposizione_elenco">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <layout class="QHBoxLayout" name="barra_ricerca">
+         <item>
+          <widget class="QLineEdit" name="cerca1">
+           <property name="placeholderText">
+            <string>Cerca per numero, intestatario, data o tipo...</string>
+           </property>
+           <property name="clearButtonEnabled">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="cerca_txt">
+           <property name="editable">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QTableView" name="tab_view">
+         <property name="alternatingRowColors">
+          <bool>true</bool>
+         </property>
+         <attribute name="verticalHeaderDefaultSectionSize">
+          <number>15</number>
+         </attribute>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLineEdit" name="id" />
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="pannello_dettaglio">
+      <layout class="QVBoxLayout" name="posto_dettaglio">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="bottoni">
+     <item>
+      <widget class="QPushButton" name="Aggiungi">
        <property name="text">
-        <string>Totale</string>
+        <string>Nuovo</string>
+       </property>
+       <property name="icon">
+        <iconset theme="conferma" />
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>16</width>
+         <height>16</height>
+        </size>
        </property>
       </widget>
      </item>
-     <item row="0" column="4">
-      <widget class="QLineEdit" name="tot_eur">
-       <property name="readOnly">
-        <bool>true</bool>
+     <item>
+      <widget class="QPushButton" name="modifica">
+       <property name="text">
+        <string>Modifica</string>
+       </property>
+       <property name="icon">
+        <iconset theme="modifica" />
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="elimina">
+       <property name="text">
+        <string>Elimina</string>
+       </property>
+       <property name="icon">
+        <iconset theme="elimina" />
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>16</width>
+         <height>16</height>
+        </size>
+       </property>
+       <property name="checkable">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spazio_4">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>20</width>
+         <height>10</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="stampa">
+       <property name="text">
+        <string>Stampa</string>
+       </property>
+       <property name="icon">
+        <iconset theme="stampa" />
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>16</width>
+         <height>16</height>
+        </size>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="esci">
+       <property name="text">
+        <string>Chiudi</string>
+       </property>
+       <property name="icon">
+        <iconset theme="chiudi" />
+       </property>
+       <property name="iconSize">
+        <size>
+         <width>16</width>
+         <height>16</height>
+        </size>
        </property>
       </widget>
      </item>
     </layout>
    </item>
-   <item row="0" column="1">
-    <widget class="QGroupBox" name="groupBox">
-     <property name="minimumSize">
-      <size>
-       <width>260</width>
-       <height>0</height>
-      </size>
-     </property>
-     <property name="maximumSize">
-      <size>
-       <width>260</width>
-       <height>16777215</height>
-      </size>
-     </property>
-     <property name="sizeIncrement">
-      <size>
-       <width>260</width>
-       <height>0</height>
-      </size>
-     </property>
-     <property name="baseSize">
-      <size>
-       <width>260</width>
-       <height>0</height>
-      </size>
-     </property>
-     <property name="title">
-      <string/>
-     </property>
-     <layout class="QGridLayout" name="gridLayout_2">
-      <item row="0" column="0" colspan="2">
-       <widget class="QTextEdit" name="textEdit"/>
-      </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="label_3">
-        <property name="text">
-         <string>Cerca fattura</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="1">
-       <widget class="QComboBox" name="cerca_txt">
-        <property name="editable">
-         <bool>false</bool>
-        </property>
-       </widget>
-      </item>
-      <item row="7" column="0" colspan="2">
-       <layout class="QGridLayout" name="gridLayout">
-        <item row="0" column="0">
-         <widget class="QPushButton" name="Aggiungi">
-          <property name="text">
-           <string>Nuovo</string>
-          </property>
-          <property name="icon">
-           <iconset resource="../fabaria.qrc">
-            <normaloff>:/images/dialog-ok-apply.png</normaloff>:/images/dialog-ok-apply.png</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>16</width>
-            <height>16</height>
-           </size>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="2">
-         <widget class="QPushButton" name="elimina">
-          <property name="text">
-           <string>Elimina</string>
-          </property>
-          <property name="icon">
-           <iconset resource="../fabaria.qrc">
-            <normaloff>:/images/edit-delete.png</normaloff>:/images/edit-delete.png</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>16</width>
-            <height>16</height>
-           </size>
-          </property>
-          <property name="checkable">
-           <bool>false</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="0">
-         <widget class="QPushButton" name="modifica">
-          <property name="text">
-           <string>Modifica</string>
-          </property>
-          <property name="icon">
-           <iconset resource="../fabaria.qrc">
-            <normaloff>:/images/document-edit.png</normaloff>:/images/document-edit.png</iconset>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="2">
-         <widget class="QPushButton" name="stampa">
-          <property name="text">
-           <string>Stampa</string>
-          </property>
-          <property name="icon">
-           <iconset resource="../fabaria.qrc">
-            <normaloff>:/images/document-print.png</normaloff>:/images/document-print.png</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>16</width>
-            <height>16</height>
-           </size>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="3">
-         <widget class="QPushButton" name="esci">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="text">
-           <string>Chiudi</string>
-          </property>
-          <property name="icon">
-           <iconset resource="../../backup_restore_db/images.qrc">
-            <normaloff>:/images/dialog-close.png</normaloff>:/images/dialog-close.png</iconset>
-          </property>
-          <property name="iconSize">
-           <size>
-            <width>16</width>
-            <height>16</height>
-           </size>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </item>
-      <item row="4" column="0" colspan="2">
-       <spacer name="verticalSpacer">
-        <property name="orientation">
-         <enum>Qt::Vertical</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>20</width>
-          <height>142</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-      <item row="1" column="1">
-       <widget class="QLineEdit" name="cerca1"/>
-      </item>
-      <item row="6" column="1">
-       <widget class="QLineEdit" name="id"/>
-      </item>
-      <item row="2" column="0">
-       <widget class="QPushButton" name="find_cer">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="text">
-         <string>Cerca</string>
-        </property>
-        <property name="icon">
-         <iconset resource="../fabaria.qrc">
-          <normaloff>:/images/edit-find.png</normaloff>:/images/edit-find.png</iconset>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
   </layout>
  </widget>
  <tabstops>
-  <tabstop>Aggiungi</tabstop>
-  <tabstop>elimina</tabstop>
-  <tabstop>id</tabstop>
   <tabstop>cerca1</tabstop>
   <tabstop>cerca_txt</tabstop>
-  <tabstop>textEdit</tabstop>
   <tabstop>tab_view</tabstop>
-  <tabstop>tot_fatt</tabstop>
-  <tabstop>tot_eur</tabstop>
+  <tabstop>Aggiungi</tabstop>
+  <tabstop>modifica</tabstop>
+  <tabstop>elimina</tabstop>
+  <tabstop>stampa</tabstop>
+  <tabstop>esci</tabstop>
  </tabstops>
  <resources>
-  <include location="../../backup_restore_db/images.qrc"/>
-  <include location="../fabaria.qrc"/>
+  <include location="../../backup_restore_db/images.qrc" />
+  <include location="../fabaria.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>

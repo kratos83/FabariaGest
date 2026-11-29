@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2020 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -47,6 +47,7 @@
 #include "settingsmanager.h"
 #include "defines.h"
 #include "databasesql.h"
+#include "versione.h"
 
 using namespace Defines;
 using namespace DatabaseSql;
@@ -59,7 +60,7 @@ about::about(QWidget *parent) :
     connect(ui->cancella,SIGNAL(clicked()),this,SLOT(close_ab()));
     QString str;
     str = qApp->translate("About","Fabaria Gest ");
-    str += getConfigurazioneSql("VersioneFabariaGest").toString();
+    str += FABARIA_VERSIONE;
     QFont font("Arial",26,75);
     ui->label_2->setFont(font);
     ui->label_2->setText(str);

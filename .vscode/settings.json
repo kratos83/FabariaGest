@@ -1,0 +1,39 @@
+{
+    "files.associations": {
+        "qdialog": "cpp",
+        "qtcore": "cpp",
+        "qsettings": "cpp",
+        "qprintpreviewdialog": "cpp",
+        "qmenu": "cpp",
+        "qtwidgets": "cpp",
+        "qsqldatabase": "cpp",
+        "optional": "cpp",
+        "system_error": "cpp",
+        "list": "cpp",
+        "*.tcc": "cpp",
+        "deque": "cpp",
+        "string": "cpp",
+        "unordered_map": "cpp",
+        "vector": "cpp",
+        "qfile": "cpp",
+        "qtnetwork": "cpp",
+        "qtgui": "cpp",
+        "qwidget": "cpp"
+    },
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/CVS": true,
+        "**/.DS_Store": true,
+        "**/moc_*": true,
+        "**/ui_*": true,
+        "**/qrc_*": true,
+        "**/Makefile": true,
+        "**/*.depends": true,
+        "**/.directory": true,
+        "**/*.dll": true,
+        "**/*.dll.a": true,
+        "**/cmake_install.*": true
+    }
+}

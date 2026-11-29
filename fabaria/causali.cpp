@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo e Calogero Scarna
+** Copyright (C) 2006-2018 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
-**          Calogero Scarnà (calogero.scarna@codelinsoft.it)
-**          Team Codelinsoft (info@codelinsoft.it)
+**          
+**          
 **
 ** This file is part of the project FabariaGest
 **
@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "scheda_comune.h"
 #include "causali.h"
 #include "ui_causali.h"
 #include "itdelegato.h"
@@ -76,6 +77,7 @@ causali::causali(QWidget *parent) :
     //Visualizza i dati nella tabella:
     lista();
     nuovo();
+    SchedaComune::ricercaRapida(this,tableView);
 }
 
 /*
@@ -83,10 +85,10 @@ causali::causali(QWidget *parent) :
  */
 void causali::nuovo(){
 
-    if(selectQuery("select count(id)+1 from causali",0).toString() == "0")
+    if(selectQuery("select coalesce(max(id),0)+1 from causali",0).toString() == "0")
             id->setText("1");
     else {
-        QString text = selectQuery("select count(id)+1 from causali",0).toString();
+        QString text = selectQuery("select coalesce(max(id),0)+1 from causali",0).toString();
         id->setText(text);
     }
     tipo->clear();
@@ -96,9 +98,7 @@ void causali::salva(){
 
     if(!id->text().isEmpty())
     {
-        QSqlQuery qctrl;
-        qctrl.prepare("select * from causali WHERE id='"+id->text()+"'");
-        qctrl.exec();
+        QSqlQuery qctrl = DatabaseSql::selectQueryExec("select * from causali WHERE id='"+Defines::testoSql(id->text())+"'");
 
         if(qctrl.next())
         {
@@ -116,7 +116,7 @@ void causali::salva(){
 }
 
 void causali::inserisci(){
-    insertQuery("INSERT INTO causali VALUES('"+id->text()+"','"+tipo->text()+"')","causali");
+    insertQuery("INSERT INTO causali VALUES('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(tipo->text())+"')","causali");
     clearText();
     lista();
     nuovo();
@@ -124,8 +124,8 @@ void causali::inserisci(){
 
 void causali::aggiorna(){
     
-    updateQuery("UPDATE causali SET nome_causale='"+tipo->text()+"' "
-                  "where id='"+id->text()+"'","causali");
+    updateQuery("UPDATE causali SET nome_causale='"+Defines::testoSql(tipo->text())+"' "
+                  "where id='"+Defines::testoSql(id->text())+"'","causali");
     clearText();
     lista();
     nuovo();
@@ -135,7 +135,7 @@ void causali::elimina(){
 
     if (!id->text().isEmpty())
     {
-        eliminaQuery("DELETE FROM causali WHERE id='"+id->text()+"' LIMIT 1","causali");
+        eliminaQuery("DELETE FROM causali WHERE id='"+Defines::testoSql(id->text())+"' LIMIT 1","causali");
     }
     clearText();
     lista();
@@ -163,7 +163,7 @@ void causali::clickgrid(){
 void causali::cerca(){
 
     id->setText(mod_grid->data(mod_grid->index(tableView->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString());
-    tipo->setText(mod_grid->data(mod_grid->index(tableView->selectionModel()->currentIndex().row(),0),Qt::DisplayRole).toString());
+    tipo->setText(mod_grid->data(mod_grid->index(tableView->selectionModel()->currentIndex().row(),1),Qt::DisplayRole).toString());
 }
 
 void causali::lista(){
