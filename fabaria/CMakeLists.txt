@@ -364,7 +364,8 @@ IF(WIN32)
          "${MINGW_PREFIX}/bin/libidn2-0.dll"
          "${MINGW_PREFIX}/bin/libunistring-2.dll"
 		"images/sito.html"
-		"../README.txt"
+		"../README.md"
+		"../LICENSE-qrcodegen.txt"
 		"../CHANGELOG"
 		DESTINATION .
 		)
@@ -428,6 +429,7 @@ ELSE()
 		GROUP_READ GROUP_EXECUTE
 		WORLD_READ WORLD_EXECUTE)
     INSTALL( FILES "images/logo4.png" DESTINATION /opt/FabariaGest)
+    INSTALL( FILES "../LICENSE-qrcodegen.txt" DESTINATION /opt/FabariaGest)
     INSTALL( FILES "desktop/fabaria.desktop" DESTINATION /usr/share/applications )
     INSTALL(FILES
 		"installdb/install_db.sql"

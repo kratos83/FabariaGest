@@ -1,56 +1,116 @@
-FabariaGest 2.0
-=========
+FabariaGest 3.0
+===============
+
 (C) Copyright 2010 Angelo Scarnà. Tutti diritti riservati.
 
 Software per la gestione di aziende
-------------------------------------------------------------------------
-Un software gestionale che ti aiuta ad organizzare le attività commerciali della tua azienda. FabariaGest permette di gestire in modo semplice e intuitivo fatture, prezzi, schede prodotto, clienti e molto altro.
-Dopo una semplice installazione, il programma è già pronto per l'utilizzo e non ha bisogno di altre operazioni. Grazie alla struttura del database, la ricerca degli elementi negli archivi è facile ed estremamente veloce. Puoi esportare tutti i documenti (clienti, fornitori, articoli, preventivi, ordini, inventari, elenchi vari..) nei principali formati d'uso (.doc, .xls, .pdf).
+-----------------------------------
 
+FabariaGest è un gestionale che aiuta a organizzare le attività commerciali di un'azienda:
+fatture, prezzi, schede prodotto, clienti e molto altro, con i dati in un database MariaDB.
 
-Per poter installare FabariaGest da sorgente bisogna 
-scaricare il programma all'indirizzo:
+Sito: http://www.codelinsoft.it/sito
 
-http://www.codelinsoft.it/sito
+Funzioni
+--------
 
-Una volta scaricato aprire il terminale e dicitare i seguenti comandi
+- **Anagrafiche:** clienti, fornitori, agenti, articoli, aziende, banche, listini, aliquote IVA,
+  pagamenti.
+- **Documenti:** preventivi, ordini, DDT, fatture di vendita e di acquisto, fatture proforma,
+  note di credito e scontrini, con la trasformazione da un documento all'altro.
+- **Magazzino:** carico e scarico, più magazzini, lotti, bancali e pacchi.
+- **Codici articolo:** codice a barre EAN13 e QR code, con stampa delle etichette.
+- **Gestione:** scadenze, distinta Ri.Ba., registro IVA, provvigioni degli agenti, statistiche,
+  calcolo del codice fiscale.
+- **Invio ed esportazione:** documenti per email e in PDF, elenchi in Excel e CSV,
+  fattura elettronica in XML.
+- **Plugin:** inventario, backup e ripristino, controllo del database.
+- **Interfaccia:** menu laterale richiudibile, tema chiaro e scuro.
 
-qt5-qtbase
-qt5-qtgui-private
-qt5-qtbase-mysql
+Requisiti
+---------
 
-Per linux lsb_release
+- CMake 3.10 o successivo e un compilatore C++14
+- Qt 5.15 con i moduli Widgets, Gui, Core, Concurrent, Network, Xml, Sql, Svg, PrintSupport,
+  Qml, Quick e QuickWidgets
+- il driver Qt per MySQL/MariaDB
+- MariaDB, server e client (il client serve anche per la copia di sicurezza prima di un
+  aggiornamento)
+- su Linux, il comando `lsb_release`
 
-zlib
+Pacchetti su Arch Linux:
 
--------------------------------------------
-Se utilizzato come server mysql installare
-mysql-server
-mysql-client
+    sudo pacman -S base-devel cmake qt5-base qt5-declarative qt5-svg mariadb lsb-release
 
-altrimenti utilizzare MariaDB
+Pacchetti su Debian e derivate:
 
-mariadb sia client che server
+    sudo apt install build-essential cmake qtbase5-dev qtdeclarative5-dev libqt5svg5-dev \
+                     libqt5sql5-mysql mariadb-server mariadb-client lsb-release
 
---------------------------------------------
+Le librerie per Excel, per l'invio delle email e per il QR code sono incluse nei sorgenti.
 
-Installazione FabariaGest
+Compilazione
+------------
 
-tar -xvzf fabariagest-2.0.tar.gz
+    git clone https://github.com/kratos83/FabariaGest.git
+    cd FabariaGest
+    mkdir build && cd build
+    cmake ..
+    make -j$(nproc)
 
-cd fabariagest-2.0
+Per provare il programma senza installarlo, copiare i plugin accanto all'eseguibile:
 
-Compilare con le Qt in versione 5 e
-eseguire il seguente comando
+    mkdir -p fabaria/plugin
+    cp inventario/libinventario.so check_database/libcheck_database.so \
+       backup_restore_db/libbackup_restore_db.so fabaria/plugin/
+    ./fabaria/FabariaGest
 
-cmake -DCMAKE_INSTALL_PREFIX=/opt/FabariaGest -DCMAKE_INSTALL_LIBDIR=/opt/FabariaGest/lib
+I plugin si attivano da **Strumenti → Gestione plugin** e vanno ricopiati dopo ogni
+ricompilazione.
 
-make-j5
+Installazione (Linux)
+---------------------
 
-sudo make install
+Dalla cartella `build`:
 
----------------------------------------------
-ATTENZIONE: una volta installato il software, il database deve essere modificato nel seguente modo:
+    cmake -DCMAKE_INSTALL_PREFIX=/opt/FabariaGest -DCMAKE_INSTALL_LIBDIR=/opt/FabariaGest/lib ..
+    make -j$(nproc)
+    sudo make install
 
-1) Creare un backup di sicurezza
-2) Una volta creato il backup, ci pensa il software ad aggiornare il database.
+Il programma viene installato in `/opt/FabariaGest` e si avvia con il comando `fabaria`.
+
+Database
+--------
+
+### Primo avvio
+
+MariaDB deve essere avviato. Se il database non esiste, il programma apre la procedura di
+creazione: scegliendo il database locale viene chiesta la password dell'utente `root` di
+MariaDB. Se `root` accede soltanto con `sudo`, va prima impostata una password.
+
+La procedura crea il database `fabaria` e l'utente con cui il programma si collega. In
+alternativa si possono indicare i dati di un database già presente su un altro computer.
+
+### Aggiornamento da una versione precedente
+
+All'avvio il programma controlla il database. Se mancano tabelle o colonne, o se la struttura
+va adattata, mostra l'elenco delle modifiche e chiede conferma. Prima di modificare salva una
+copia di sicurezza in `~/fabaria/backup/`. Lo stesso controllo si può richiamare da
+**Strumenti → Aggiorna database**.
+
+Prima di aggiornare conviene chiudere il programma sugli altri computer che usano lo stesso
+database e fare anche una propria copia dei dati.
+
+Licenza
+-------
+
+FabariaGest è distribuito con licenza **GNU Lesser General Public License, versione 3**:
+vedere il file [LICENSE](LICENSE).
+
+### Librerie incluse
+
+| Libreria | Cartella o file | Licenza |
+|---|---|---|
+| [QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library) 1.8.0, di Project Nayuki | `fabaria/qrcodegen.*` | MIT, vedere [LICENSE-qrcodegen.txt](LICENSE-qrcodegen.txt) |
+| [QtXlsxWriter](https://github.com/dbzhang800/QtXlsxWriter), di Debao Zhang | `xlsx/` | MIT, testo nelle intestazioni dei sorgenti |
+| [SmtpClient for Qt](https://github.com/bluetiger9/SmtpClient-for-Qt), di Tőkés Attila | `smtp/` | LGPL 2.1 o successiva |
