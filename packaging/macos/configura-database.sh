@@ -112,8 +112,8 @@ cat > "$CNF" <<CONF
 [mysqld]
 basedir=$M
 datadir=$DATI
-lc-messages-dir=$M/share/mariadb
-character-sets-dir=$M/share/mariadb/charsets
+lc-messages-dir=$M/share/mysql
+character-sets-dir=$M/share/mysql/charsets
 plugin-dir=$M/lib/plugin
 user=_mysql
 socket=$SOCKET

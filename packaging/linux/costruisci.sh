@@ -37,6 +37,7 @@ tar -czf "$LAVORO/fabariagest-$VERSIONE.tar.gz" -C "$LAVORO" "fabariagest-$VERSI
 case $FAMIGLIA in
 deb)
     export DEBIAN_FRONTEND=noninteractive
+    echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80tentativi
     apt-get update -qq
     apt-get install -y -qq build-essential devscripts >/dev/null
     cd "$LAVORO/fabariagest-$VERSIONE"

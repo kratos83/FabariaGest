@@ -28,8 +28,10 @@ chiedere nulla.
   (Windows: `C:\ProgramData\FabariaGest`; Mac: `/Library/FabariaGest`).
 - Sui computer che si collegano a un altro si toglie la voce del database: al primo
   avvio si indicano i dati del server.
-- Se sul computer c'è già un server di database sulla porta 3306, non ne viene
-  installato un altro.
+- Se sul computer ci sono già MariaDB o MySQL non viene installato un altro server:
+  si creano soltanto il database `fabaria` e il suo utente. Su Windows l'installatore
+  chiede la password di `root`; sul Mac, se serve una password, la chiede il programma
+  al primo avvio.
 - Rimuovendo il programma i dati restano.
 
 Firma di Windows e Mac

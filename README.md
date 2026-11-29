@@ -37,8 +37,8 @@ Installazione dai pacchetti
   aggiungere il repository sono su <https://kratos83.github.io/FabariaGest/>.
 
 Gli aggiornamenti arrivano dal gestore dei pacchetti su Linux; su Windows e Mac il
-programma avvisa, scarica la versione nuova e la installa. Come si pubblica una versione
-è spiegato in [packaging/README.md](packaging/README.md).
+programma avvisa, scarica la versione nuova e la installa. I sistemi previsti sono
+elencati in [packaging/README.md](packaging/README.md).
 
 Requisiti
 ---------

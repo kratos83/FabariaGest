@@ -19,6 +19,7 @@ P=$USCITA/$NOME
 case $ID in
     debian|ubuntu)
         export DEBIAN_FRONTEND=noninteractive
+        echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80tentativi
         apt-get update -qq
         apt-get install -y -qq "$P"/*.deb mariadb-server >/dev/null ;;
     fedora)
@@ -70,6 +71,8 @@ HOME=/tmp/casa QT_QPA_PLATFORM=offscreen CUPS_SERVER=127.0.0.1:1 MYSQL_UNIX_PORT
     timeout 25 fabaria >/tmp/programma.log 2>&1 || stato=$?
 tabelle=$("$cliente" --no-defaults -S "$socket" -u root -N -e \
     "select count(*) from information_schema.tables where table_schema='fabaria'")
+# Fermato dal limite di tempo, il comando timeout esce con 124; quello di Alpine con 143
+[ "$stato" = 143 ] && stato=124
 echo "uscita del programma: $stato (124 = era ancora aperto), tabelle create: $tabelle"
 grep -iE "not installed|cannot load|driver not loaded|error while loading|symbol|is not a type|unavailable" \
     /tmp/programma.log && { echo "Problemi nel registro del programma"; exit 1; }

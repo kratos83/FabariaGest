@@ -63,7 +63,11 @@ completa() {
     done
     "$QT/bin/macdeployqt" "$app" -qmldir="$RADICE/fabaria/qml" -libpath="$LAVORO/programma/lib" \
         -libpath="$CONNETTORE/lib" -libpath="$(brew --prefix)/lib" "${aggiunte[@]}"
-    # Dopo le modifiche serve di nuovo una firma, anche se anonima
+    # Dopo le modifiche serve di nuovo una firma, anche se anonima: prima i moduli
+    # in sottocartelle, poi l'applicazione
+    for modulo in "$contenuto"/PlugIns/mariadb/*.so; do
+        [ -f "$modulo" ] && codesign --force --sign - "$modulo"
+    done
     codesign --force --deep --sign - "$app"
 }
 
@@ -90,7 +94,9 @@ done
 cp -L "$MARIADB/bin/mariadb-install-db" "$server/bin/"
 # mariadb-upgrade richiama il controllo delle tabelle con questo nome
 ln -s mariadb-check "$server/bin/mysqlcheck"
-cp -R "$MARIADB/share/mariadb" "$server/share/"
+# in Homebrew i file del server stanno in share/mysql, dove li cerca anche mariadb-install-db
+cp -R "$MARIADB/share/mysql" "$server/share/"
+[ -f "$server/share/mysql/mariadb_system_tables.sql" ]
 cp "$MARIADB"/COPYING* "$server/" 2>/dev/null || true
 # modulo con cui gli strumenti accedono a un server MySQL gia' presente
 for modulo in "$MARIADB"/lib/plugin/caching_sha2_password.so "$CONNETTORE"/lib/mariadb/plugin/caching_sha2_password.so; do
@@ -102,8 +108,9 @@ for modulo in "$MARIADB"/lib/plugin/caching_sha2_password.so "$CONNETTORE"/lib/m
     fi
 done
 dylibbundler -of -cd -b "${da_correggere[@]}" -d "$server/lib" -p @executable_path/../lib/ \
-             -s "$(brew --prefix)/lib"
-find "$server" -type f \( -name '*.dylib' -o -perm -u+x \) -print0 | while IFS= read -r -d '' file; do
+             -s "$(brew --prefix)/lib" < /dev/null
+# anche i moduli .so, modificati, vanno firmati di nuovo
+find "$server" -type f \( -name '*.dylib' -o -name '*.so' -o -perm -u+x \) -print0 | while IFS= read -r -d '' file; do
     file -b "$file" | grep -q Mach-O && codesign --force --sign - "$file"
 done
 

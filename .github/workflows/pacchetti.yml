@@ -2,7 +2,8 @@
 # - A ogni push o richiesta di modifica si compila e si prova, senza pubblicare.
 # - Con un tag di versione (per esempio v3.0.1) si crea la pubblicazione su GitHub
 #   e si aggiornano i repository su GitHub Pages.
-# Istruzioni di configurazione in packaging/README.md
+# Per pubblicare servono i secrets GPG_PRIVATE_KEY e APK_PRIVATE_KEY, creati con
+# packaging/repository/crea-chiavi.sh, e GitHub Pages con sorgente "GitHub Actions"
 name: Pacchetti
 
 on:
@@ -117,6 +118,7 @@ jobs:
     needs: versione
     # processori Apple; Qt 5 di Homebrew viene ritirato il 19 maggio 2027
     runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - name: Costruzione
@@ -138,6 +140,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: scaricati
@@ -161,10 +164,23 @@ jobs:
       - name: Pubblicazione su GitHub
         env:
           GH_TOKEN: ${{ github.token }}
-          TITOLO: FabariaGest ${{ needs.versione.outputs.versione }}
+          VERSIONE: ${{ needs.versione.outputs.versione }}
         run: |
+          # Le note sono la voce della versione nel file CHANGELOG, se c'e'
+          awk -v titolo="FabariaGest $VERSIONE" '
+            { sub(/\r$/, ""); riga = $0; sub(/^[ \t]+/, "", riga); sub(/[ \t]+$/, "", riga) }
+            /^\/\*\*\*/ { dentro = 0; next }
+            riga == titolo { dentro = 1; next }
+            dentro && riga != "" { print "- " riga }
+          ' CHANGELOG > note.md
+          if [ -s note.md ]; then
+            note=(--notes-file note.md)
+          else
+            echo "::warning::Nel CHANGELOG manca la voce \"FabariaGest $VERSIONE\""
+            note=(--generate-notes)
+          fi
           gh release create "$GITHUB_REF_NAME" file/* --repo "$GITHUB_REPOSITORY" \
-            --title "$TITOLO" --generate-notes --verify-tag
+            --title "FabariaGest $VERSIONE" "${note[@]}" --verify-tag
 
   repository:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -189,7 +205,7 @@ jobs:
           APK_PRIVATE_KEY: ${{ secrets.APK_PRIVATE_KEY }}
         run: |
           if [ -z "$GPG_PRIVATE_KEY" ] || [ -z "$APK_PRIVATE_KEY" ]; then
-            echo "::error::Mancano i secrets GPG_PRIVATE_KEY e APK_PRIVATE_KEY (vedere packaging/README.md)"
+            echo "::error::Mancano i secrets GPG_PRIVATE_KEY e APK_PRIVATE_KEY (si creano con packaging/repository/crea-chiavi.sh)"
             exit 1
           fi
           mkdir -p pacchetti

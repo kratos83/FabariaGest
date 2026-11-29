@@ -29,8 +29,12 @@ installa
 
 # Sui computer degli utenti Homebrew non c'e'
 fuori=$(find "/Applications/FabariaGest.app" "/Applications/FabariaGest - Copie di sicurezza.app" "$M" -type f \
-        \( -name '*.dylib' -o -perm -u+x \) -print0 | xargs -0 otool -L 2>/dev/null \
-        | grep -E '^\s+(/opt/homebrew|/usr/local)/' || true)
+        \( -name '*.dylib' -o -name '*.so' -o -perm -u+x \) -print0 | while IFS= read -r -d '' f; do
+    # il nome che una libreria da' a se stessa non e' una dipendenza
+    proprio=$(otool -D "$f" 2>/dev/null | sed -n '2p' || true)
+    otool -L "$f" 2>/dev/null | awk '/^[[:space:]]/ {print $1}' | grep -E '^(/opt/homebrew|/usr/local)/' \
+        | grep -vxF "${proprio:-nessuno}" | sed "s|^|$f -> |" || true
+done)
 [ -z "$fuori" ] || { echo "Librerie fuori dal pacchetto:"; echo "$fuori"; exit 1; }
 
 /Applications/FabariaGest.app/Contents/MacOS/FabariaGest > programma.log 2>&1 &

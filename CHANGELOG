@@ -1,4 +1,16 @@
 /******************************************
+	FabariaGest 3.0.0
+	Nuova interfaccia: menu laterale richiudibile, tema chiaro e scuro, finestre uniformate
+	Documenti e magazzino riordinati, scadenze, registro IVA e provvigioni corretti
+	Articoli con codice a barre EAN13 e QR code, con stampa delle etichette
+	Fattura elettronica per pubblica amministrazione e privati (FatturaPA 1.2.3)
+	Aggiornamento del database all'avvio, con copia di sicurezza
+	Pacchetti per Debian, Ubuntu, Fedora, Mageia, openSUSE, Alpine e Arch con repository di aggiornamento
+	Installatori per Windows e Mac con il database MariaDB preparato automaticamente
+	Funziona anche con un server MariaDB o MySQL già installato
+	Windows e Mac: gli aggiornamenti si scaricano da GitHub direttamente dal programma
+
+/******************************************
 	FabariaGest 2.1
 	Fix Send email to smtp client
 	Fix quazip identation clicle for 
