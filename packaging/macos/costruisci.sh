@@ -63,11 +63,12 @@ completa() {
     done
     "$QT/bin/macdeployqt" "$app" -qmldir="$RADICE/fabaria/qml" -libpath="$LAVORO/programma/lib" \
         -libpath="$CONNETTORE/lib" -libpath="$(brew --prefix)/lib" "${aggiunte[@]}"
-    # Dopo le modifiche serve di nuovo una firma, anche se anonima: prima i moduli
-    # in sottocartelle, poi l'applicazione
-    for modulo in "$contenuto"/PlugIns/mariadb/*.so; do
-        [ -f "$modulo" ] && codesign --force --sign - "$modulo"
-    done
+    # Dopo le modifiche serve di nuovo una firma, anche se anonima: prima ogni
+    # libreria, poi l'applicazione
+    find "$contenuto/Frameworks" "$contenuto/PlugIns" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 \
+        | while IFS= read -r -d '' modulo; do
+            codesign --force --sign - "$modulo"
+        done
     codesign --force --deep --sign - "$app"
 }
 

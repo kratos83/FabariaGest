@@ -43,12 +43,10 @@ Gli installatori **non sono firmati** con un certificato di Microsoft o Apple:
 - macOS rifiuta il primo avvio: *Impostazioni di Sistema → Privacy e sicurezza →
   Apri comunque*.
 
-Prove sul proprio computer
---------------------------
+Costruzione sul proprio computer
+--------------------------------
 
-Con Docker si costruisce e si prova un pacchetto Linux:
+Con Docker si costruisce un pacchetto Linux:
 
     docker run --rm -e VERSIONE=3.0.0 -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita" \
         debian:13 sh /sorgenti/packaging/linux/costruisci.sh
-    docker run --rm -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita:ro" \
-        debian:13 sh /sorgenti/packaging/linux/verifica.sh

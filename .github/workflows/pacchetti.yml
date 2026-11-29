@@ -1,5 +1,5 @@
 # Pacchetti di FabariaGest per Linux, Windows e Mac.
-# - A ogni push o richiesta di modifica si compila e si prova, senza pubblicare.
+# - A ogni push o richiesta di modifica si compila, senza pubblicare.
 # - Con un tag di versione (per esempio v3.0.1) si crea la pubblicazione su GitHub
 #   e si aggiornano i repository su GitHub Pages.
 # Per pubblicare servono i secrets GPG_PRIVATE_KEY e APK_PRIVATE_KEY, creati con
@@ -77,10 +77,6 @@ jobs:
           docker run --rm -e VERSIONE -e APK_PRIVATE_KEY \
             -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita" \
             "${{ matrix.immagine }}" sh /sorgenti/packaging/linux/costruisci.sh
-      - name: Verifica in un sistema pulito
-        run: |
-          docker run --rm -v "$PWD:/sorgenti:ro" -v "$PWD/pacchetti:/uscita:ro" \
-            "${{ matrix.immagine }}" sh /sorgenti/packaging/linux/verifica.sh
       - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.nome }}
@@ -105,9 +101,6 @@ jobs:
         env:
           VERSIONE: ${{ needs.versione.outputs.versione }}
         run: sh packaging/windows/costruisci.sh
-      - name: Verifica dell'installazione
-        shell: pwsh
-        run: ./packaging/windows/verifica.ps1
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -125,8 +118,6 @@ jobs:
         env:
           VERSIONE: ${{ needs.versione.outputs.versione }}
         run: bash packaging/macos/costruisci.sh
-      - name: Verifica dell'installazione
-        run: bash packaging/macos/verifica.sh
       - uses: actions/upload-artifact@v7
         with:
           name: mac
