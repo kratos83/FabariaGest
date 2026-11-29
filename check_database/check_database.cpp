@@ -26,22 +26,21 @@ check_database::check_database(QWidget *parent) :
     lista();
 }
 
+//Il programma e gli argomenti sono separati: funzionano anche i percorsi con spazi
+static void avvia_mysqlcheck(QProcess *processo, const QString &modo)
+{
+    processo->start(GetRunCommandMySql()+"/mysqlcheck", QStringList()
+                    << modo << "--databases" << "fabaria" << "-u" << "root"
+                    << "-p"+Base64ToAscii(getConfigurazioneSql("DatabaseLocalePWDDB").toString()));
+}
+
 void check_database::analizza_database()
 {
     ui->esito->clear();
-#if defined (Q_OS_LINUX) || defined (Q_OS_FREEBSD)
-    QString comando=GetRunCommandMySql()+"/mysqlcheck -c --databases fabaria -u root -p"+Base64ToAscii(getConfigurazioneSql("DatabaseLocalePWDDB").toString());
-#endif
-#ifdef Q_OS_MAC
-    QString comando=GetRunCommandMySql()+"/mysqlcheck -c --databases fabaria -u root -p"+Base64ToAscii(getConfigurazioneSql("DatabaseLocalePWDDB").toString());
-#endif
-#ifdef Q_OS_WIN
-    QString comando=GetRunCommandMySql()+"\\mysqlcheck -c --databases fabaria -u root -p"+Base64ToAscii(getConfigurazioneSql("DatabaseLocalePWDDB").toString());
-#endif
     analizza = new QProcess(this);
     analizza->setReadChannel(QProcess::StandardOutput);
     analizza->setProcessChannelMode(QProcess::MergedChannels);
-    analizza->start(comando);
+    avvia_mysqlcheck(analizza,"-c");
 
     if(!analizza->waitForStarted()) {
         ui->esito->setText(tr("Errore, impossbile avviare il servizio mysqlcheck..."));
@@ -59,19 +58,10 @@ void check_database::analizza_database()
 void check_database::ripristina_database()
 {
     ui->esito->clear();
-#if defined (Q_OS_LINUX) || defined (Q_OS_FREEBSD)
-    QString comando=GetRunCommandMySql()+"/mysqlcheck -r --databases fabaria -u root -p"+Base64ToAscii(getConfigurazioneSql("DatabaseLocalePWDDB").toString());
-#endif
-#ifdef Q_OS_MAC
-    QString comando=GetRunCommandMySql()+"/mysqlcheck -r --databases fabaria -u root -p"+Base64ToAscii(getConfigurazioneSql("DatabaseLocalePWDDB").toString());
-#endif
-#ifdef Q_OS_WIN
-    QString comando=GetRunCommandMySql()+"\\mysqlcheck -r --databases fabaria -u root -p"+Base64ToAscii(getConfigurazioneSql("DatabaseLocalePWDDB").toString());
-#endif
     ripristina = new QProcess(this);
     ripristina->setReadChannel(QProcess::StandardOutput);
     ripristina->setProcessChannelMode(QProcess::MergedChannels);
-    ripristina->start(comando);
+    avvia_mysqlcheck(ripristina,"-r");
 
     if(!ripristina->waitForStarted()) {
         ui->esito->setText(tr("Errore, impossbile avviare il servizio mysqlcheck..."));
@@ -99,7 +89,7 @@ void check_database::read_output(QString nameFile)
             continue;
 
         //Add
-        QStringList list = line.split(" ",QString::SkipEmptyParts);
+        QStringList list = line.split(" ",Qt::SkipEmptyParts);
         for(int y =0; y< list.size(); y++) {
             QString value = list.at(y);
             QStandardItem *m_item1 = new QStandardItem(value);

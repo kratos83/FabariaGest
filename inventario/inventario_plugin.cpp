@@ -58,6 +58,6 @@ QCheckBox* inventario_plugin::box() const
 
 QIcon inventario_plugin::icona(){
     QIcon m_icona;
-    m_icona.addFile(":/images/documentation.png",QSize(48,48));
+    m_icona = QIcon::fromTheme("libro");
     return m_icona;
 }

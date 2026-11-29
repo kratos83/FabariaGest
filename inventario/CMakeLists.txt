@@ -1,17 +1,27 @@
 project(inventario)
 
-cmake_minimum_required(VERSION 2.6)
+cmake_minimum_required(VERSION 3.10)
 
 set( CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/modules )
 
-SET( CMAKE_CXX_FLAGS  "-fexceptions -std=c++11 -U__STRICT_ANSI__ -fPIC" )
+SET( CMAKE_CXX_FLAGS  "-fexceptions -std=c++14 -fPIC" )
 
 set(inventario "inventario")
 
-
+IF(WIN32)
+set(Qt5Gui_PRIVATE_INCLUDE_DIRS
+        "${MINGW_PREFIX}/include/qt/QtGui/5.15.0"
+        "${MINGW_PREFIX}/include/qt/QtGui/5.15.0/QtGui"
+    )
+	include_directories(${Qt5Widgets_INCLUDE_DIRS} ${Qt5Gui_INCLUDE_DIRS} 
+	${Qt5Core_INCLUDE_DIRS} ${Qt5Sql_INCLUDE_DIRS}
+	${Qt5PrintSupport_INCLUDE_DIRS} ${Qt5Gui_PRIVATE_INCLUDE_DIRS})
+ELSE()
 include_directories(${Qt5Widgets_INCLUDE_DIRS} ${Qt5Gui_INCLUDE_DIRS} 
-		    ${Qt5Core_INCLUDE_DIRS} ${Qt5Sql_INCLUDE_DIRS}
-		    ${Qt5PrintSupport_INCLUDE_DIRS})
+					${Qt5Core_INCLUDE_DIRS} ${Qt5Sql_INCLUDE_DIRS}
+					${Qt5PrintSupport_INCLUDE_DIRS} ${Qt5Gui_PRIVATE_INCLUDE_DIRS})
+ENDIF()
+
 FIND_PACKAGE(Qt5Widgets REQUIRED)
 FIND_PACKAGE(Qt5Gui REQUIRED)
 FIND_PACKAGE(Qt5Core REQUIRED)
@@ -35,10 +45,10 @@ qt5_wrap_ui(inventario_ui_hdrs ${inventario_uis})
 set(inventario_moc_hdrs 
 	inventario.h
 	inventario_plugin.h
-	export_inv.h
 	../fabaria/databasesql.h
 	../fabaria/defines.h
 	../fabaria/queryexception.h
+	../fabaria/settingsmanager.h
 )
 
 
@@ -51,6 +61,9 @@ set(inventario_srcs
 	export_inv.cpp
 	../fabaria/databasesql.cpp
 	../fabaria/defines.cpp
+	../fabaria/modello_html.cpp
+	../fabaria/settingsmanager.cpp
+	../fabaria/stampa_comune.cpp
 )
 
 IF(WIN32)
@@ -62,7 +75,7 @@ IF(WIN64)
 ADD_DEFINITIONS(-D_X64)
 ENDIF(WIN64)
 
-LINK_LIBRARIES(-lpthread Qt5::Widgets Qt5::Gui Qt5::Core Qt5::Sql Qt5::PrintSupport  )
+LINK_LIBRARIES(-lpthread xlsx_fabaria Qt5::Widgets Qt5::Gui Qt5::Core Qt5::Sql Qt5::PrintSupport  )
 
 
 ADD_LIBRARY( inventario SHARED ${inventario_srcs} ${inventario_ui_hdrs} ${inventario_mocs} ${RESOURCE_FILES})

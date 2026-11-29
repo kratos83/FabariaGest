@@ -54,6 +54,6 @@ QCheckBox* checkdatabase_plugin::box() const
 }
 QIcon checkdatabase_plugin::icona() {
     QIcon m_icona;
-    m_icona.addFile(":/images/svn-commit.png",QSize(48,48));
+    m_icona = QIcon::fromTheme("conferma");
     return m_icona;
 }
