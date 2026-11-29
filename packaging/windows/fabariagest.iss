@@ -34,7 +34,7 @@ RestartApplications=no
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [Tasks]
-Name: "database"; Description: "Prepara il database su questo computer (sul computer che conserva i dati)"; GroupDescription: "Database:"
+Name: "database"; Description: "Prepara il database su questo computer (i dati già presenti si conservano)"; GroupDescription: "Database:"
 Name: "database\rete"; Description: "Permetti il collegamento da altri computer della rete"; Flags: unchecked
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
