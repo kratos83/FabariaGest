@@ -44,6 +44,47 @@ tar -xf "$sorgenti" -C "$LAVORO/qtbase" --strip-components=1
 driver=$(find "$LAVORO/qtbase" -name libqsqlmysql.dylib | head -1)
 [ -n "$driver" ]
 
+#----- librerie sfuggite a macdeployqt
+# Non copia quelle che una libreria richiama con un percorso relativo (per esempio
+# libbrotlidec richiama libbrotlicommon): si aggiungono finche' non ne mancano
+aggiungi_mancanti() {
+    local contenuto=$1 nuove=1 file proprio dipendenza destinazione origine altra homebrew
+    homebrew=$(brew --prefix)
+    while [ $nuove = 1 ]; do
+        nuove=0
+        while IFS= read -r -d '' file; do
+            # il nome che una libreria da' a se stessa non e' una dipendenza
+            proprio=$(otool -D "$file" 2>/dev/null | sed -n '2p' || true)
+            while IFS= read -r dipendenza; do
+                [ "$dipendenza" != "$proprio" ] || continue
+                case $dipendenza in
+                    @rpath/*) destinazione=$contenuto/Frameworks/${dipendenza#@rpath/} ;;
+                    @loader_path/*) destinazione=$(dirname "$file")/${dipendenza#@loader_path/} ;;
+                    @executable_path/*) destinazione=$contenuto/MacOS/${dipendenza#@executable_path/} ;;
+                    *) continue ;;
+                esac
+                [ ! -e "$destinazione" ] || continue
+                # con @rpath la libreria puo' stare accanto a chi la richiama
+                [[ $dipendenza != @rpath/* || ! -e $(dirname "$file")/${dipendenza#@rpath/} ]] || continue
+                origine=$(find -L "$homebrew/lib" "$homebrew"/opt/*/lib -maxdepth 1 \
+                          -name "$(basename "$dipendenza")" 2>/dev/null | sed -n '1p' || true)
+                [ -n "$origine" ] || { echo "Manca $dipendenza, richiesta da $file" >&2; exit 1; }
+                echo "Si aggiunge $origine, richiesta da $(basename "$file")"
+                mkdir -p "$(dirname "$destinazione")"
+                cp -L "$origine" "$destinazione"
+                chmod u+w "$destinazione"
+                install_name_tool -id "@rpath/$(basename "$destinazione")" "$destinazione"
+                # quello che richiede a sua volta si cerca al giro successivo
+                while IFS= read -r altra; do
+                    install_name_tool -change "$altra" "@rpath/$(basename "$altra")" "$destinazione"
+                done < <(otool -L "$destinazione" | awk -v h="$homebrew/" '/^[[:space:]]/ && index($1, h) == 1 {print $1}')
+                nuove=1
+            done < <(otool -L "$file" 2>/dev/null | awk '/^[[:space:]]/ && !/, weak/ {print $1}')
+        done < <(find "$contenuto/Frameworks" "$contenuto/PlugIns" -type f \
+                 \( -name '*.dylib' -o -name '*.so' -o -perm -u+x \) -print0)
+    done
+}
+
 #----- le due applicazioni complete di librerie
 completa() {
     local app=$1 contenuto=$1/Contents
@@ -63,6 +104,7 @@ completa() {
     done
     "$QT/bin/macdeployqt" "$app" -qmldir="$RADICE/fabaria/qml" -libpath="$LAVORO/programma/lib" \
         -libpath="$CONNETTORE/lib" -libpath="$(brew --prefix)/lib" "${aggiunte[@]}"
+    aggiungi_mancanti "$contenuto"
     # Dopo le modifiche serve di nuovo una firma, anche se anonima: prima ogni
     # libreria, poi l'applicazione
     find "$contenuto/Frameworks" "$contenuto/PlugIns" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 \
