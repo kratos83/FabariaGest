@@ -189,9 +189,12 @@ try {
     }
     else {
         Stop-Service -Name $servizio -Force -ErrorAction SilentlyContinue
-        # Il servizio segue la cartella in cui si trova ora il programma
-        Esegui 'sc.exe' @('config', $servizio, 'binPath=',
-            "`"$(Join-Path $bin 'mariadbd.exe')`" `"--defaults-file=$configurazione`" $servizio")
+        # Il servizio segue la cartella in cui si trova ora il programma. Non si usa
+        # sc.exe: PowerShell 5.1 gli passa male gli argomenti che contengono virgolette
+        $comando = "`"$(Join-Path $bin 'mariadbd.exe')`" `"--defaults-file=$configurazione`" $servizio"
+        $esito = Get-CimInstance Win32_Service -Filter "Name='$servizio'" |
+            Invoke-CimMethod -MethodName Change -Arguments @{ PathName = $comando }
+        if ($esito.ReturnValue -ne 0) { throw "Il servizio non si aggiorna (codice $($esito.ReturnValue))" }
     }
 
     # Senza il consenso il server ascolta soltanto questo computer

@@ -16,6 +16,10 @@ NOME=it.codelinsoft.fabariagest.mariadb
 PLIST=/Library/LaunchDaemons/$NOME.plist
 SOCKET=/tmp/mysql.sock
 PORTA=3306
+# La cartella temporanea dell'installatore non e' accessibile all'utente del server
+export TMPDIR=/tmp
+# Segna che il database e' stato scelto: la voce della rete puo' venire prima o dopo
+: > "$BASE/configurato"
 
 # I comandi che creano il database e i suoi utenti, validi per MariaDB e MySQL.
 # Con il consenso per la rete la password per gli altri computer e' in $segreta

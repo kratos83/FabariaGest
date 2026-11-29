@@ -72,7 +72,9 @@ $segreta = 'Prova con \spazi e # segni 42!'
 & (Join-Path $binari 'mariadb-install-db.exe') "--datadir=$altro" '--service=ServerEsistente' '--password=Provvisoria42!' '--port=3306'
 if ($LASTEXITCODE -ne 0) { throw 'preparazione del server di prova' }
 Start-Service ServerEsistente
-$sql = "ALTER USER 'root'@'localhost' IDENTIFIED BY '$($segreta -replace '\\', '\\')';"
+$sql = ('localhost', '127.0.0.1', '::1' | ForEach-Object {
+        "ALTER USER IF EXISTS 'root'@'$_' IDENTIFIED BY '$($segreta -replace '\\', '\\')';"
+    }) -join ' '
 $sql | & (Join-Path $binari 'mariadb.exe') --no-defaults -h localhost -u root '-pProvvisoria42!'
 if ($LASTEXITCODE -ne 0) { throw 'password del server di prova' }
 Stop-Service ServerEsistente

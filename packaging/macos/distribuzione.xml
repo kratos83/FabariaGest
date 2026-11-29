@@ -5,9 +5,9 @@
     <domains enable_localSystem="true"/>
     <choices-outline>
         <line choice="programma"/>
-        <line choice="database">
-            <line choice="rete"/>
-        </line>
+        <!-- Non annidare: macOS ricaverebbe la scelta del database da quella della rete -->
+        <line choice="database"/>
+        <line choice="rete"/>
     </choices-outline>
     <choice id="programma" title="FabariaGest" enabled="false" start_selected="true"
             description="Il programma e gli strumenti del database.">

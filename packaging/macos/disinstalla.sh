@@ -6,7 +6,7 @@ set -eu
 BASE=/Library/FabariaGest
 PLIST=/Library/LaunchDaemons/it.codelinsoft.fabariagest.mariadb.plist
 launchctl bootout system "$PLIST" >/dev/null 2>&1 || true
-rm -f "$PLIST" "$BASE/rete"
+rm -f "$PLIST" "$BASE/rete" "$BASE/configurato"
 rm -rf "/Applications/FabariaGest.app" "/Applications/FabariaGest - Copie di sicurezza.app" "$BASE/mariadb"
 for id in it.codelinsoft.fabariagest it.codelinsoft.fabariagest.mariadb it.codelinsoft.fabariagest.rete \
           it.codelinsoft.fabariagest.database; do

@@ -125,7 +125,7 @@ chmod 755 "$LAVORO"/server/Library/FabariaGest/*.sh
 
 # Una nuova installazione parte senza il consenso per la rete
 printf '#!/bin/sh\nrm -f /Library/FabariaGest/rete\nexit 0\n' > "$LAVORO/script/programma/preinstall"
-printf '#!/bin/sh\nmkdir -p /Library/FabariaGest && touch /Library/FabariaGest/rete\n# Se il database e\047 gia\047 configurato si aggiorna subito, altrimenti ci pensa il suo pacchetto\n[ -f /Library/FabariaGest/my.cnf ] && exec sh /Library/FabariaGest/configura-database.sh\nexit 0\n' \
+printf '#!/bin/sh\nmkdir -p /Library/FabariaGest && touch /Library/FabariaGest/rete\n# Se il database e\047 gia\047 configurato si aggiorna subito, altrimenti ci pensa il suo pacchetto\n[ -f /Library/FabariaGest/configurato ] && exec sh /Library/FabariaGest/configura-database.sh\nexit 0\n' \
     > "$LAVORO/script/rete/postinstall"
 printf '#!/bin/sh\nexec sh /Library/FabariaGest/configura-database.sh\n' > "$LAVORO/script/database/postinstall"
 chmod 755 "$LAVORO"/script/*/*
