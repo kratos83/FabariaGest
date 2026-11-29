@@ -39,1040 +39,810 @@
 **
 ****************************************************************************/
 #include "fattura_elettronica.h"
-#include "documenti.h"
-#include "tipi_documento.h"
-#include "ui_fattura_elettronica.h"
-
+#include "databasesql.h"
 #include "defines.h"
 #include "queryexception.h"
+#include "righe_documento.h"
+#include "settingsmanager.h"
+#include "tipi_documento.h"
 
-/*
- * Classi Qt da utilizzare
- */
+#include <QComboBox>
+#include <QDir>
 #include <QFile>
-#include <QXmlStreamWriter>
-#include <QDataStream>
-#include <QTextStream>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QHeaderView>
 #include <QMessageBox>
-#include "defines.h"
-#include "databasesql.h"
+#include <QPushButton>
+#include <QSaveFile>
+#include <cmath>
 
 using namespace Defines;
 
-fattura_elettronica::fattura_elettronica(QWidget *parent, int id, QSqlRelationalTableModel *model, QModelIndex index) :
-    QDialog(parent)
+namespace {
+
+//Colonne delle tabelle
+enum { RigaDescrizione, RigaQuantita, RigaPrezzo, RigaSconto, RigaImporto, RigaIva, RigaNatura };
+enum { RifTipo, RifNumero, RifData, RifVoce, RifCommessa, RifCup, RifCig };
+enum { DdtNumero, DdtData };
+enum { RataModalita, RataScadenza, RataImporto };
+enum { AllNome, AllDescrizione, AllFile };
+
+const char *const FormatoData = "dd/MM/yyyy";
+
+void riempi(QComboBox *casella, const QList<FatturaPA::Voce> &voci)
+{
+    casella->clear();
+    for(const FatturaPA::Voce &v : voci)
+        casella->addItem(v.codice+" - "+v.descrizione, v.codice);
+}
+
+void scegli(QComboBox *casella, const QString &codice)
+{
+    casella->setCurrentIndex(qMax(0, casella->findData(codice)));
+}
+
+QString scelto(const QComboBox *casella)
+{
+    return casella->currentData().toString();
+}
+
+QString importo(double valore)
+{
+    return QString::number(valore, 'f', 2);
+}
+
+//Fino a cinque decimali, senza zeri inutili
+QString decimale(double valore)
+{
+    QString testo = QString::number(valore, 'f', 5);
+    while(testo.endsWith('0'))
+        testo.chop(1);
+    if(testo.endsWith('.'))
+        testo.chop(1);
+    return testo;
+}
+
+QTableWidgetItem *cella(QTableWidget *tabella, int riga, int colonna, const QString &testo, bool modificabile = true)
+{
+    QTableWidgetItem *voce = new QTableWidgetItem(testo);
+    if(!modificabile)
+        voce->setFlags(voce->flags() & ~Qt::ItemIsEditable);
+    voce->setToolTip(testo);
+    tabella->setItem(riga, colonna, voce);
+    return voce;
+}
+
+QString testo(const QTableWidget *tabella, int riga, int colonna)
+{
+    const QTableWidgetItem *voce = tabella->item(riga, colonna);
+    return voce ? voce->text().trimmed() : QString();
+}
+
+QComboBox *casella(const QTableWidget *tabella, int riga, int colonna)
+{
+    return qobject_cast<QComboBox*>(tabella->cellWidget(riga, colonna));
+}
+
+QDate data(const QString &testo)
+{
+    return RigheDocumento::leggiData(testo);
+}
+
+void larghezze(QTableWidget *tabella, int larga)
+{
+    tabella->verticalHeader()->setVisible(false);
+    tabella->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    tabella->horizontalHeader()->setSectionResizeMode(larga, QHeaderView::Stretch);
+}
+
+void elenca(QWidget *parent, QMessageBox::Icon icona, const QString &titolo, const QStringList &voci)
+{
+    QMessageBox box(parent);
+    box.setWindowTitle("FabariaGest");
+    box.setIcon(icona);
+    box.setText(titolo);
+    box.setInformativeText(QStringList(voci.mid(0, 15)).join("\n\n"));
+    if(voci.size() > 15)
+        box.setDetailedText(voci.join("\n"));
+    box.exec();
+}
+
+}
+
+fattura_elettronica::fattura_elettronica(QWidget *parent, int numero, int anno) :
+    QDialog(parent),
+    dati(FatturaPA::carica(numero, anno))
 {
     setupUi(this);
-    
-    id_fatture = id;
-    modello = model;
-    indice = index;
-	
-    leggi_comuni();
-    leggi_nazioni();
-    leggi_cap();
-    file_salvato();
-    combo_regime_fiscale();
-    combo_cc_cp();
-    combo_doc();
-    combo_mod_pagam();
-    provincie();
-    caus_pagam_rit();
-    vis_allegati();
-    id_paese->setCurrentIndex(111);
-    id_ced_prest->setCurrentIndex(111);
-    id_ced_prest_2->setCurrentIndex(111);
-    naz->setCurrentIndex(111);
-    naz_2->setCurrentIndex(111);
-    naz_cess->setCurrentIndex(111);
-    lista_file->setViewMode(QListWidget::IconMode);
-    lista_file->sortItems(Qt::AscendingOrder);
-    vis_sede_legale(false);
-    vis_dati_ritenuta(false);
-    //Date inizializzate
-    data_doc->setCalendarPopup(true);
-    data_conv_ddt->setDate(QDate::currentDate());
-    data_conv_ddt->setCalendarPopup(true);
-    data_ordini_acq->setDate(QDate::currentDate());
-    data_ordini_acq->setCalendarPopup(true);
-    dateEdit_2->setDate(QDate::currentDate());
-    dateEdit_2->setCalendarPopup(true);
-    data_convenzione->setDate(QDate::currentDate());
-    data_convenzione->setCalendarPopup(true);
-    data_ric->setDate(QDate::currentDate());
-    data_ric->setCalendarPopup(true);
 
-    //Esci dalla fattura elettronica
-    connect(esci,SIGNAL(clicked()),this,SLOT(close()));
-    esci->setShortcut(qApp->translate("fattura_elettronica","Ctrl+E"));
-    
-    //Salva fattura ellettronica
-    connect(export_xml,SIGNAL(clicked()),this,SLOT(scrivi_fattura_xml()));
-    export_xml->setShortcut(qApp->translate("fattura_elettronica","Ctrl+F"));
-    
-    connect(cap,SIGNAL(currentIndexChanged(int)),this,SLOT(inst_cap()));
-    connect(cap_2,SIGNAL(currentIndexChanged(int)),this,SLOT(inst_cap_2()));
-    connect(cap_cess,SIGNAL(currentIndexChanged(int)),this,SLOT(inst_cap_cess()));
-    connect(sede_legale,SIGNAL(clicked(bool)),this,SLOT(vis_sede_legale(bool)));
-    connect(ritenuta,SIGNAL(clicked(bool)),this,SLOT(vis_dati_ritenuta(bool)));
-    connect(pers_giud,SIGNAL(clicked(bool)),this,SLOT(per_giud_fis_ced(bool)));
-    connect(pers_fis,SIGNAL(clicked(bool)),this,SLOT(per_giud_fis_ced(bool)));
-    connect(tabWidget_3,SIGNAL(currentChanged(int)),this,SLOT(tab_number(int)));
-    connect(pers_giud_cess,SIGNAL(clicked(bool)),this,SLOT(per_giud_fis_cess(bool)));
-    connect(pers_fisica_cess,SIGNAL(clicked(bool)),this,SLOT(per_giud_fis_cess(bool)));
-    connect(pers_giud_rap_fis,SIGNAL(clicked(bool)),this,SLOT(per_giud_fis_rapp(bool)));
-    connect(pers_fis_rapp_fis,SIGNAL(clicked(bool)),this,SLOT(per_giud_fis_rapp(bool)));
-}
+    formato->addItem(tr("Privato: azienda, professionista o consumatore"), FatturaPA::Privati);
+    formato->addItem(tr("Pubblica amministrazione"), FatturaPA::PubblicaAmministrazione);
+    riempi(tipo_documento, FatturaPA::tipiDocumento());
+    riempi(esigibilita, FatturaPA::esigibilitaIva());
+    riempi(rit_tipo, FatturaPA::tipiRitenuta());
+    riempi(rit_causale, FatturaPA::causaliRitenuta());
+    riempi(cassa_tipo, FatturaPA::tipiCassa());
+    riempi(cassa_natura, FatturaPA::nature());
+    cassa_natura->insertItem(0, tr("(con IVA a zero scegliere)"), QString());
+    riempi(regime, FatturaPA::regimiFiscali());
+    riempi(condizioni, FatturaPA::condizioniPagamento());
+    condizioni->insertItem(0, tr("Secondo il numero di rate"), QString());
+    socio_unico->addItem(tr("Non indicato"), QString());
+    socio_unico->addItem(tr("Socio unico"), "SU");
+    socio_unico->addItem(tr("Più soci"), "SM");
+    liquidazione->addItem(tr("Non in liquidazione"), "LN");
+    liquidazione->addItem(tr("In liquidazione"), "LS");
+    data_documento->setCalendarPopup(true);
+    causale->setMaximumHeight(90);
 
-void fattura_elettronica::leggi_nazioni()
-{
-  QSqlQuery query = DatabaseSql::selectQueryExec("select * from paesi");
+    larghezze(tabella_righe, RigaDescrizione);
+    larghezze(tabella_riferimenti, RifCommessa);
+    larghezze(tabella_ddt, DdtNumero);
+    larghezze(tabella_rate, RataModalita);
+    larghezze(tabella_allegati, AllFile);
+    larghezze(tabella_norme, 1);
+    posto_norme->setMaximumHeight(140);
 
-    QStringList list,list_sigla;
-    if(query.isActive())
-    {
-        while(query.next()){
-            list << query.value(0).toString();
-            list_sigla << query.value(1).toString();
+    mostra();
+
+    connect(chiudi, &QPushButton::clicked, this, &QDialog::close);
+    connect(controlla, &QPushButton::clicked, this, &fattura_elettronica::mostra_controlli);
+    connect(crea, &QPushButton::clicked, this, &fattura_elettronica::crea_file);
+    connect(salva, &QPushButton::clicked, this, &fattura_elettronica::salva_dati);
+    salva->setShortcut(qApp->translate("fattura_elettronica","Ctrl+S"));
+    crea->setShortcut(qApp->translate("fattura_elettronica","Ctrl+F"));
+
+    connect(formato, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](){
+        scegli(esigibilita, scelto(formato) == FatturaPA::PubblicaAmministrazione ? "S" : "I");
+        applica_formato();
+        aggiorna();
+    });
+    connect(cli_nazione, &QLineEdit::textEdited, this, &fattura_elettronica::nazione_cambiata);
+    for(QGroupBox *gruppo : {gruppo_ritenuta, gruppo_cassa, gruppo_bollo})
+        connect(gruppo, &QGroupBox::toggled, this, &fattura_elettronica::aggiorna);
+    for(QDoubleSpinBox *numerico : {rit_aliquota, cassa_aliquota, cassa_iva, bollo_importo})
+        connect(numerico, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
+                &fattura_elettronica::aggiorna);
+    for(QComboBox *scelta : {esigibilita, cassa_natura})
+        connect(scelta, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &fattura_elettronica::aggiorna);
+    for(QCheckBox *spunta : {cassa_ritenuta, bollo_addebito})
+        connect(spunta, &QCheckBox::toggled, this, &fattura_elettronica::aggiorna);
+    //Un importo scritto a mano resta com'e'
+    connect(tabella_rate, &QTableWidget::cellChanged, this, [this](int, int colonna){
+        if(pronta && colonna == RataImporto){
+            rateAutomatiche = false;
+            aggiorna();
         }
-        id_paese->addItems(list);
-        id_ced_prest->addItems(list);
-        id_ced_prest_2->addItems(list);
-        naz->addItems(list_sigla);
-        naz_2->addItems(list_sigla);
-        naz_cess->addItems(list_sigla);
-    }
+    });
 
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    id_paese->setCompleter(complete);
-    id_ced_prest->setCompleter(complete);
-    id_ced_prest_2->setCompleter(complete);
-    QCompleter *m_complete = new QCompleter(list_sigla,this);
-    m_complete->setCaseSensitivity(Qt::CaseInsensitive);
-    naz->setCompleter(m_complete);
-    naz_2->setCompleter(m_complete);
-    naz_cess->setCompleter(m_complete);
+    connect(aggiungi_riferimento_b, &QPushButton::clicked, this, &fattura_elettronica::aggiungi_riferimento);
+    connect(togli_riferimento, &QPushButton::clicked, this, [this](){ togli_riga(tabella_riferimenti); });
+    connect(aggiungi_ddt_b, &QPushButton::clicked, this, &fattura_elettronica::aggiungi_ddt);
+    connect(togli_ddt, &QPushButton::clicked, this, [this](){ togli_riga(tabella_ddt); });
+    connect(aggiungi_rata_b, &QPushButton::clicked, this, &fattura_elettronica::aggiungi_rata);
+    connect(togli_rata, &QPushButton::clicked, this, [this](){ togli_riga(tabella_rate); aggiorna(); });
+    connect(ripartisci, &QPushButton::clicked, this, [this](){
+        rateAutomatiche = true;
+        aggiorna();
+    });
+    connect(aggiungi_allegato, &QPushButton::clicked, this, &fattura_elettronica::aggiungi_allegati);
+    connect(togli_allegato, &QPushButton::clicked, this, [this](){ togli_riga(tabella_allegati); });
+
+    pronta = true;
+    aggiorna();
 }
 
-void fattura_elettronica::leggi_cap()
-{
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni");
+//-------------------------------------------------------------------------
+// Dalla fattura alla finestra
+//-------------------------------------------------------------------------
 
-    QStringList list;
-    if(query.isActive())
-    {
-        while(query.next()){
-            list << query.value(2).toString();
+void fattura_elettronica::mostra()
+{
+    using namespace FatturaPA;
+    const Fattura &f = dati.fattura;
+    const Documento &d = f.documento;
+
+    sottotitolo->setText(tr("%1 n. %2 del %3").arg(Tipi::nome(dati.origine.tipo)).arg(dati.origine.numero)
+                         .arg(d.data.toString(FormatoData)));
+    QStringList avvisi = dati.note;
+    if(!dati.inviiPrecedenti.isEmpty())
+        avvisi << tr("File già creati per questa fattura: %1").arg(dati.inviiPrecedenti.mid(0, 3).join(", "));
+    note->setText(avvisi.join("\n"));
+    note->setVisible(!avvisi.isEmpty());
+
+    const Trasmissione &t = f.trasmissione;
+    scegli(formato, t.formato);
+    codice_destinatario->setText(t.codiceDestinatario);
+    pec->setText(t.pec);
+    tras_paese->setText(t.paese);
+    tras_codice->setText(t.codice);
+    progressivo->setText(t.progressivo);
+
+    const Soggetto &c = f.cliente.soggetto;
+    cli_denominazione->setText(c.denominazione);
+    cli_nome->setText(c.nome);
+    cli_cognome->setText(c.cognome);
+    cli_paese->setText(c.paese);
+    cli_piva->setText(c.partitaIva);
+    cli_cf->setText(c.codiceFiscale);
+    const Sede &s = f.cliente.sede;
+    cli_indirizzo->setText(s.indirizzo);
+    cli_civico->setText(s.civico);
+    cli_cap->setText(s.cap);
+    cli_comune->setText(s.comune);
+    cli_provincia->setText(s.provincia);
+    cli_nazione->setText(s.nazione);
+
+    const Cedente &a = f.cedente;
+    az_denominazione->setText(a.soggetto.denominazione);
+    az_nome->setText(a.soggetto.nome);
+    az_cognome->setText(a.soggetto.cognome);
+    az_piva->setText(a.soggetto.partitaIva);
+    az_cf->setText(a.soggetto.codiceFiscale);
+    scegli(regime, a.regime);
+    az_indirizzo->setText(a.sede.indirizzo);
+    az_cap->setText(a.sede.cap);
+    az_comune->setText(a.sede.comune);
+    az_provincia->setText(a.sede.provincia);
+    az_telefono->setText(a.telefono);
+    az_email->setText(a.email);
+    rea_ufficio->setText(a.reaUfficio);
+    rea_numero->setText(a.reaNumero);
+    capitale->setValue(a.capitaleSociale);
+    scegli(socio_unico, a.socioUnico);
+    scegli(liquidazione, a.liquidazione);
+
+    scegli(tipo_documento, d.tipo);
+    numero_documento->setText(d.numero);
+    data_documento->setDate(d.data);
+    scegli(esigibilita, d.esigibilita);
+    causale->setPlainText(d.causale);
+    gruppo_ritenuta->setChecked(d.ritenuta.presente);
+    scegli(rit_tipo, d.ritenuta.tipo);
+    rit_aliquota->setValue(d.ritenuta.aliquota);
+    scegli(rit_causale, d.ritenuta.causale);
+    gruppo_cassa->setChecked(d.cassa.presente);
+    scegli(cassa_tipo, d.cassa.tipo);
+    cassa_aliquota->setValue(d.cassa.aliquota);
+    cassa_iva->setValue(d.cassa.aliquotaIva);
+    scegli(cassa_natura, d.cassa.natura);
+    cassa_ritenuta->setChecked(d.cassa.ritenuta);
+    gruppo_bollo->setChecked(d.bollo);
+    bollo_importo->setValue(d.importoBollo);
+    bollo_addebito->setChecked(scelteSalvate(dati.origine).addebitaBollo);
+
+    for(const Riga &r : f.righe){
+        const int riga = tabella_righe->rowCount();
+        tabella_righe->insertRow(riga);
+        cella(tabella_righe, riga, RigaDescrizione, r.descrizione, false);
+        cella(tabella_righe, riga, RigaQuantita, r.quantita == 0 ? QString() : decimale(r.quantita), false);
+        cella(tabella_righe, riga, RigaPrezzo, decimale(r.prezzoUnitario), false);
+        cella(tabella_righe, riga, RigaSconto, r.sconto == 0 ? QString() : decimale(r.sconto), false);
+        cella(tabella_righe, riga, RigaImporto, importo(r.totale), false);
+        cella(tabella_righe, riga, RigaIva, decimale(r.iva), false);
+        if(qFuzzyIsNull(r.iva)){
+            QComboBox *natura = new QComboBox(tabella_righe);
+            riempi(natura, nature());
+            natura->insertItem(0, tr("(scegliere)"), QString());
+            scegli(natura, r.natura);
+            connect(natura, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &fattura_elettronica::aggiorna);
+            tabella_righe->setCellWidget(riga, RigaNatura, natura);
         }
-        cap->addItems(list);
-        cap_2->addItems(list);
-        cap_cess->addItems(list);
+        else
+            cella(tabella_righe, riga, RigaNatura, QString(), false);
     }
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    cap->setCompleter(complete);
-    cap_2->setCompleter(complete);
-    cap_cess->setCompleter(complete);
+    norme = f.riferimentiNormativi;
+
+    for(const Riferimento &r : d.riferimenti)
+        mostra_riferimento(r);
+    for(const Ddt &ddt : d.ddt)
+        mostra_ddt(ddt);
+    const Trasporto &trasporto = d.trasporto;
+    gruppo_trasporto->setChecked(trasporto.presente);
+    tr_mezzo->setText(trasporto.mezzo);
+    tr_causale->setText(trasporto.causale);
+    tr_aspetto->setText(trasporto.aspetto);
+    tr_colli->setValue(trasporto.colli);
+    tr_peso_lordo->setValue(trasporto.pesoLordo);
+    tr_peso_netto->setValue(trasporto.pesoNetto);
+    tr_inizio->setText(trasporto.inizio.toString(FormatoData));
+
+    const Pagamento &p = f.pagamento;
+    gruppo_pagamento->setChecked(p.presente);
+    scegli(condizioni, p.condizioni);
+    beneficiario->setText(p.beneficiario);
+    istituto->setText(p.istituto);
+    iban->setText(p.iban);
+    double somma = 0;
+    for(const Rata &r : p.rate){
+        mostra_rata(r);
+        somma += r.importo;
+    }
+    //Se le rate coprono l'intera fattura seguono ritenuta e scissione dei pagamenti
+    Fattura semplice = f;
+    semplice.documento = Documento();
+    for(Riga &r : semplice.righe)
+        r.ritenuta = false;
+    rateAutomatiche = std::fabs(somma - totali(semplice).documento) < 0.011
+            || std::fabs(somma - totali(f).daPagare) < 0.011;
+
+    for(const Allegato &allegato : f.allegati)
+        mostra_allegato(allegato);
+
+    applica_formato();
 }
 
-void fattura_elettronica::leggi_comuni()
+void fattura_elettronica::mostra_riferimento(const FatturaPA::Riferimento &r)
 {
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni");
+    const int riga = tabella_riferimenti->rowCount();
+    tabella_riferimenti->insertRow(riga);
+    QComboBox *tipo = new QComboBox(tabella_riferimenti);
+    tipo->addItems(QStringList() << tr("Ordine di acquisto") << tr("Contratto") << tr("Convenzione")
+                                 << tr("Ricezione") << tr("Fattura collegata"));
+    tipo->setCurrentIndex(r.tipo);
+    tabella_riferimenti->setCellWidget(riga, RifTipo, tipo);
+    cella(tabella_riferimenti, riga, RifNumero, r.documento);
+    cella(tabella_riferimenti, riga, RifData, r.data.toString(FormatoData));
+    cella(tabella_riferimenti, riga, RifVoce, r.numItem);
+    cella(tabella_riferimenti, riga, RifCommessa, r.commessa);
+    cella(tabella_riferimenti, riga, RifCup, r.cup);
+    cella(tabella_riferimenti, riga, RifCig, r.cig);
+}
 
-    QStringList list;
-    if(query.isActive())
-    {
-        while(query.next()){
-            list << query.value(0).toString();
+void fattura_elettronica::mostra_ddt(const FatturaPA::Ddt &ddt)
+{
+    const int riga = tabella_ddt->rowCount();
+    tabella_ddt->insertRow(riga);
+    cella(tabella_ddt, riga, DdtNumero, ddt.numero);
+    cella(tabella_ddt, riga, DdtData, ddt.data.toString(FormatoData));
+}
+
+void fattura_elettronica::mostra_rata(const FatturaPA::Rata &r)
+{
+    const QSignalBlocker blocco(tabella_rate);
+    const int riga = tabella_rate->rowCount();
+    tabella_rate->insertRow(riga);
+    QComboBox *modalita = new QComboBox(tabella_rate);
+    riempi(modalita, FatturaPA::modalitaPagamento());
+    scegli(modalita, r.modalita);
+    tabella_rate->setCellWidget(riga, RataModalita, modalita);
+    cella(tabella_rate, riga, RataScadenza, r.scadenza.toString(FormatoData));
+    cella(tabella_rate, riga, RataImporto, importo(r.importo));
+}
+
+void fattura_elettronica::mostra_allegato(const FatturaPA::Allegato &a)
+{
+    const int riga = tabella_allegati->rowCount();
+    tabella_allegati->insertRow(riga);
+    cella(tabella_allegati, riga, AllNome, a.nome);
+    cella(tabella_allegati, riga, AllDescrizione, a.descrizione);
+    cella(tabella_allegati, riga, AllFile, a.percorso, false);
+}
+
+//Una riga della tabella delle norme per ogni natura presente nella fattura
+void fattura_elettronica::mostra_norme(const FatturaPA::Fattura &f)
+{
+    QStringList presenti;
+    for(const FatturaPA::Riepilogo &r : FatturaPA::totali(f).riepilogo)
+        if(!r.natura.isEmpty() && !presenti.contains(r.natura))
+            presenti << r.natura;
+    QStringList mostrate;
+    for(int i = 0; i < tabella_norme->rowCount(); ++i)
+        mostrate << testo(tabella_norme, i, 0);
+    if(presenti == mostrate)
+        return;
+    for(int i = 0; i < tabella_norme->rowCount(); ++i)
+        norme[testo(tabella_norme, i, 0)] = testo(tabella_norme, i, 1);
+    tabella_norme->setRowCount(presenti.size());
+    for(int i = 0; i < presenti.size(); ++i){
+        cella(tabella_norme, i, 0, presenti.at(i), false);
+        cella(tabella_norme, i, 1, norme.value(presenti.at(i)));
+    }
+}
+
+//-------------------------------------------------------------------------
+// Dalla finestra alla fattura
+//-------------------------------------------------------------------------
+
+FatturaPA::Fattura fattura_elettronica::raccogli() const
+{
+    using namespace FatturaPA;
+    Fattura f = dati.fattura;
+    auto scritto = [](const QLineEdit *campo){ return campo->text().trimmed(); };
+    auto maiuscolo = [](const QLineEdit *campo){ return campo->text().trimmed().toUpper(); };
+
+    Trasmissione &t = f.trasmissione;
+    t.formato = scelto(formato);
+    t.codiceDestinatario = maiuscolo(codice_destinatario);
+    t.pec = t.formato == Privati ? scritto(pec) : QString();
+    t.paese = maiuscolo(tras_paese);
+    t.codice = maiuscolo(tras_codice);
+    t.progressivo = scritto(progressivo);
+    t.telefono = scritto(az_telefono);
+    t.email = scritto(az_email);
+
+    Cedente &a = f.cedente;
+    a.soggetto.denominazione = scritto(az_denominazione);
+    a.soggetto.nome = scritto(az_nome);
+    a.soggetto.cognome = scritto(az_cognome);
+    a.soggetto.partitaIva = maiuscolo(az_piva);
+    a.soggetto.codiceFiscale = maiuscolo(az_cf);
+    a.regime = scelto(regime);
+    a.sede.indirizzo = scritto(az_indirizzo);
+    a.sede.cap = scritto(az_cap);
+    a.sede.comune = scritto(az_comune);
+    a.sede.provincia = maiuscolo(az_provincia);
+    a.telefono = scritto(az_telefono);
+    a.email = scritto(az_email);
+    a.reaUfficio = maiuscolo(rea_ufficio);
+    a.reaNumero = scritto(rea_numero);
+    a.capitaleSociale = capitale->value();
+    a.socioUnico = scelto(socio_unico);
+    a.liquidazione = scelto(liquidazione);
+
+    Soggetto &c = f.cliente.soggetto;
+    c.denominazione = scritto(cli_denominazione);
+    c.nome = scritto(cli_nome);
+    c.cognome = scritto(cli_cognome);
+    c.paese = maiuscolo(cli_paese);
+    c.partitaIva = maiuscolo(cli_piva);
+    c.codiceFiscale = maiuscolo(cli_cf);
+    Sede &s = f.cliente.sede;
+    s.indirizzo = scritto(cli_indirizzo);
+    s.civico = scritto(cli_civico);
+    s.cap = scritto(cli_cap);
+    s.comune = scritto(cli_comune);
+    s.provincia = maiuscolo(cli_provincia);
+    s.nazione = maiuscolo(cli_nazione);
+
+    Documento &d = f.documento;
+    d.tipo = scelto(tipo_documento);
+    d.numero = scritto(numero_documento);
+    d.data = data_documento->date();
+    d.esigibilita = scelto(esigibilita);
+    d.causale = causale->toPlainText().trimmed();
+    d.ritenuta.presente = gruppo_ritenuta->isChecked();
+    d.ritenuta.tipo = scelto(rit_tipo);
+    d.ritenuta.aliquota = rit_aliquota->value();
+    d.ritenuta.causale = scelto(rit_causale);
+    d.cassa.presente = gruppo_cassa->isChecked();
+    d.cassa.tipo = scelto(cassa_tipo);
+    d.cassa.aliquota = cassa_aliquota->value();
+    d.cassa.aliquotaIva = cassa_iva->value();
+    d.cassa.natura = scelto(cassa_natura);
+    d.cassa.ritenuta = d.ritenuta.presente && cassa_ritenuta->isChecked();
+    d.bollo = gruppo_bollo->isChecked();
+    d.importoBollo = bollo_importo->value();
+
+    for(int i = 0; i < f.righe.size() && i < tabella_righe->rowCount(); ++i){
+        Riga &r = f.righe[i];
+        if(const QComboBox *natura = casella(tabella_righe, i, RigaNatura))
+            r.natura = scelto(natura);
+        //La ritenuta si applica al compenso, non alle spese
+        r.ritenuta = d.ritenuta.presente && r.tipoCessione != "AC";
+    }
+    if(d.bollo && bollo_addebito->isChecked())
+        f.righe << rigaBollo(d.importoBollo);
+    for(int i = 0; i < tabella_norme->rowCount(); ++i)
+        f.riferimentiNormativi[testo(tabella_norme, i, 0)] = testo(tabella_norme, i, 1);
+
+    d.riferimenti.clear();
+    for(int i = 0; i < tabella_riferimenti->rowCount(); ++i){
+        Riferimento r;
+        r.tipo = Riferimento::Tipo(casella(tabella_riferimenti, i, RifTipo)->currentIndex());
+        r.documento = testo(tabella_riferimenti, i, RifNumero);
+        r.data = ::data(testo(tabella_riferimenti, i, RifData));
+        r.numItem = testo(tabella_riferimenti, i, RifVoce);
+        r.commessa = testo(tabella_riferimenti, i, RifCommessa);
+        r.cup = testo(tabella_riferimenti, i, RifCup).toUpper();
+        r.cig = testo(tabella_riferimenti, i, RifCig).toUpper();
+        //Una riga lasciata del tutto vuota non conta
+        if(!(r.documento+r.numItem+r.commessa+r.cup+r.cig).isEmpty() || r.data.isValid())
+            d.riferimenti << r;
+    }
+    d.ddt.clear();
+    for(int i = 0; i < tabella_ddt->rowCount(); ++i){
+        Ddt ddt;
+        ddt.numero = testo(tabella_ddt, i, DdtNumero);
+        ddt.data = ::data(testo(tabella_ddt, i, DdtData));
+        if(!ddt.numero.isEmpty() || ddt.data.isValid())
+            d.ddt << ddt;
+    }
+    Trasporto &trasporto = d.trasporto;
+    trasporto.presente = gruppo_trasporto->isChecked();
+    trasporto.mezzo = scritto(tr_mezzo);
+    trasporto.causale = scritto(tr_causale);
+    trasporto.aspetto = scritto(tr_aspetto);
+    trasporto.colli = tr_colli->value();
+    trasporto.pesoLordo = tr_peso_lordo->value();
+    trasporto.pesoNetto = tr_peso_netto->value();
+    trasporto.inizio = ::data(scritto(tr_inizio));
+
+    Pagamento &p = f.pagamento;
+    p.presente = gruppo_pagamento->isChecked();
+    p.condizioni = scelto(condizioni);
+    p.beneficiario = scritto(beneficiario);
+    p.istituto = scritto(istituto);
+    p.iban = scritto(iban);
+    p.rate.clear();
+    for(int i = 0; i < tabella_rate->rowCount(); ++i){
+        Rata r;
+        r.modalita = scelto(casella(tabella_rate, i, RataModalita));
+        r.scadenza = ::data(testo(tabella_rate, i, RataScadenza));
+        r.importo = centesimi(RigheDocumento::numero(testo(tabella_rate, i, RataImporto)));
+        p.rate << r;
+    }
+
+    f.allegati.clear();
+    for(int i = 0; i < tabella_allegati->rowCount(); ++i){
+        Allegato allegato;
+        allegato.nome = testo(tabella_allegati, i, AllNome);
+        allegato.descrizione = testo(tabella_allegati, i, AllDescrizione);
+        allegato.percorso = testo(tabella_allegati, i, AllFile);
+        f.allegati << allegato;
+    }
+    return f;
+}
+
+FatturaPA::Esito fattura_elettronica::verifica(FatturaPA::Fattura *f) const
+{
+    *f = raccogli();
+    for(FatturaPA::Allegato &a : f->allegati){
+        QFile file(a.percorso);
+        //Un file troppo grande non si legge nemmeno
+        if(file.size() < FatturaPA::DimensioneMassima && file.open(QIODevice::ReadOnly))
+            a.dati = file.readAll();
+        else if(file.size() >= FatturaPA::DimensioneMassima)
+            a.dati = QByteArray(FatturaPA::DimensioneMassima, ' ');
+    }
+    FatturaPA::Esito esito = FatturaPA::controlla(*f);
+
+    //Le date scritte nelle tabelle devono potersi leggere
+    auto date = [&](const QTableWidget *tabella, int colonna, const QString &dove){
+        for(int i = 0; i < tabella->rowCount(); ++i){
+            const QString scritta = testo(tabella, i, colonna);
+            if(!scritta.isEmpty() && !::data(scritta).isValid())
+                esito.errori << tr("%1: la data \"%2\" non è valida (gg/mm/aaaa)").arg(dove, scritta);
         }
-        comune->addItems(list);
-        comune_2->addItems(list);
-        comune_cess->addItems(list);
-    }
-
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    comune->setCompleter(complete);
-    comune_2->setCompleter(complete);
-    comune_cess->setCompleter(complete);
+    };
+    date(tabella_riferimenti, RifData, tr("Riferimenti"));
+    date(tabella_ddt, DdtData, tr("DDT"));
+    date(tabella_rate, RataScadenza, tr("Pagamento"));
+    if(gruppo_trasporto->isChecked() && !tr_inizio->text().trimmed().isEmpty()
+            && !::data(tr_inizio->text()).isValid())
+        esito.errori << tr("Trasporto: la data di inizio non è valida (gg/mm/aaaa)");
+    return esito;
 }
 
-void fattura_elettronica::provincie()
+//-------------------------------------------------------------------------
+// Comportamento
+//-------------------------------------------------------------------------
+
+//Il codice destinatario e la PEC dipendono dal tipo di destinatario
+void fattura_elettronica::applica_formato()
 {
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni");
-
-    QStringList list;
-    if(query.isActive())
-    {
-        while(query.next()){
-        list << query.value(1).toString();
-    }
-        uff_rea->addItems(list);
-    }
-    QCompleter *m_complete = new QCompleter(list,this);
-    m_complete->setCaseSensitivity(Qt::CaseInsensitive);
-    uff_rea->setCompleter(m_complete);
+    const bool pa = scelto(formato) == FatturaPA::PubblicaAmministrazione;
+    QString codice = codice_destinatario->text().trimmed();
+    if(pa && codice.size() != 6)
+        codice.clear();
+    else if(!pa && codice.size() != 7)
+        codice = cli_nazione->text().trimmed().compare("IT", Qt::CaseInsensitive) == 0
+                ? FatturaPA::DestinatarioGenerico : FatturaPA::DestinatarioEstero;
+    codice_destinatario->setMaxLength(pa ? 6 : 7);
+    codice_destinatario->setText(codice);
+    pec->setEnabled(!pa);
+    aiuto_destinatario->setText(pa
+        ? tr("Codice univoco ufficio di sei caratteri, dall'indice delle pubbliche amministrazioni (IPA). "
+             "CIG, CUP e ordine si scrivono nella scheda Riferimenti. Il file va firmato digitalmente "
+             "prima dell'invio.")
+        : tr("Codice di sette caratteri comunicato dal cliente. Se non ne ha uno: 0000000, con la sua PEC "
+             "quando c'è. Per i clienti esteri: XXXXXXX."));
 }
 
-void fattura_elettronica::inst_cap()
-{   
-   QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni where codice='"+Defines::testoSql(cap->currentText())+"'");
-
-    QStringList list;
-    if(query.isActive())
-    {
-        while(query.next()){
-	    
-            comune->setCurrentText(query.value(0).toString());
-            provincia->setText(query.value(1).toString());
-        }
-    }
-}
-
-void fattura_elettronica::inst_cap_2()
-{   
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni where codice='"+Defines::testoSql(cap_2->currentText())+"'");
-
-    QStringList list;
-    if(query.isActive())
-    {
-        while(query.next()){
-	    
-            comune_2->setCurrentText(query.value(0).toString());
-            provincia_2->setText(query.value(1).toString());
-        }
-    }
-}
-
-
-void fattura_elettronica::inst_cap_cess()
+void fattura_elettronica::nazione_cambiata()
 {
-   QSqlQuery query = DatabaseSql::selectQueryExec("select * from comuni where codice='"+Defines::testoSql(cap_cess->currentText())+"'");
+    const QString nazione = cli_nazione->text().trimmed().toUpper();
+    if(nazione.size() != 2)
+        return;
+    cli_paese->setText(nazione);
+    const QString codice = codice_destinatario->text();
+    if(codice == FatturaPA::DestinatarioGenerico || codice == FatturaPA::DestinatarioEstero)
+        codice_destinatario->setText(nazione == "IT" ? FatturaPA::DestinatarioGenerico
+                                                     : FatturaPA::DestinatarioEstero);
+}
 
-    QStringList list;
-    if(query.isActive())
-    {
-        while(query.next()){
-	    
-            comune_cess->setCurrentText(query.value(0).toString());
-            prov->setText(query.value(1).toString());
-        }
+void fattura_elettronica::aggiorna()
+{
+    if(!pronta)
+        return;
+    if(rateAutomatiche)
+        ripartisci_rate();
+    const FatturaPA::Fattura f = raccogli();
+    mostra_norme(f);
+    const FatturaPA::Totali t = FatturaPA::totali(f);
+    QStringList voci;
+    voci << tr("Imponibile %1").arg(importo(t.imponibile)) << tr("IVA %1").arg(importo(t.imposta));
+    if(f.documento.cassa.presente)
+        voci << tr("di cui cassa previdenziale %1").arg(importo(t.cassa));
+    voci << tr("Totale documento %1").arg(importo(t.documento));
+    if(f.documento.ritenuta.presente)
+        voci << tr("Ritenuta %1").arg(importo(t.ritenuta));
+    voci << tr("Da pagare %1").arg(importo(t.daPagare));
+    riepilogo->setText(voci.join("   -   "));
+}
+
+//L'importo da pagare diviso tra le rate in proporzione a quelle presenti
+void fattura_elettronica::ripartisci_rate()
+{
+    const int rate = tabella_rate->rowCount();
+    if(rate == 0)
+        return;
+    const double daPagare = FatturaPA::totali(raccogli()).daPagare;
+    QList<double> pesi;
+    double somma = 0;
+    for(int i = 0; i < rate; ++i){
+        pesi << RigheDocumento::numero(testo(tabella_rate, i, RataImporto));
+        somma += pesi.last();
+    }
+    if(std::fabs(somma - daPagare) < 0.005)
+        return;
+    const QSignalBlocker blocco(tabella_rate);
+    double resto = daPagare;
+    for(int i = 0; i < rate; ++i){
+        const double quota = i == rate-1 ? resto
+                : FatturaPA::centesimi(somma == 0 ? daPagare/rate : daPagare*pesi.at(i)/somma);
+        resto = FatturaPA::centesimi(resto - quota);
+        tabella_rate->item(i, RataImporto)->setText(importo(quota));
     }
 }
 
-void fattura_elettronica::scrivi_fattura_xml()
+void fattura_elettronica::aggiungi_riferimento()
 {
-    QString fileName = QFileDialog::getSaveFileName(this,
-                                           qApp->translate("fattura_elettronica","Salva Xml"), (id_paese->currentText()+id_codice->text()+"_"+progree_invio->text()+".xml"),
-                                           qApp->translate("fattura_elettronica","Xml files (*.xml)"));
-
-        QFile file(fileName);
-        file.open(QIODevice::WriteOnly);
-
-	//Scrivo file xml per fattura PA
-        QXmlStreamWriter xmlWriter(&file);
-        xmlWriter.setAutoFormatting(true);
-        xmlWriter.writeStartDocument(); //Inizializzazione documento
-        QString testo ="xml-stylesheet type=\"text/xsl\" href=\"fatturapa_v1.2.xsl\"";
-        QString txt = "p:FatturaElettronica versione=\"1.1\"";
-        QString xmlns_ds="http://www.w3.org/2000/09/xmldsig#";
-        QString xmlns_p= "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2";
-        QString xmlns_xsi = "http://www.w3.org/2001/XMLSchema-instance";
-        xmlWriter.writeProcessingInstruction(testo);
-        xmlWriter.writeNamespace(xmlns_ds,"ds");
-        xmlWriter.writeNamespace(xmlns_p,"p");
-        xmlWriter.writeNamespace(xmlns_xsi,"xsi");
-        xmlWriter.writeStartElement(txt);
-	//Start Fattura Elettronica
-        xmlWriter.writeStartElement("FatturaElettronicaHeader");
-
-	//Inizio caricamento dati
-        xmlWriter.writeStartElement("DatiTrasmissione");
-        xmlWriter.writeStartElement("IdTrasmittente");
-        xmlWriter.writeTextElement("IdPaese", id_paese->currentText() );
-	
-	if(id_codice->text().length() < 11 )
-	  QMessageBox::warning(this,"FabariaGest",qApp->translate("fattura_elettronica","Inserisci corretamente la partita iva"));
-	else
-        xmlWriter.writeTextElement("IdCodice",id_codice->text());
-	
-        xmlWriter.writeEndElement();//End IdTrasmittente
-
-        xmlWriter.writeTextElement("ProgressivoInvio",progree_invio->text());
-        xmlWriter.writeTextElement("FormatoTrasmissione","SDI11");
-        xmlWriter.writeTextElement("CodiceDestinatario",cod_dest->text());
-
-        xmlWriter.writeStartElement("ContattiTrasmittente");
-        xmlWriter.writeTextElement("Telefono",tel_trasm->text());
-        xmlWriter.writeTextElement("Email",email_trasm->text());
-        xmlWriter.writeEndElement(); //End ContattiTrasmittente
-        xmlWriter.writeEndElement(); //End DatiTrasmissione
-
-	//Inizializzazione CedentePrestatore
-        xmlWriter.writeStartElement("CedentePrestatore");
-        xmlWriter.writeStartElement("DatiAnagrafici");
-        xmlWriter.writeStartElement("IdFiscaleIVA");
-        xmlWriter.writeTextElement("IdPaese",id_ced_prest->currentText());
-	
-	if(fis_iva->text().length() < 11 )
-	  QMessageBox::warning(this,"FabariaGest",qApp->translate("fattura_elettronica","Inserisci corretamente la partita iva"));
-	else
-        xmlWriter.writeTextElement("IdCodice",fis_iva->text());
-        xmlWriter.writeEndElement(); //End IdFiscaleIVA
-        xmlWriter.writeStartElement("Anagrafica");
-	
-	if(pers_giud->isChecked() == true){
-	  xmlWriter.writeTextElement("Denominazione",denominazione->text());
-	}
-	else if(pers_fis->isChecked() == true)
-	{
-	  xmlWriter.writeTextElement("Nome",nomeced->text());
-	  xmlWriter.writeTextElement("Cognome",cognome_ced->text());
-	}
-        xmlWriter.writeEndElement(); //End Anagrafica
-
-	
-	QStringList regfiscale = reg_fisc->currentText().split(" - ");
-	QString stringa_reg = regfiscale.at(1);
-        QSqlQuery query_reg = DatabaseSql::selectQueryExec("select * from reg_fiscale where descrizione='"+Defines::testoSql(stringa_reg)+"'");
-        if(query_reg.next()){
-            xmlWriter.writeTextElement("RegimeFiscale",query_reg.value(0).toString());
-        }
-	xmlWriter.writeEndElement(); //End DatiAnagrafici
-	
-	//Inizializzazione sede CedentePrestatore
-	xmlWriter.writeStartElement("Sede");
-	xmlWriter.writeTextElement("Indirizzo",indirizzo->text());
-	xmlWriter.writeTextElement("CAP",cap->currentText());
-	xmlWriter.writeTextElement("Comune",comune->currentText());
-	xmlWriter.writeTextElement("Provincia",provincia->text());
-	xmlWriter.writeTextElement("Nazione",naz->currentText());
-	xmlWriter.writeEndElement(); //End sede
-	
-	if(sede_legale->isChecked() == true){
-	  /* Inizializzazione StabileOrganizzazione se l'azienda
-	   *  ha una sede diversa dall'attuale
-	   */
-	xmlWriter.writeStartElement("StabileOrganizzazione");
-	xmlWriter.writeTextElement("Indirizzo",indirizzo_2->text());
-	xmlWriter.writeTextElement("CAP",cap_2->currentText());
-	xmlWriter.writeTextElement("Comune",comune_2->currentText());
-	xmlWriter.writeTextElement("Provincia",provincia_2->text());
-	xmlWriter.writeTextElement("Nazione",naz_2->currentText());
-	xmlWriter.writeEndElement(); //End StabileOrganizzazione
-	}
-	
-	if(pers_giud->isChecked() == true){
-	//Iscrizione al registro imprese
-	xmlWriter.writeStartElement("IscrizioneREA");
-	xmlWriter.writeTextElement("Ufficio",uff_rea->currentText());
-	xmlWriter.writeTextElement("NumeroREA",n_rea->text());
-	xmlWriter.writeTextElement("CapitaleSociale",cap_soc->text());
-	
-	if(socio_unico->isChecked() == true)
-	  xmlWriter.writeTextElement("SocioUnico","SU");
-	else
-	  xmlWriter.writeTextElement("SocioUnico","SM");
-	
-	if(liquid->isChecked() == true)
-	  xmlWriter.writeTextElement("StatoLiquidazione","LS");
-	else
-	  xmlWriter.writeTextElement("StatoLiquidazione","LN");
-	xmlWriter.writeEndElement(); //End IscrizioneREA
-	
-	//RiferimentoAmministrazione a quale è registrata l'azienda
-	xmlWriter.writeTextElement("RiferimentoAmministrazione",rif_amm->text());
-	}
-	
-	if(sede_legale->isChecked() == true && tabWidget_2->currentIndex() == 1){
-	  /*Inizializzazione RappresentanteFiscale. 
-	   * serve a valorizzare i campi in caso il CedentePrestatore si
-	   * avvale di un rappresentante fiscale in Italia
-	   */
-	  xmlWriter.writeStartElement("RappresentanteFiscale");
-	  xmlWriter.writeStartElement("DatiAnagrafici");
-	  xmlWriter.writeStartElement("IdFiscaleIVA");
-	  xmlWriter.writeTextElement("IdPaese",id_ced_prest_2->currentText());
-	  
-	  if(fis_iva_2->text().length() < 11 )
-	  QMessageBox::warning(this,"FabariaGest",qApp->translate("fattura_elettronica","Inserisci corretamente la partita iva"));
-	  else
-	  xmlWriter.writeTextElement("IdCodice",fis_iva_2->text());
-	  
-	  xmlWriter.writeEndElement(); //End IdFiscaleIVA
-	  xmlWriter.writeStartElement("Anagrafica");
-	  if(pers_giud_rap_fis->isChecked() == true){
-	      xmlWriter.writeTextElement("Denominazione",denominazione_2->text());
-	      xmlWriter.writeTextElement("CodEORI",cod_ori->text());
-	  }
-	  else if(pers_fis_rapp_fis->isChecked() == true){
-	      xmlWriter.writeTextElement("CodiceFiscale",lineEdit_2->text());
-	      xmlWriter.writeTextElement("Nome",nome->text());
-	      xmlWriter.writeTextElement("Cognome",cognome->text());
-	      xmlWriter.writeTextElement("Titolo",titolo->text());
-	  }
-	  xmlWriter.writeEndElement(); //End Anagrafica
-	  xmlWriter.writeEndElement(); //End DatiAnagrafici
-	  xmlWriter.writeEndElement(); //End RappresentanteFiscale
-	}
-	xmlWriter.writeEndElement(); //End CedentePrestatore
-	
-	//CessionarioCommittente
-	xmlWriter.writeStartElement("CessionarioCommittente");
-	xmlWriter.writeStartElement("DatiAnagrafici");
-	xmlWriter.writeStartElement("IdFiscaleIVA");
-	xmlWriter.writeTextElement("IdPaese",id_paese->currentText());
-	xmlWriter.writeTextElement("IdCodice",id_codice->text());
-	xmlWriter.writeEndElement(); //End IdFiscaleIVA
-	xmlWriter.writeStartElement("Anagrafica");
-	if(pers_giud_cess->isChecked() == true)
-	{
-	      xmlWriter.writeTextElement("Denominazione",denom_cess->text());
-	}
-	else if(pers_fisica_cess->isChecked() == true)
-	{
-	      xmlWriter.writeTextElement("CodiceFiscale",codice_fiscale->text());
-	      xmlWriter.writeTextElement("Nome",nome_cess->text());
-	      xmlWriter.writeTextElement("Cognome",cognome_cess->text());
-	      xmlWriter.writeTextElement("Titolo",titolo->text());
-	}
-	xmlWriter.writeEndElement(); //End Anagrafica
-	xmlWriter.writeEndElement(); //End DatiAnagrafici
-	
-	//Sede CessionarioCommittente
-	xmlWriter.writeStartElement("Sede");
-	xmlWriter.writeTextElement("Indirizzo",ind_cess->text());
-	xmlWriter.writeTextElement("CAP",cap_cess->currentText());
-	xmlWriter.writeTextElement("Comune",comune_cess->currentText());
-	xmlWriter.writeTextElement("Provincia",prov->text());
-	xmlWriter.writeTextElement("Nazione",naz_cess->currentText());
-	xmlWriter.writeEndElement();//End Sede
-	xmlWriter.writeEndElement(); //End CessionarioCommittente
-	
-	QStringList fattem = em_fatt->currentText().split(" - ");
-	QString stringa = fattem.at(1);
-	QSqlQuery query_sg = DatabaseSql::selectQueryExec("select * from cedprest_cesscomm where descrizione='"+Defines::testoSql(stringa)+"'");
-	if(query_sg.next()){
-	//SoggettoEmittente
-	xmlWriter.writeTextElement("SoggettoEmittente",query_sg.value(0).toString());
-	}
-	
-	xmlWriter.writeEndElement(); //End FatturaElettronicaHeader
-	
-	/* Inizializzazione FatturaElettronicaBody. Inserisco
-	 * i dati della fattura.
-	 * Il blocco ha molteplicità pari a 1 nel caso di fattura singola; nel caso di lotto di fatture, 
-	 * si ripete per ogni fattura componente il lotto stesso
-	 */
-	xmlWriter.writeStartElement("FatturaElettronicaBody");
-	xmlWriter.writeStartElement("DatiGenerali");
-	xmlWriter.writeStartElement("DatiGeneraliDocumento");
-	
-	//Imposto il tipo di documento
-	QStringList list_doc = tip_doc->currentText().split(" - ");
-	QString st_list_doc = list_doc.at(1);
-	QSqlQuery tp = DatabaseSql::selectQueryExec("select * from tipo_doc where descrizione='"+Defines::testoSql(st_list_doc)+"'");
-	if(tp.next()){
-	  xmlWriter.writeTextElement("TipoDocumento",tp.value(0).toString());
-	}
-	xmlWriter.writeTextElement("Divisa",euro->text());
-	xmlWriter.writeTextElement("Data",data_doc->date().toString("yyyy-MM-dd"));
-	xmlWriter.writeTextElement("Numero",lineEdit->text());
-	
-	//Dati ritenuta d'acconto
-	if(ritenuta->isChecked() == true)
-	{
-	  xmlWriter.writeStartElement("DatiRitenuta");
-	  QStringList list_rit = rit_tipo->currentText().split(" - ");
-	  QString tp_rt = list_rit.at(0);
-	  xmlWriter.writeTextElement("TipoRitenuta",tp_rt);
-	  xmlWriter.writeTextElement("ImportoRitenuta",imp_ritenuta->text());
-	  xmlWriter.writeTextElement("AliquotaRitenuta",QString::number(al_rit->currentText().toDouble(),'f',2));
-	  
-	  QStringList rit_doc = caus_pagam_rite->currentText().split(" - ");
-	  QString rit_doc_caus = rit_doc.at(0);
-	  xmlWriter.writeTextElement("Causale",rit_doc_caus);
-	  xmlWriter.writeEndElement();//End DatiRitenuta
-	}
-	
-	//Inizializzazione DatiBollo
-	if(imp_bollo->text().toDouble() > 0){
-	xmlWriter.writeStartElement("DatiBollo");
-	if(sel_bollo->currentText() == qApp->translate("fattura_elettronica","NO"))
-	{
-	  xmlWriter.writeTextElement("ImportoBollo",QString::number(imp_bollo->text().toDouble(),'f',2));
-	}
-	else
-	  xmlWriter.writeTextElement("BolloVirtuale",sel_bollo->currentText());
-	xmlWriter.writeEndElement();//End DatiBollo
-	}
-	
-	int row = 0;
-	QSqlQuery query_fatt_righe = DatabaseSql::selectQueryExec("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-	if(query_fatt_righe.isActive())
-	{
-	  if( row < query_fatt_righe.record().count() )
-	  {
-	    QSqlRecord rec = query_fatt_righe.record();
-		      //ScontoMaggiorazione
-		      if(rec.value("sconto_1").toDouble() != 0 || rec.value("sconto_2").toDouble() != 0
-			|| rec.value("sconto_3").toDouble() != 0 )
-		      {
-			xmlWriter.writeStartElement("ScontoMaggiorazione");
-			xmlWriter.writeTextElement("TIPO","SC");
-			double sum = rec.value("sconto_1").toDouble()+rec.value("sconto_2").toDouble()+rec.value("sconto_3").toDouble();
-			xmlWriter.writeTextElement("Percentuale",QString::number(sum,'f',2));
-			double tot_parz = (rec.value("totale").toDouble()*100)/(100-sum);
-			double tot = tot_parz- rec.value("totale").toDouble();
-			xmlWriter.writeTextElement("Importo",QString::number(tot,'f',2));
-			xmlWriter.writeTextElement("ImportoTotaleDocumento",modello->record().value("totale").toString());
-			xmlWriter.writeEndElement();
-		      }
-		      else if(rec.value("sconto_1").toDouble() < 0 || rec.value("sconto_2").toDouble() < 0
-			|| rec.value("sconto_3").toDouble() < 0 )
-		      {
-			xmlWriter.writeStartElement("ScontoMaggiorazione");
-			xmlWriter.writeTextElement("TIPO","MG");
-			double sum = rec.value("sconto_1").toDouble()+rec.value("sconto_2").toDouble()+rec.value("sconto_3").toDouble();
-			xmlWriter.writeTextElement("Percentuale",QString::number(sum,'f',2));
-			double tot_parz = (rec.value("totale").toDouble()*100)/(100-sum);
-			double tot = tot_parz- rec.value("totale").toDouble();
-			xmlWriter.writeTextElement("Importo",QString::number(tot,'f',2));
-			xmlWriter.writeTextElement("ImportoTotaleDocumento",modello->record().value("totale").toString());
-			xmlWriter.writeEndElement();
-		      }
-	  }
-	}
-	xmlWriter.writeTextElement("Art73",art_73->currentText());
-	xmlWriter.writeEndElement(); //End DatiGeneraliDocumento
-	
-	if(!num_contratto_2->text().isEmpty() && !cod_comm_cont->text().isEmpty() &&
-	  !cod_cup_contratto->text().isEmpty() && !cod_cig_contratto->text().isEmpty())
-	{
-	    xmlWriter.writeStartElement("DatiOrdineAcquisto");
-	    xmlWriter.writeTextElement("RiferimentoNumeroLinea",QString::number(1));
-	    xmlWriter.writeTextElement("IdDocumento",num_contratto_2->text());
-	    xmlWriter.writeTextElement("Data",data_ordini_acq->date().toString("yyyy-MM-dd"));
-	    QSqlQuery query_contratto = DatabaseSql::selectQueryExec("select count(id) from ordine_righe_art where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-	    if(query_contratto.next())
-	    {
-	       xmlWriter.writeTextElement("NumItem",query_contratto.value(0).toString());
-	    }
-	    xmlWriter.writeTextElement("CodiceCommessaConvenzione",cod_comm_cont->text());
-	    xmlWriter.writeTextElement("CodiceCUP",cod_cup_contratto->text());
-	    xmlWriter.writeTextElement("CodiceCIG",cod_cig_contratto->text());
-	    xmlWriter.writeEndElement(); //End DatiOrdineAcquisto
-	}
-
-	if(!num_contratto->text().isEmpty() && !cod_commessa->text().isEmpty() &&
-	  !cod_cup->text().isEmpty() && !cod_cig->text().isEmpty())
-	{
-	    xmlWriter.writeStartElement("DatiContratto");
-	    xmlWriter.writeTextElement("IdDocumento",num_contratto->text());
-	    xmlWriter.writeTextElement("Data",dateEdit_2->date().toString("yyyy-MM-dd"));
-	    xmlWriter.writeTextElement("NumItem",num_righe_contratto->text());
-	    xmlWriter.writeTextElement("CodiceCommessaConvenzione",cod_commessa->text());
-	    xmlWriter.writeTextElement("CodiceCUP",cod_cup->text());
-	    xmlWriter.writeTextElement("CodiceCIG",cod_cig->text());
-	    xmlWriter.writeEndElement(); //End DatiContratto
-	}
-	
-	if(!num_convenzione->text().isEmpty() && !cod_convenzione->text().isEmpty() &&
-	  !cod_cup_conv->text().isEmpty() && !cod_cig_conv->text().isEmpty())
-	{
-	    xmlWriter.writeStartElement("DatiConvenzione");
-	    xmlWriter.writeTextElement("IdDocumento",num_convenzione->text());
-	    xmlWriter.writeTextElement("Data",data_convenzione->date().toString("yyyy-MM-dd"));
-	    xmlWriter.writeTextElement("NumItem",num_righe_contratto_2->text());
-	    xmlWriter.writeTextElement("CodiceCommessaConvenzione",cod_convenzione->text());
-	    xmlWriter.writeTextElement("CodiceCUP",cod_cup_conv->text());
-	    xmlWriter.writeTextElement("CodiceCIG",cod_cig_conv->text());
-	    xmlWriter.writeEndElement(); //End DatiConvenzione
-	}
-	
-	if(!numero_ric->text().isEmpty() && !cod_ric->text().isEmpty() &&
-	  !cod_cup_ric->text().isEmpty() && !cod_cig_ric->text().isEmpty())
-	{
-	    xmlWriter.writeStartElement("DatiRicezione");
-	    xmlWriter.writeTextElement("IdDocumento",numero_ric->text());
-	    xmlWriter.writeTextElement("Data",data_ric->date().toString("yyyy-MM-dd"));
-	    xmlWriter.writeTextElement("NumItem",num_righe_ric->text());
-	    xmlWriter.writeTextElement("CodiceCommessaConvenzione",cod_ric->text());
-	    xmlWriter.writeTextElement("CodiceCUP",cod_cup_ric->text());
-	    xmlWriter.writeTextElement("CodiceCIG",cod_cig_ric->text());
-	    xmlWriter.writeEndElement(); //End DatiRicezione
-	}
-	
-	if(!numero->text().isEmpty())
-	{
-	    xmlWriter.writeStartElement("DatiDDT");
-	    xmlWriter.writeTextElement("NumeroDDT",numero->text());
-	    xmlWriter.writeTextElement("DataDDT",data_conv_ddt->date().toString("yyyy/MM/dd"));
-	    xmlWriter.writeEndElement(); //End DatiDDT
-	}
-	
-	// se è una fattura accompagnatoria qui inserisco anche i dati relativi al trasporto
-	if(indice.row() < modello->rowCount())
-	{
-	  QSqlRecord record = modello->record(indice.row());
-	  if(record.value("tipo_fattura").toString() == Tipi::FatturaAccompagnatoria)
-	  {
-	    QSqlQuery query_fatt_acc = DatabaseSql::selectQueryExec("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-	    if(query_fatt_acc.isActive())
-	    {
-	      if(query_fatt_acc.next())
-	      {
-		QSqlRecord rec = query_fatt_acc.record();
-		if(!rec.isEmpty())
-		{
-		//Inizializzazione DatiTrasporto
-		xmlWriter.writeStartElement("DatiTrasporto");
-		xmlWriter.writeTextElement("MezzoTrasporto",rec.value("vettore").toString());
-		xmlWriter.writeTextElement("NumeroColli",QString::number(rec.value("n_colli").toDouble(),'f',2));
-		xmlWriter.writeTextElement("Descrizione",rec.value("asp_est").toString());
-		xmlWriter.writeTextElement("UnitaMisuraPeso", "KG");
-		xmlWriter.writeTextElement("PesoLordo",QString::number(rec.value("peso_lordo").toDouble(),'f',2));
-		xmlWriter.writeTextElement("PesoNetto",QString::number(rec.value("peso_netto").toDouble(),'f',2));
-		xmlWriter.writeTextElement("DataInizioTrasporto",rec.value("data_ora").toDate().toString("yyyy-MM-DD"));
-		xmlWriter.writeEndElement(); //End DatiTrasporto
-		}
-	      }
-	    }
-	  }
-	}
-	xmlWriter.writeEndElement(); //End DatiGenerali
-	
-	//Inizializzazione DatiBeniServizi
-	xmlWriter.writeStartElement("DatiBeniServizi");
-	
-	QSqlQuery query_fatt = DatabaseSql::selectQueryExec("select * from fatture_righe_vendita_art where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-	if(query_fatt.isActive()){
-	    for(int riga =0; riga < query_fatt.record().count(); riga++)
-	    {
-		if(query_fatt.next()){
-		    QSqlRecord rec = query_fatt.record();
-		    if(!rec.isEmpty()){
-		      xmlWriter.writeStartElement("DettaglioLinee");
-		      xmlWriter.writeTextElement("NumeroLinea",QString::number(1+riga));
-		      xmlWriter.writeTextElement("Descrizione",rec.value("descrizione").toString());
-		      xmlWriter.writeTextElement("Quantita",QString::number(rec.value("quantita").toDouble(),'f',2));
-		      xmlWriter.writeTextElement("UnitaMisura",rec.value("unita").toString().toUpper());
-		      xmlWriter.writeTextElement("PrezzoUnitario", QString::number(rec.value("prezzo_unit").toDouble(),'f',2));
-		      if(rec.value("sconto").toDouble() > 0)
-		      {
-			xmlWriter.writeStartElement("ScontoMaggiorazione");
-			xmlWriter.writeTextElement("TIPO","SC");
-			xmlWriter.writeTextElement("Percentuale",QString::number(rec.value("sconto").toDouble(),'f',2));
-			double tot_parz = (rec.value("totale").toDouble()*100)/(100-rec.value("sconto").toDouble());
-			double tot = tot_parz- rec.value("totale").toDouble();
-			xmlWriter.writeTextElement("Importo",QString::number(tot,'f',2));
-			xmlWriter.writeEndElement();
-		      }
-		      else if(rec.value("sconto").toDouble() < 0)
-		      {
-			xmlWriter.writeStartElement("ScontoMaggiorazione");
-			xmlWriter.writeTextElement("TIPO","MG");
-			xmlWriter.writeTextElement("Percentuale",QString::number(rec.value("sconto").toDouble(),'f',2));
-			double tot_parz = (rec.value("totale").toDouble()*100)/(100-rec.value("sconto").toDouble());
-			double tot = tot_parz- rec.value("totale").toDouble();
-			xmlWriter.writeTextElement("Importo",QString::number(tot,'f',2));
-			xmlWriter.writeEndElement();
-		      }
-		      xmlWriter.writeTextElement("PrezzoTotale",QString::number(rec.value("totale").toDouble(),'f',2));
-		      xmlWriter.writeTextElement("AliquotaIVA",QString::number(rec.value("iva").toDouble(),'f',2));
-		      xmlWriter.writeEndElement();
-		    }
-		}
-	    }
-	}
-	
-	//Inizializzazione DatiRiepilogo
-	xmlWriter.writeStartElement("DatiRiepilogo");
-	QSqlQuery query_fatt_dati = DatabaseSql::selectQueryExec("select * from fatture_righe_vendita_art where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-	if(query_fatt_dati.isActive())
-	{
-	  if(query_fatt_dati.next())
-	  {
-	    QSqlRecord rec = query_fatt_dati.record();
-	    if(!rec.isEmpty()){
-	      xmlWriter.writeTextElement("AliquotaIVA",QString::number(rec.value("iva").toDouble(),'f',2));
-	      xmlWriter.writeTextElement("ImponibileImporto",QString::number(rec.value("prezzo_s_iva").toDouble(),'f',2));
-	      double diff = rec.value("prezzo_c_iva").toDouble()-rec.value("prezzo_s_iva").toDouble();
-	      xmlWriter.writeTextElement("Imposta",QString::number(diff,'f',2));
-	      //xmlWriter.writeTextElement("RiferimentoNormativo","MINISTERO DELL'ECONOMIA E DELLE FINANZE DECRETO 3 aprile 2013, n.55"
-	     // "Disposizioni in materia di emissione, trasmissione e ricevimento della fattura elettronica, attraverso il Sistema di interscambio ");
-	    }
-	  }
-	}
-	xmlWriter.writeEndElement(); //End DatiRiepilogo
-	xmlWriter.writeEndElement(); //End DatiBeniServizi
-	
-	//Inizializzazione DatiPagamamento
-	xmlWriter.writeStartElement("DatiPagamento");
-	QStringList list_cond = cond_pagam->currentText().split(" - ");
-	QString cond = list_cond.at(0);
-	xmlWriter.writeTextElement("CondizioniPagamento",cond);
-	xmlWriter.writeStartElement("DettaglioPagamento");
-	QStringList list_mod_pag = mod_pagam->currentText().split(" - ");
-	QString str_pag = list_mod_pag.at(0);
-	if(str_pag == "MP04")
-	{
-	  xmlWriter.writeTextElement("ModalitaPagamento","MP04");
-	  xmlWriter.writeTextElement("CognomeQuietanzante",cognome_ced->text());
-	  xmlWriter.writeTextElement("NomeQuietanzante",nomeced->text());
-	  xmlWriter.writeTextElement("CFQuietanzante",cod_fis_ced->text());
-	  xmlWriter.writeTextElement("TitoloQuietanzante",tit_ced->text());
-	}
-	else
-	  xmlWriter.writeTextElement("ModalitaPagamento",str_pag);
-	QSqlQuery query_scad = DatabaseSql::selectQueryExec("select * from fatture_vendita_righe where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-	    if(query_scad.isActive())
-	    {
-	      for(int riga =0; riga < query_scad.record().count(); riga++)
-	    {
-	      if(query_scad.next())
-	      {
-		QSqlRecord rec = query_scad.record();
-		if(!rec.isEmpty()){
-		if(!rec.value("scadenza_1").toDate().isNull() && rec.value("scadenza_2").toDate().isNull()
-		  && rec.value("scadenza_3").toDate().isNull())
-		{
-		  xmlWriter.writeTextElement("DataScadenzaPagamento",rec.value("scadenza_1").toDate().toString("yyyy-MM-dd"));
-		  xmlWriter.writeTextElement("ImportoPagamento",QString::number(importo->text().toDouble(),'f',2));
-		  xmlWriter.writeTextElement("IBAN",rec.value("iban").toString());
-		}
-		else if(!rec.value("scadenza_1").toDate().isNull() && !rec.value("scadenza_2").toDate().isNull()
-		  && rec.value("scadenza_3").toDate().isNull())
-		{
-		  double div = importo->text().toDouble()/2;
-		  xmlWriter.writeTextElement("DataScadenzaPagamento",rec.value("scadenza_1").toDate().toString("yyyy-MM-dd"));
-		  xmlWriter.writeTextElement("ImportoPagamento",QString::number(div,'f',2));
-		  xmlWriter.writeTextElement("IBAN",rec.value("iban").toString());
-		  
-		  xmlWriter.writeTextElement("DataScadenzaPagamento",rec.value("scadenza_2").toDate().toString("yyyy-MM-dd"));
-		  xmlWriter.writeTextElement("ImportoPagamento",QString::number(div,'f',2));
-		  xmlWriter.writeTextElement("IBAN",rec.value("iban").toString());
-		}
-		else if(!rec.value("scadenza_1").toDate().isNull() && !rec.value("scadenza_2").toDate().isNull()
-		  && !rec.value("scadenza_3").toDate().isNull())
-		{
-		  double div = importo->text().toDouble()/3;
-		  xmlWriter.writeTextElement("DataScadenzaPagamento",rec.value("scadenza_1").toDate().toString("yyyy-MM-dd"));
-		  xmlWriter.writeTextElement("ImportoPagamento",QString::number(div,'f',2));
-		  xmlWriter.writeTextElement("IBAN",rec.value("iban").toString());
-		  
-		  xmlWriter.writeTextElement("DataScadenzaPagamento",rec.value("scadenza_2").toDate().toString("yyyy-MM-dd"));
-		  xmlWriter.writeTextElement("ImportoPagamento",QString::number(div,'f',2));
-		  xmlWriter.writeTextElement("IBAN",rec.value("iban").toString());
-		  
-		  xmlWriter.writeTextElement("DataScadenzaPagamento",rec.value("scadenza_3").toDate().toString("yyyy-MM-dd"));
-		  xmlWriter.writeTextElement("ImportoPagamento",QString::number(div,'f',2));
-		  xmlWriter.writeTextElement("IBAN",rec.value("iban").toString());
-		}
-		else{
-		  xmlWriter.writeTextElement("DataScadenzaPagamento",data_doc->date().toString("yyyy-MM-dd"));
-		  xmlWriter.writeTextElement("ImportoPagamento",QString::number(importo->text().toDouble(),'f',2));
-		  xmlWriter.writeTextElement("IBAN",rec.value("iban").toString());
-		}
-	      }
-	      }
-	    }
-	    }
-	xmlWriter.writeEndElement(); //End DettaglioPagamento
-	xmlWriter.writeEndElement(); //End DatiPagamamento
-	
-	//Inizializzazione allegati fattura
-	QStringList list;
-	QString m_fileName;
-	if(lista_file->count() != 0){
-	QSqlQuery qinst_allegati = DatabaseSql::selectQueryExec("select * from allegati_fattura where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-	if(qinst_allegati.isActive())
-	{
-	  for(int riga_all=0; riga_all < qinst_allegati.record().count(); riga_all++)
-	  {
-	    if(qinst_allegati.next())
-	    {
-	      QSqlRecord rec = qinst_allegati.record();
-	      if(!rec.isEmpty())
-	      {
-		list = rec.value(1).toStringList();
-		foreach(m_fileName,list){
-		QFont f;
-		f.setPointSize(10); // Non deve essere 0
-		QFileInfo fi(m_fileName);
-		//Imposto nome file file allegato
-		QString m_name = fi.fileName();
-		xmlWriter.writeStartElement("Allegati");
-		xmlWriter.writeTextElement("NomeAttachment",m_name);
-		QStringList formato = rec.value(1).toString().split(".");
-		QString vis_formato = formato.at(1);
-		QString vis_p_punto = formato.at(0);
-		xmlWriter.writeTextElement("FormatoAttachment",vis_formato);
-		xmlWriter.writeTextElement("DescrizioneAttachment",vis_p_punto);
-		xmlWriter.writeTextElement("Attachment",rec.value(2).toString());
-		xmlWriter.writeEndElement(); //Fine allegati fattura
-		}
-	      }
-	    }
-	  }
-	}
-	}
-	xmlWriter.writeEndElement(); //End FatturaElettronicaBody
-	xmlWriter.writeStartElement("/p:FatturaElettronica>");
-	
-        file.close();
-
-	if(!file.exists())
-	  QMessageBox::warning(this,"FabariaGest",qApp->translate("fattura_elettronica","Impossibile salvare il file"));
-	else{
-        //Salva il numero progressivo e data di creazione file
-        QString query;
-	int invio = progree_invio->text().toInt();
-	QString data_ora = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
-        query = "INSERT INTO fatt_elettronica"
-                      " VALUES('"+QString::number(invio)+"','"+Defines::testoSql(data_ora)+"')";
-      
-	try{
-        DatabaseSql::insertQuery(query, "fatt_elettronica");
-	}
-	catch(const FabariaException &e)
-	{
-	    //Messaggio all'utente; il resto della funzione non va eseguito
-	    Defines::segnalaErrore(e.what());
-	    return;
-	}
-	}
-	
-	file_salvato();
+    FatturaPA::Riferimento r;
+    if(scelto(tipo_documento) == "TD04")
+        r.tipo = FatturaPA::Riferimento::FatturaCollegata;
+    mostra_riferimento(r);
 }
 
-void fattura_elettronica::file_salvato()
+void fattura_elettronica::aggiungi_ddt()
 {
-    QSqlQuery query = DatabaseSql::selectQueryExec("select max(id),max(data_ora) from fatt_elettronica");
-    if(query.next()){
-        testo_salva_file->setText(qApp->translate("fattura_elettronica","Ultimo progressivo salvato: ")+query.value(0).toString()+qApp->translate("fattura_elettronica"," il ")+query.value(1).toDate().toString("dd/MM/yyyy")+qApp->translate("fattura_elettronica"," alle ore ")+query.value(1).toTime().toString("hh:mm:ss"));
-    }
-    else{
-        qDebug() << qApp->translate("fattura_elettronica","errore") << query.lastError().text();
+    mostra_ddt(FatturaPA::Ddt());
+}
+
+void fattura_elettronica::aggiungi_rata()
+{
+    FatturaPA::Rata r;
+    if(tabella_rate->rowCount() > 0)
+        r.modalita = scelto(casella(tabella_rate, 0, RataModalita));
+    mostra_rata(r);
+    rateAutomatiche = false;
+    aggiorna();
+}
+
+void fattura_elettronica::aggiungi_allegati()
+{
+    for(const QString &percorso : QFileDialog::getOpenFileNames(this, tr("File da allegare"))){
+        FatturaPA::Allegato a;
+        a.percorso = percorso;
+        a.nome = QFileInfo(percorso).fileName();
+        mostra_allegato(a);
     }
 }
 
-void fattura_elettronica::combo_regime_fiscale()
+void fattura_elettronica::togli_riga(QTableWidget *tabella)
 {
-    QStringList list;
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from reg_fiscale");
-    if(query.isActive()){
-        while(query.next()){
-            list << query.value(0).toString()+" - "+query.value(1).toString();
-        }
-    }
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    complete->setCompletionMode(QCompleter::PopupCompletion);
-    complete->setModel(reg_fisc->model());
-    reg_fisc->setCompleter(complete);
-    reg_fisc->addItems(list);
+    if(tabella->currentRow() >= 0)
+        tabella->removeRow(tabella->currentRow());
 }
 
-
-void fattura_elettronica::combo_cc_cp()
+void fattura_elettronica::mostra_controlli()
 {
-    QStringList list;
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from cedprest_cesscomm");
-    if(query.isActive()){
-        while(query.next()){
-            list << query.value(0).toString()+" - "+query.value(1).toString();
-        }
-    }
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    complete->setCompletionMode(QCompleter::PopupCompletion);
-    complete->setModel(em_fatt->model());
-    em_fatt->setCompleter(complete);
-    em_fatt->addItems(list);
-}
-
-void fattura_elettronica::combo_doc()
-{
-    QStringList list;
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from tipo_doc");
-    if(query.isActive()){
-        while(query.next()){
-            list << query.value(0).toString()+" - "+query.value(1).toString();
-        }
-    }
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    complete->setCompletionMode(QCompleter::PopupCompletion);
-    complete->setModel(tip_doc->model());
-    tip_doc->setCompleter(complete);
-    tip_doc->addItems(list);
-
-}
-
-void fattura_elettronica::combo_mod_pagam()
-{
-    QStringList list;
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from dett_pagam");
-    if(query.isActive()){
-        while(query.next()){
-            list << query.value(0).toString()+" - "+query.value(1).toString();
-        }
-    }
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    complete->setCompletionMode(QCompleter::PopupCompletion);
-    complete->setModel(mod_pagam->model());
-    mod_pagam->setCompleter(complete);
-    mod_pagam->addItems(list);
-}
-
-bool fattura_elettronica::vis_sede_legale(bool vero)
-{
-    if(vero == true)
-      tabWidget_2->setVisible(true);
+    FatturaPA::Fattura f;
+    const FatturaPA::Esito esito = verifica(&f);
+    if(!esito.valida())
+        elenca(this, QMessageBox::Critical, tr("Da correggere prima di creare il file:"),
+               esito.errori + esito.avvisi);
+    else if(!esito.avvisi.isEmpty())
+        elenca(this, QMessageBox::Warning, tr("Il file si può creare. Controllare però:"), esito.avvisi);
     else
-      tabWidget_2->setVisible(false);
-    
-    return vero;
+        QMessageBox::information(this, "FabariaGest", tr("Nessun problema trovato."));
 }
 
-bool fattura_elettronica::vis_dati_ritenuta(bool vero)
+bool fattura_elettronica::salvaTutto(const FatturaPA::Fattura &f)
 {
-    if(vero == true){
-      groupBox_7->setVisible(true);
+    try{
+        DatabaseSql::Transazione transazione;
+        FatturaPA::Scelte scelte;
+        scelte.addebitaBollo = bollo_addebito->isChecked();
+        FatturaPA::salvaDati(dati.origine, f, scelte);
+        if(salva_anagrafiche->isChecked())
+            FatturaPA::salvaAnagrafiche(dati.origine, f);
+        transazione.conferma();
     }
-    else{
-      groupBox_7->setVisible(false);
-    }
-    return vero;
-}
-
-int fattura_elettronica::tab_number(int numero)
-{
-    return numero;
-}
-
-bool fattura_elettronica::per_giud_fis_ced(bool vero)
-{
-    if(pers_giud->isChecked() == vero){
-      nomeced->setEnabled(false);
-      cognome_ced->setEnabled(false);
-      cod_fis_ced->setEnabled(false);
-      tit_ced->setEnabled(false);
-      denominazione->setEnabled(true);
-      uff_rea->setEnabled(true);
-      n_rea->setEnabled(true);
-      cap_soc->setEnabled(true);
-      socio_unico->setEnabled(true);
-      liquid->setEnabled(true);
-      rif_amm->setEnabled(true);
-      sede_legale->setEnabled(true);
-    }
-    else if(pers_fis->isChecked() == vero){
-      denominazione->setEnabled(false);
-      nomeced->setEnabled(true);
-      cognome_ced->setEnabled(true);
-      cod_fis_ced->setEnabled(true);
-      tit_ced->setEnabled(true);
-      uff_rea->setEnabled(false);
-      n_rea->setEnabled(false);
-      cap_soc->setEnabled(false);
-      socio_unico->setEnabled(false);
-      liquid->setEnabled(false);
-      rif_amm->setEnabled(false);
-      sede_legale->setEnabled(false);
-    }
-    return vero;
-}
-
-bool fattura_elettronica::per_giud_fis_cess(bool vero)
-{
-    if(pers_giud_cess->isChecked() == vero)
+    catch(const FabariaException &e)
     {
-      denom_cess->setEnabled(true);
-      nome_cess->setEnabled(false);
-      cognome_cess->setEnabled(false);
-      codice_fiscale->setEnabled(false);
-      tit_cess->setEnabled(false);
+        Defines::segnalaErrore(e.what());
+        return false;
     }
-    else if(pers_fisica_cess->isChecked() == vero)
-    {
-      denom_cess->setEnabled(false);
-      tit_cess->setEnabled(true);
-      nome_cess->setEnabled(true);
-      cognome_cess->setEnabled(true);
-      codice_fiscale->setEnabled(true);
-    }
-    return vero;
+    return true;
 }
 
-bool fattura_elettronica::per_giud_fis_rapp(bool vero)
+void fattura_elettronica::salva_dati()
 {
-    if(pers_giud_rap_fis->isChecked() == vero){
-      nome->setEnabled(false);
-      cognome->setEnabled(false);
-      denominazione_2->setEnabled(true);
-      cod_ori->setEnabled(true);
-      titolo->setEnabled(true);
-    }
-    else if(pers_fis_rapp_fis->isChecked() == vero)
-    {
-      nome->setEnabled(true);
-      cognome->setEnabled(true);
-      denominazione_2->setEnabled(false);
-      cod_ori->setEnabled(false);
-      titolo->setEnabled(false);
-    }
-    
-    return vero;
+    if(salvaTutto(raccogli()))
+        QMessageBox::information(this, "FabariaGest", tr("Dati salvati."));
 }
 
-void fattura_elettronica::vis_allegati()
+bool fattura_elettronica::creaFile(const QString &cartella, QString *percorso, QString *errore)
 {
-    QStringList list;
-    QString m_fileName;
-    QSqlQuery qvis_allegati = DatabaseSql::selectQueryExec("select * from allegati_fattura where id='"+QString::number(id_fatture)+"' and anno_ins='"+QString::number(Documenti::esercizio())+"'");
-    if(qvis_allegati.isActive()){
-    while(qvis_allegati.next())
-    {	
-	list = qvis_allegati.value(1).toStringList();
-	foreach(m_fileName,list){
-	QListWidgetItem *item = new QListWidgetItem(lista_file);
-	QFont f;
-	f.setPointSize(10); // Non deve essere 0
-	QFileInfo fi(m_fileName);
-	//Imposto nome file file allegato
-	QString m_name = fi.fileName();
-	item->setText(m_name);
-	//Imposto icona file allegato
-	QFileIconProvider provider;
-	QIcon icon = provider.icon(fi);
-	item->setIcon(icon);
-	item->setFont(f);
-	}
+    FatturaPA::Fattura f;
+    const FatturaPA::Esito esito = verifica(&f);
+    if(!esito.valida()){
+        *errore = esito.errori.join("\n");
+        return false;
     }
-    }
-}
-
-void fattura_elettronica::caus_pagam_rit()
-{
-    QStringList list;
-    QSqlQuery query = DatabaseSql::selectQueryExec("select * from cond_pagam");
-    if(query.isActive()){
-        while(query.next()){
-            list << query.value(0).toString()+" - "+query.value(1).toString().trimmed();
+    try{
+        //L'invio resta registrato soltanto se il file viene scritto
+        DatabaseSql::Transazione transazione;
+        const int invio = FatturaPA::prossimoInvio();
+        f.trasmissione.progressivo = FatturaPA::progressivo(invio);
+        const QByteArray contenuto = FatturaPA::xml(f);
+        if(contenuto.size() > FatturaPA::DimensioneMassima){
+            *errore = tr("Il file supera i 5 MB: ridurre gli allegati.");
+            return false;
         }
+        const QString nome = FatturaPA::nomeFile(f.trasmissione);
+        FatturaPA::registraInvio(invio, dati.origine, nome);
+        if(!salvaTutto(f)){
+            *errore = tr("I dati non si possono salvare.");
+            return false;
+        }
+        QSaveFile file(QDir(cartella).filePath(nome));
+        if(!file.open(QIODevice::WriteOnly) || file.write(contenuto) != contenuto.size() || !file.commit()){
+            *errore = tr("Il file %1 non si può scrivere: %2").arg(file.fileName(), file.errorString());
+            return false;
+        }
+        *percorso = file.fileName();
+        transazione.conferma();
     }
-    QCompleter *complete = new QCompleter(list,this);
-    complete->setCaseSensitivity(Qt::CaseInsensitive);
-    complete->setCompletionMode(QCompleter::PopupCompletion);
-    complete->setModel(caus_pagam_rite->model());
-    caus_pagam_rite->setCompleter(complete);
-    caus_pagam_rite->addItems(list);
+    catch(const FabariaException &e)
+    {
+        *errore = e.what();
+        return false;
+    }
+    progressivo->setText(f.trasmissione.progressivo);
+    return true;
 }
 
-fattura_elettronica::~fattura_elettronica()
+void fattura_elettronica::crea_file()
 {
+    FatturaPA::Fattura f;
+    const FatturaPA::Esito esito = verifica(&f);
+    if(!esito.valida()){
+        elenca(this, QMessageBox::Critical, tr("Da correggere prima di creare il file:"), esito.errori);
+        return;
+    }
+    if(!esito.avvisi.isEmpty()
+            && QMessageBox::question(this, "FabariaGest",
+                                     tr("%1\n\nCreare comunque il file?").arg(esito.avvisi.join("\n\n")),
+                                     QMessageBox::Yes|QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+
+    const QString cartella = QFileDialog::getExistingDirectory(
+                this, tr("Cartella in cui creare il file"),
+                settingsManager->generalValue("FatturaElettronica/cartella", QDir::homePath()).toString());
+    if(cartella.isEmpty())
+        return;
+    QString percorso, errore;
+    if(!creaFile(cartella, &percorso, &errore)){
+        Defines::segnalaErrore(errore);
+        return;
+    }
+    settingsManager->setGeneralValue("FatturaElettronica/cartella", cartella);
+    QMessageBox::information(this, "FabariaGest", tr("File creato:\n%1\n\n%2").arg(percorso,
+        f.trasmissione.formato == FatturaPA::PubblicaAmministrazione
+            ? tr("Prima di inviarlo alla pubblica amministrazione va firmato digitalmente (CAdES .p7m o XAdES).")
+            : tr("Si invia dal portale Fatture e Corrispettivi, tramite il proprio intermediario o via PEC "
+                 "al Sistema di Interscambio.")));
 }

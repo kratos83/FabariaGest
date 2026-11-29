@@ -463,6 +463,16 @@
                  </layout>
                 </widget>
                </item>
+<item><widget class="QGroupBox" name="gruppo_fattura_elettronica"><property name="title"><string>Fattura elettronica</string></property><layout class="QGridLayout" name="griglia_fattura_elettronica">
+<item row="0" column="0"><widget class="QLabel" name="et_fe_tipo"><property name="text"><string>Destinatario</string></property></widget></item>
+<item row="0" column="1"><widget class="QComboBox" name="fe_tipo"/></item>
+<item row="1" column="0"><widget class="QLabel" name="et_fe_nazione"><property name="text"><string>Nazione (sigla)</string></property></widget></item>
+<item row="1" column="1"><widget class="QLineEdit" name="fe_nazione"><property name="maxLength"><number>2</number></property></widget></item>
+<item row="2" column="0"><widget class="QLabel" name="et_fe_codice"><property name="text"><string>Codice destinatario</string></property></widget></item>
+<item row="2" column="1"><widget class="QLineEdit" name="fe_codice"><property name="maxLength"><number>7</number></property></widget></item>
+<item row="3" column="0"><widget class="QLabel" name="et_fe_pec"><property name="text"><string>PEC</string></property></widget></item>
+<item row="3" column="1"><widget class="QLineEdit" name="fe_pec"><property name="maxLength"><number>256</number></property></widget></item>
+</layout></widget></item>
                <item>
                 <spacer name="spazio_2">
                  <property name="orientation">

@@ -89,7 +89,6 @@ public slots:
     void stampa_prodotti();
     void preview_prodotti(QPrinter *printer);
     void trasforma();
-    void esporta_fatt_elettronica_fornitori(QModelIndex index);
     void esporta_fatt_elett_forn();
     void Popup(const QPoint& pt);
     void invia_email();
@@ -100,7 +99,6 @@ private:
     QSqlRelationalTableModel *mod_grid;
     ElencoDocumento *elenco_documento;
     dialog_fattura *dg;
-    fattura_elettronica *fatt_elet;
     QAction *esporta_fattura,*esporta_pdf,*send_mail;
     QMenu *menu;
     email_send *email;

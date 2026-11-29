@@ -107,6 +107,11 @@ user::user(QWidget *parent) :
     connect(new QShortcut(QKeySequence::Delete,ui->g_lista,nullptr,nullptr,Qt::WidgetShortcut),
             &QShortcut::activated,this,&user::del_rec);
 
+    ui->fe_tipo->addItem(tr("Privato: azienda, professionista o consumatore"),"PR");
+    ui->fe_tipo->addItem(tr("Pubblica amministrazione"),"PA");
+    ui->fe_nazione->setPlaceholderText("IT");
+    ui->fe_codice->setPlaceholderText(tr("7 caratteri (6 per la pubblica amministrazione)"));
+
     //Menu del pulsante esporta
     menu = new QMenu(this);
     menu->addAction(QIcon::fromTheme("excel"),qApp->translate("user","Esporta in excel"),
@@ -126,7 +131,8 @@ user::user(QWidget *parent) :
     mod_grid->setTable("clienti");
     const QStringList titoli{tr("Codice"),tr("Nome"),tr("Cognome"),tr("Intestatario"),tr("Indirizzo"),tr("CAP"),
                              tr("Comune"),tr("Prov."),tr("Telefono"),tr("E-mail"),tr("Codice fiscale"),
-                             tr("Partita IVA"),tr("Fax")};
+                             tr("Partita IVA"),tr("Fax"),tr("Nazione"),tr("Tipo destinatario"),
+                             tr("Codice destinatario"),tr("PEC")};
     for(int c = 0; c < titoli.size(); ++c)
         mod_grid->setHeaderData(c,Qt::Horizontal,titoli.at(c));
     ui->g_lista->setModel(mod_grid);
@@ -222,8 +228,10 @@ void user::nuovo()
 void user::clear_text()
 {
     for(QLineEdit *campo : {ui->id,ui->nome,ui->denom,ui->cognome,ui->indirizzo,ui->prov,ui->telefono,
-                            ui->email,ui->cod_f,ui->part_iva,ui->fax})
+                            ui->email,ui->cod_f,ui->part_iva,ui->fax,ui->fe_nazione,ui->fe_codice,
+                            ui->fe_pec})
         campo->clear();
+    ui->fe_tipo->setCurrentIndex(0);
     ui->cap->setCurrentText(QString());
     ui->comune->setCurrentText(QString());
 }
@@ -246,6 +254,10 @@ void user::carica(int riga)
     ui->cod_f->setText(testo("cod_fisc").trimmed());
     ui->part_iva->setText(testo("part_iva").trimmed());
     ui->fax->setText(testo("fax").trimmed());
+    ui->fe_nazione->setText(testo("nazione"));
+    ui->fe_tipo->setCurrentIndex(qMax(0,ui->fe_tipo->findData(testo("tipo_destinatario"))));
+    ui->fe_codice->setText(testo("codice_destinatario"));
+    ui->fe_pec->setText(testo("pec"));
     (ui->denom->text().isEmpty() ? ui->radioButton_2 : ui->radioButton)->setChecked(true);
     mostra_campi();
     ui->elimina->setEnabled(true);
@@ -293,16 +305,19 @@ void user::save()
     const QVariantList dati{ui->nome->text(),ui->cognome->text(),ui->denom->text(),ui->indirizzo->text(),
                             ui->cap->currentText(),ui->comune->currentText(),ui->prov->text(),
                             ui->telefono->text(),ui->email->text(),ui->cod_f->text(),ui->part_iva->text(),
-                            ui->fax->text()};
+                            ui->fax->text(),ui->fe_nazione->text().toUpper(),
+                            ui->fe_tipo->currentData(),ui->fe_codice->text().toUpper(),ui->fe_pec->text()};
     try{
         if(modifica)
             DatabaseSql::updateQuery("UPDATE clienti SET nome=?,cognome=?,denominazione=?,indirizzo=?,cap=?,"
-                                     "comune=?,provincia=?,telefono=?,email=?,cod_fisc=?,part_iva=?,fax=? "
+                                     "comune=?,provincia=?,telefono=?,email=?,cod_fisc=?,part_iva=?,fax=?,nazione=?,"
+                                     "tipo_destinatario=?,codice_destinatario=?,pec=? "
                                      "WHERE id=?","clienti",QVariantList(dati) << ui->id->text());
         else
             DatabaseSql::insertQuery("INSERT INTO clienti(nome,cognome,denominazione,indirizzo,cap,comune,"
-                                     "provincia,telefono,email,cod_fisc,part_iva,fax,id) "
-                                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)","clienti",
+                                     "provincia,telefono,email,cod_fisc,part_iva,fax,nazione,tipo_destinatario,"
+                                     "codice_destinatario,pec,id) "
+                                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)","clienti",
                                      QVariantList(dati) << ui->id->text());
     }
     catch(const FabariaException &e){

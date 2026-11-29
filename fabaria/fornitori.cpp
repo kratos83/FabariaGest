@@ -87,10 +87,16 @@ fornitori::fornitori(QWidget *parent) :
     situazione = new PannelloSituazione(SchedaComune::Fornitore,this);
     posto_attivita->addWidget(situazione);
 
+    fe_tipo->addItem(tr("Privato: azienda, professionista o consumatore"),"PR");
+    fe_tipo->addItem(tr("Pubblica amministrazione"),"PA");
+    fe_nazione->setPlaceholderText("IT");
+    fe_codice->setPlaceholderText(tr("7 caratteri (6 per la pubblica amministrazione)"));
+
     mod_grid = new QSqlRelationalTableModel(this);
     mod_grid->setTable("fornitori");
     const QStringList titoli{tr("Codice"),tr("Ragione sociale"),tr("Partita IVA"),tr("Codice fiscale"),tr("Indirizzo"),
-                             tr("CAP"),tr("Località"),tr("Prov."),tr("Telefono"),tr("Fax"),tr("E-mail"),tr("Sito web")};
+                             tr("CAP"),tr("Località"),tr("Prov."),tr("Telefono"),tr("Fax"),tr("E-mail"),tr("Sito web"),
+                             tr("Nazione"),tr("Tipo destinatario"),tr("Codice destinatario"),tr("PEC")};
     for(int c = 0; c < titoli.size(); ++c)
         mod_grid->setHeaderData(c,Qt::Horizontal,titoli.at(c));
     tableView->setModel(mod_grid);
@@ -154,8 +160,10 @@ void fornitori::nuovo()
 
 void fornitori::clear_text()
 {
-    for(QLineEdit *campo : {id,rag_soc,part_iva,cod_fisc,indirizzo,prov,telefono,fax,email,sito})
+    for(QLineEdit *campo : {id,rag_soc,part_iva,cod_fisc,indirizzo,prov,telefono,fax,email,sito,
+                            fe_nazione,fe_codice,fe_pec})
         campo->clear();
+    fe_tipo->setCurrentIndex(0);
     cap->setCurrentText(QString());
     localita->setCurrentText(QString());
 }
@@ -177,6 +185,10 @@ void fornitori::carica(int riga)
     fax->setText(testo("fax"));
     email->setText(testo("email"));
     sito->setText(testo("sito"));
+    fe_nazione->setText(testo("nazione"));
+    fe_tipo->setCurrentIndex(qMax(0,fe_tipo->findData(testo("tipo_destinatario"))));
+    fe_codice->setText(testo("codice_destinatario"));
+    fe_pec->setText(testo("pec"));
     part_iva->setText(part_iva->text().trimmed());
     cod_fisc->setText(cod_fisc->text().trimmed());
     elimina_b->setEnabled(true);
@@ -213,16 +225,21 @@ void fornitori::salva()
                             telefono->text(),
                             fax->text(),
                             email->text(),
-                            sito->text()};
+                            sito->text(),
+                            fe_nazione->text().toUpper(),
+                            fe_tipo->currentData(),
+                            fe_codice->text().toUpper(),
+                            fe_pec->text()};
     try{
         if(modifica)
             DatabaseSql::updateQuery("UPDATE fornitori SET ragione_sociale=?,part_iva=?,cod_fiscale=?,indirizzo=?,cap=?,localita=?,"
-                                     "prov=?,telefono=?,fax=?,email=?,sito=? "
+                                     "prov=?,telefono=?,fax=?,email=?,sito=?,nazione=?,tipo_destinatario=?,"
+                                     "codice_destinatario=?,pec=? "
                                      "WHERE id=?","fornitori",QVariantList(dati) << id->text());
         else
             DatabaseSql::insertQuery("INSERT INTO fornitori(ragione_sociale,part_iva,cod_fiscale,indirizzo,cap,localita,prov,"
-                                     "telefono,fax,email,sito,id) "
-                                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)","fornitori",QVariantList(dati) << id->text());
+                                     "telefono,fax,email,sito,nazione,tipo_destinatario,codice_destinatario,pec,id) "
+                                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)","fornitori",QVariantList(dati) << id->text());
     }
     catch(const FabariaException &e){
         //Messaggio all'utente; i dati restano nella scheda

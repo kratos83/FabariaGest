@@ -199,6 +199,9 @@ void Documenti::elimina(const Famiglia &famiglia, int numero, int anno, QStringL
                                   "AND flag_agenti='N'", "lista_riep_agenti", chiave);
         DatabaseSql::eliminaQuery("DELETE FROM allegati_fattura WHERE id=? AND anno_ins=?",
                                   "allegati_fattura", chiave);
+        //Il numero potra' essere riusato: le scelte della fattura elettronica non devono passare al nuovo
+        DatabaseSql::eliminaQuery("DELETE FROM fatt_elettronica_dati WHERE id=? AND anno_ins=?",
+                                  "fatt_elettronica_dati", chiave);
     }
 
     for(const QString &tabella : {famiglia.testata, famiglia.articoli, famiglia.dettaglio})

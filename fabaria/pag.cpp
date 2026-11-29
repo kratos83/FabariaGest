@@ -47,6 +47,7 @@
 #include "defines.h"
 #include "queryexception.h"
 #include "databasesql.h"
+#include "fatturapa.h"
 
 using namespace Defines;
 
@@ -69,6 +70,10 @@ pag::pag(QWidget *parent) :
     connect(save,SIGNAL(clicked()),this,SLOT(clicca()));
     save->setShortcut(tr("Ctrl+S"));
     
+    modalita_fe->addItem(tr("Dedotta dalla descrizione"),QString(""));
+    for(const FatturaPA::Voce &voce : FatturaPA::modalitaPagamento())
+        modalita_fe->addItem(voce.codice+" - "+voce.descrizione,voce.codice);
+
     mod_grid = new QSqlQueryModel(this);
     lista();
     nuovo_id();
@@ -95,7 +100,8 @@ void pag::clicca(){
     {
         QString Query;
 
-        Query = "UPDATE pagam SET descrizione='"+Defines::testoSql(textEdit->toPlainText())+"', note_fattura='"+Defines::testoSql(textEdit_2->toPlainText())+"' "
+        Query = "UPDATE pagam SET descrizione='"+Defines::testoSql(textEdit->toPlainText())+"', note_fattura='"+Defines::testoSql(textEdit_2->toPlainText())+"', "
+                "modalita_fe='"+Defines::testoSql(modalita_fe->currentData().toString())+"' "
                       "WHERE codice = '"+Defines::testoSql(codice->text())+"'";
 
 	try{
@@ -154,6 +160,7 @@ void pag::cerca(){
         codice->setText(query.value(0).toString());
         textEdit->setText(query.value(1).toString());
         textEdit_2->setText(query.value(2).toString());
+        modalita_fe->setCurrentIndex(qMax(0,modalita_fe->findData(query.value("modalita_fe").toString())));
     }
     else{
         nuovo_id();
@@ -189,8 +196,9 @@ void pag::elimina(){
 
 void pag::inserisci(){
 
-    QString query = "INSERT INTO pagam "
-                  "VALUES('"+Defines::testoSql(codice->text())+"','"+Defines::testoSql(textEdit->toPlainText())+"','"+Defines::testoSql(textEdit_2->toPlainText())+"')";
+    QString query = "INSERT INTO pagam(codice,descrizione,note_fattura,modalita_fe) "
+                  "VALUES('"+Defines::testoSql(codice->text())+"','"+Defines::testoSql(textEdit->toPlainText())+"','"+Defines::testoSql(textEdit_2->toPlainText())+"','"
+                  +Defines::testoSql(modalita_fe->currentData().toString())+"')";
 
     try{
     DatabaseSql::insertQuery(query, "pagam");

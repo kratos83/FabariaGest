@@ -121,7 +121,8 @@ void azienda::nuovo()
 
 void azienda::lista()
 {
-    mod_grid->setQuery("SELECT * FROM azienda ORDER BY id");
+    mod_grid->setQuery("SELECT id,nome_azienda,partita_iva,cod_fisc,indirizzo,cap,localita,prov,telefono,fax,sito,"
+                       "email,predefinito FROM azienda ORDER BY id");
     mod_grid->setHeaderData(0, Qt::Horizontal, qApp->translate("azienda","ID"));
     mod_grid->setHeaderData(1, Qt::Horizontal, qApp->translate("azienda","Ragione sociale"));
     mod_grid->setHeaderData(2, Qt::Horizontal, qApp->translate("azienda","Partita Iva"));
@@ -151,7 +152,8 @@ void azienda::inserisci() {
     if(id->text().length() == 0)
         QMessageBox::warning(this,"FabariaGest","Clicca su nuovo per poter inserire l'azienda");
     else{
-        insertQuery("INSERT INTO azienda VALUES ('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(rag_soc->text())+"','"+Defines::testoSql(p_iva->text())+"','"+Defines::testoSql(cod_f->text())+"','"+Defines::testoSql(indirizzo->text())+"','"+Defines::testoSql(cap->text())+"','"
+        insertQuery("INSERT INTO azienda(id,nome_azienda,partita_iva,cod_fisc,indirizzo,cap,localita,prov,telefono,"
+                    "fax,sito,email,predefinito) VALUES ('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(rag_soc->text())+"','"+Defines::testoSql(p_iva->text())+"','"+Defines::testoSql(cod_f->text())+"','"+Defines::testoSql(indirizzo->text())+"','"+Defines::testoSql(cap->text())+"','"
                     +Defines::testoSql(localita->text())+"','"+Defines::testoSql(prov->text())+"','"+Defines::testoSql(telef->text())+"','"+Defines::testoSql(fax->text())+"','"+Defines::testoSql(web->text())+"','"+Defines::testoSql(email->text())+"','')","azienda");
         messaggioAzienda();
         emit readReady(rag_soc->text());

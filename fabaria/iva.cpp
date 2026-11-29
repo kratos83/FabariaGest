@@ -48,6 +48,7 @@
 #include "queryexception.h"
 #include "defines.h"
 #include "databasesql.h"
+#include "fatturapa.h"
 
 using namespace Defines;
 
@@ -76,6 +77,12 @@ iva::iva(QWidget *parent) :
     connect(nuovo_b,SIGNAL(clicked()),this,SLOT(nuovo()));
     nuovo_b->setShortcut(qApp->translate("iva","Ctrl+N"));
     
+    natura->addItem(tr("Nessuna"),QString(""));
+    for(const FatturaPA::Voce &voce : FatturaPA::nature())
+        natura->addItem(voce.codice+" - "+voce.descrizione,voce.codice);
+    natura->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    natura->setMinimumContentsLength(20);
+
     lineEdit->setEnabled(false);
     mod_grid = new QSqlQueryModel;
     lista();
@@ -100,10 +107,11 @@ void iva::nuovo(){
 
 void iva::lista(){
 
-    mod_grid->setQuery("select * from aliquota order by id");
+    mod_grid->setQuery("select id,iva,descrizione,natura from aliquota order by id");
     mod_grid->setHeaderData(0, Qt::Horizontal, qApp->translate("iva","ID"));
     mod_grid->setHeaderData(1, Qt::Horizontal, qApp->translate("iva","Iva"));
     mod_grid->setHeaderData(2, Qt::Horizontal, qApp->translate("iva","Descizione."));
+    mod_grid->setHeaderData(3, Qt::Horizontal, tr("Natura"));
 
     list_view->setModel(mod_grid);
 
@@ -159,7 +167,9 @@ void iva::aggiorna(){
 
     QString Query;
 
-    Query = "UPDATE aliquota SET descrizione ='"+Defines::testoSql(textEdit->toPlainText())+"', iva = '"+Defines::testoSql(lineEdit_2->text())+"' "
+    Query = "UPDATE aliquota SET descrizione ='"+Defines::testoSql(textEdit->toPlainText())+"', iva = '"+Defines::testoSql(lineEdit_2->text())+"', "
+                  "natura = '"+Defines::testoSql(natura->currentData().toString())+"', "
+                  "riferimento_normativo = '"+Defines::testoSql(norma->text())+"' "
                   "WHERE id = '"+Defines::testoSql(lineEdit->text())+"'";
     
     try{
@@ -179,8 +189,9 @@ void iva::aggiorna(){
 
 void iva::inserisci(){
 
-    QString Query = "INSERT INTO aliquota "
-                  " VALUES ('"+Defines::testoSql(lineEdit->text())+"','"+Defines::testoSql(lineEdit_2->text())+"','"+Defines::testoSql(textEdit->toPlainText())+"')";
+    QString Query = "INSERT INTO aliquota(id,iva,descrizione,natura,riferimento_normativo) "
+                  " VALUES ('"+Defines::testoSql(lineEdit->text())+"','"+Defines::testoSql(lineEdit_2->text())+"','"+Defines::testoSql(textEdit->toPlainText())+"','"
+                  +Defines::testoSql(natura->currentData().toString())+"','"+Defines::testoSql(norma->text())+"')";
 
     try{
     DatabaseSql::insertQuery(Query, "aliquota");
@@ -234,6 +245,8 @@ void iva::cerca(){
         {
             lineEdit_2->setText(query.value(1).toString());
             textEdit->setText(query.value(2).toString());
+            natura->setCurrentIndex(qMax(0,natura->findData(query.value("natura").toString())));
+            norma->setText(query.value("riferimento_normativo").toString());
         }
         else
         {
@@ -259,6 +272,8 @@ void iva::ctrlkey(){
 
 void iva::clear_text()
 {
+    natura->setCurrentIndex(0);
+    norma->clear();
     lineEdit->clear();
     lineEdit_2->clear();
     textEdit->clear();

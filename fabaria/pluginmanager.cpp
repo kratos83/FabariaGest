@@ -42,6 +42,7 @@
 #include <QVersionNumber>
 #include "ui_pluginmanager.h"
 #include <QPluginLoader>
+#include <QtXml>
 #include <QDir>
 
 #include <QDebug>

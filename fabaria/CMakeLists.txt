@@ -218,6 +218,8 @@ set(FabariaGest_srcs
 	fatt_new.cpp
 	fattura.cpp
 	fattura_elettronica.cpp
+	fatturapa.cpp
+	fatturapa_dati.cpp
 	fattura_rg.cpp
 	fornitori.cpp
 	frame.cpp

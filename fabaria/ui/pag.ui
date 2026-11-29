@@ -187,7 +187,9 @@
               <item row="3" column="1">
                <widget class="QTextEdit" name="textEdit_2" />
               </item>
-             </layout>
+             <item row="4" column="0"><widget class="QLabel" name="et_modalita"><property name="text"><string>Modalità fattura elettronica</string></property></widget></item>
+<item row="4" column="1"><widget class="QComboBox" name="modalita_fe"/></item>
+</layout>
             </item>
             <item row="1" column="0">
              <spacer name="verticalSpacer">

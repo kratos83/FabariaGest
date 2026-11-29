@@ -23,7 +23,7 @@ Funzioni
 - **Gestione:** scadenze, distinta Ri.Ba., registro IVA, provvigioni degli agenti, statistiche,
   calcolo del codice fiscale.
 - **Invio ed esportazione:** documenti per email e in PDF, elenchi in Excel e CSV,
-  fattura elettronica in XML.
+  fattura elettronica XML (FatturaPA) per la pubblica amministrazione e per i privati.
 - **Plugin:** inventario, backup e ripristino, controllo del database.
 - **Interfaccia:** menu laterale richiudibile, tema chiaro e scuro.
 

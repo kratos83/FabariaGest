@@ -507,56 +507,26 @@ void fattura::trasforma()
 
 void fattura::esporta_fatt_elett_forn()
 {
-   if(tab_view->selectionModel()->currentIndex().isValid()){
-     QModelIndex modelIndex = tab_view->selectionModel()->currentIndex();
-     int riga = modelIndex.row();
-     QModelIndex newindex = modelIndex.sibling(riga,0);
-     tab_view->setCurrentIndex(newindex);
-     esporta_fatt_elettronica_fornitori(newindex);
-   }
-    else{
-       QMessageBox::warning(this,"FabariaGest",qApp->translate("fattura","Selezionare una riga da\nesportare in fattura elettronica"));
+    const QModelIndex indice = tab_view->selectionModel()->currentIndex();
+    if(!indice.isValid()){
+        QMessageBox::warning(this,"FabariaGest",qApp->translate("fattura","Selezionare una riga da\nesportare in fattura elettronica"));
+        return;
     }
-}
-
-void fattura::esporta_fatt_elettronica_fornitori(QModelIndex index)
-{
-    if(index.row() < mod_grid->rowCount()){
-    QSqlRecord record = mod_grid->record(index.row());
-    if(!record.isEmpty()){
-    if(record.value("tipo_fattura").toString() == Tipi::FatturaImmediata ||
-      record.value("tipo_fattura").toString() == Tipi::FatturaAccompagnatoria)
-    {
-    fatt_elet = new fattura_elettronica(this,id->text().toInt(),mod_grid,index);
-
-    QSqlQuery query = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 from fatt_elettronica");
-    QSqlQuery query_forn = DatabaseSql::selectQueryExec("select * from azienda");
-    QSqlRecord rec = mod_grid->record(index.row());
-    if(query.next() && query_forn.next()){
-        if(query.value(0).toInt() == 0){
-            fatt_elet->id_codice->setText(query_forn.value(2).toString());
-            fatt_elet->tel_trasm->setText(query_forn.value(8).toString());
-            fatt_elet->email_trasm->setText(query_forn.value(11).toString());
-            fatt_elet->progree_invio->setText("1");
-	    fatt_elet->lineEdit->setText(rec.value("id").toString());
-	    fatt_elet->data_doc->setDate(rec.value("data").toDate());
-	    fatt_elet->importo->setText(QString::number(rec.value("totale").toDouble(),'f',2));
-            fatt_elet->show();
-        }
-        else{
-            fatt_elet->id_codice->setText(query_forn.value(2).toString());
-            fatt_elet->tel_trasm->setText(query_forn.value(8).toString());
-            fatt_elet->email_trasm->setText(query_forn.value(11).toString());
-            fatt_elet->progree_invio->setText(query.value(0).toString());
-	    fatt_elet->lineEdit->setText(rec.value("id").toString());
-	    fatt_elet->data_doc->setDate(rec.value("data").toDate());
-	    fatt_elet->importo->setText(QString::number(rec.value("totale").toDouble(),'f',2));
-            fatt_elet->show();
-        }
+    const QSqlRecord record = mod_grid->record(indice.row());
+    if(!FatturaPA::inviabile(record.value("tipo_fattura").toString())){
+        QMessageBox::information(this,"FabariaGest",qApp->translate("fattura","La fattura elettronica si crea per fatture immediate,\n"
+                                                                    "fatture accompagnatorie e note di credito."));
+        return;
     }
+    tab_view->setCurrentIndex(indice.sibling(indice.row(),0));
+    fattura_elettronica *finestra = new fattura_elettronica(this,record.value("id").toInt(),record.value("anno_ins").toInt());
+    if(!finestra->trovata()){
+        delete finestra;
+        return;
     }
-    }
-    }
+    finestra->setAttribute(Qt::WA_DeleteOnClose);
+    finestra->setWindowModality(Qt::WindowModal);
+    finestra->show();
 }
 
 void fattura::Popup(const QPoint &pt){

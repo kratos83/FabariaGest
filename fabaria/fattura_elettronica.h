@@ -41,54 +41,56 @@
 #ifndef FATTURA_ELETTRONICA_H
 #define FATTURA_ELETTRONICA_H
 
-#include <QDialog>
-#include <QtGui>
-#include <QtXml>
-#include <QtSql>
-#include <QCompleter>
-#include <QFileDialog>
-#include <QFileIconProvider>
+#include "fatturapa_dati.h"
 #include "ui_fattura_elettronica.h"
 
-namespace Ui {
-class fattura_elettronica;
-}
+#include <QDialog>
 
+class QTableWidget;
+
+//Compila, controlla e crea il file della fattura elettronica di una fattura di vendita
 class fattura_elettronica : public QDialog, public Ui::fattura_elettronica
 {
     Q_OBJECT
-    void combo_cond_pagam();
-    
+
 public:
-    explicit fattura_elettronica(QWidget *parent, int id, QSqlRelationalTableModel *model, QModelIndex index);
-    ~fattura_elettronica();
-    
-public slots:
-    void scrivi_fattura_xml();
-    void leggi_nazioni();
-    void leggi_cap();
-    void leggi_comuni();
-    void inst_cap();
-    void inst_cap_cess();
-    void file_salvato();
-    void combo_regime_fiscale();
-    void combo_cc_cp();
-    void combo_doc();
-    void combo_mod_pagam();
-    bool vis_sede_legale(bool vero);
-    bool vis_dati_ritenuta(bool vero);
-    bool per_giud_fis_ced(bool vero);
-    bool per_giud_fis_rapp(bool vero);
-    bool per_giud_fis_cess(bool vero);
-    void inst_cap_2();
-    void provincie();
-    int tab_number(int numero);
-    void caus_pagam_rit();
-    void vis_allegati();
+    fattura_elettronica(QWidget *parent, int numero, int anno);
+
+    bool trovata() const { return dati.trovata; }
+    //La fattura come risulta da quanto scritto nella finestra
+    FatturaPA::Fattura raccogli() const;
+    //Controlli del file e dei campi della finestra, con gli allegati gia' letti
+    FatturaPA::Esito verifica(FatturaPA::Fattura *fattura) const;
+    //Scrive il file nella cartella, registra l'invio e salva i dati; false con il motivo in "errore"
+    bool creaFile(const QString &cartella, QString *percorso, QString *errore);
+    bool salvaTutto(const FatturaPA::Fattura &fattura);
+
+private slots:
+    void mostra_controlli();
+    void crea_file();
+    void salva_dati();
+    void applica_formato();
+    void nazione_cambiata();
+    void aggiorna();
+    void ripartisci_rate();
+    void aggiungi_riferimento();
+    void aggiungi_ddt();
+    void aggiungi_rata();
+    void aggiungi_allegati();
+
 private:
-    QSqlRelationalTableModel *modello;
-    QModelIndex indice;
-    int id_fatture;
+    void mostra();
+    void mostra_riferimento(const FatturaPA::Riferimento &riferimento);
+    void mostra_ddt(const FatturaPA::Ddt &ddt);
+    void mostra_rata(const FatturaPA::Rata &rata);
+    void mostra_allegato(const FatturaPA::Allegato &allegato);
+    void mostra_norme(const FatturaPA::Fattura &fattura);
+    void togli_riga(QTableWidget *tabella);
+
+    FatturaPA::Caricata dati;
+    QMap<QString,QString> norme;        //norma di riferimento per natura
+    bool rateAutomatiche = false;       //le rate seguono l'importo da pagare
+    bool pronta = false;                //finche' si compila la finestra non si ricalcola
 };
 
 #endif // FATTURA_ELETTRONICA_H

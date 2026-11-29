@@ -34,6 +34,8 @@ CREATE TABLE `aliquota` (
   `id` int(11),
   `iva` char(40) NULL,
   `descrizione` char(40) NULL,
+  `natura` varchar(4) DEFAULT NULL,
+  `riferimento_normativo` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -44,7 +46,7 @@ CREATE TABLE `aliquota` (
 
 LOCK TABLES `aliquota` WRITE;
 /*!40000 ALTER TABLE `aliquota` DISABLE KEYS */;
-INSERT INTO `aliquota` VALUES (1,'22','Iva del 22%'),(2,'21','Iva del 21%'),(3,'10','Iva del 10%'),(4,'4','Iva del 4%'),(5,'Esente IVA art.15','Esente IVA art. 15'),(6,'Non imponibile art. 2','Non imponibile art. 2'),(7,'Non imponibile art.41 D.L 513','Non imponibile art.41 D.L 513'),(8,'Esente IVA Art. 1 Fin.2008','Esente IVA Art. 1 Fin.2008'),(9,'Non imponibile art.8','Non imponibile art.8');
+INSERT INTO `aliquota` (`id`,`iva`,`descrizione`) VALUES (1,'22','Iva del 22%'),(2,'21','Iva del 21%'),(3,'10','Iva del 10%'),(4,'4','Iva del 4%'),(5,'Esente IVA art.15','Esente IVA art. 15'),(6,'Non imponibile art. 2','Non imponibile art. 2'),(7,'Non imponibile art.41 D.L 513','Non imponibile art.41 D.L 513'),(8,'Esente IVA Art. 1 Fin.2008','Esente IVA Art. 1 Fin.2008'),(9,'Non imponibile art.8','Non imponibile art.8');
 /*!40000 ALTER TABLE `aliquota` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -156,6 +158,14 @@ CREATE TABLE `azienda` (
   `sito` varchar(300) NULL,
   `email` varchar(300) NULL,
   `predefinito` varchar(300) NULL,
+  `regime_fiscale` char(4) NULL,
+  `rea_ufficio` char(2) NULL,
+  `rea_numero` varchar(20) NULL,
+  `capitale_sociale` decimal(15,2) NULL,
+  `socio_unico` char(2) NULL,
+  `stato_liquidazione` char(2) NULL,
+  `trasmittente_paese` char(2) NULL,
+  `trasmittente_codice` varchar(28) NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 
@@ -326,6 +336,10 @@ CREATE TABLE `clienti` (
   `cod_fisc` char(18) DEFAULT NULL,
   `part_iva` char(11) DEFAULT NULL,
   `fax` char(15) DEFAULT NULL,
+  `nazione` char(2) DEFAULT NULL,
+  `tipo_destinatario` char(2) DEFAULT NULL,
+  `codice_destinatario` varchar(7) DEFAULT NULL,
+  `pec` varchar(256) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -814,6 +828,10 @@ CREATE TABLE `fornitori` (
   `fax` char(20) NOT NULL,
   `email` varchar(300) NOT NULL,
   `sito` varchar(300) NOT NULL,
+  `nazione` char(2) DEFAULT NULL,
+  `tipo_destinatario` char(2) DEFAULT NULL,
+  `codice_destinatario` varchar(7) DEFAULT NULL,
+  `pec` varchar(256) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -996,6 +1014,7 @@ CREATE TABLE `pagam` (
   `codice` varchar(50) NULL,
   `descrizione` varchar(250) NULL,
   `note_fattura` char(40) NULL,
+  `modalita_fe` char(4) DEFAULT NULL,
   PRIMARY KEY (`codice`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1006,7 +1025,7 @@ CREATE TABLE `pagam` (
 
 LOCK TABLES `pagam` WRITE;
 /*!40000 ALTER TABLE `pagam` DISABLE KEYS */;
-INSERT INTO `pagam` VALUES ('R.D.','Rimessa diretta',''),('BONIFICO BANCARIO','BONIFICO BANCARIO GENERICO',''),('BONIFICO BANCARIO (A)','BONIFICO BANCARIO (A)','Coordinate Bancarie per effettuare bonif'),('BONIFICO BANCARIO (B)','BONIFICO BANCARIO (B)','Coordinate Bancarie per effettuare bonif'),('RB 120','Ricevuta Bancaria 120 gg',''),('RB 120 FM','Ricevuta Bancaria 120 gg fine mese',''),('RB 150','Ricevuta Bancaria 150 gg',''),('RB 150 FM','Ricevuta Bancaria 150 gg fine mese',''),('RB 180','Ricevuta Bancaria 180 gg',''),('RB 180 FM','Ricevuta Bancaria 150 gg fine mese',''),('RB 30','Ricevuta Bancaria 30 gg',''),('RB 30 FM','Ricevuta Bancaria 30 gg fine mese',''),('RB 30/60','Ricevuta Bancaria 30/60 gg',''),('RB 30/60 FM','Ricevuta Bancaria 30/60 gg fine mese',''),('RB 30/60/90','Ricevuta Bancaria 30/60/90 gg',''),('RB 30/60/90 FM','Ricevuta Bancaria 30/60/90 gg fine mese',''),('RB 60','Ricevuta Bancaria 60 gg',''),('RB 60 FM','Ricevuta Bancaria 60 gg fine mese',''),('RB 60/90','Ricevuta Bancaria 60/90 gg',''),('RB 60/90 FM','Ricevuta Bancaria 60/90 gg fine mese',''),('RB 90','Ricevuta Bancaria 90 gg',''),('RB 90 FM','Ricevuta Bancaria 90 gg fine mese',''),('RB 210','Ricevuta Bancaria 210 gg',''),('RB 210 FM','Ricevuta Bancaria 210 gg fine mese',''),('RB 240','Ricevuta Bancaria 240 gg',''),('RB 240 FM','Ricevuta Bancaria 240 gg fine mese',''),('RB 270','Ricevuta Bancaria 270 gg',''),('RB 270 FM','Ricevuta Bancaria 270 gg fine mese',''),('RB 300','Ricevuta Bancaria 300 gg',''),('RB 300 FM','Ricevuta Bancaria 300 gg fine mese',''),('RB 330','Ricevuta Bancaria 330 gg',''),('RB 330 FM','Ricevuta Bancaria 330 gg fine mese',''),('RB 360','Ricevuta Bancaria 360 gg',''),('RB 360 FM','Ricevuta Bancaria 360 gg fine mese','');
+INSERT INTO `pagam` (`codice`,`descrizione`,`note_fattura`) VALUES ('R.D.','Rimessa diretta',''),('BONIFICO BANCARIO','BONIFICO BANCARIO GENERICO',''),('BONIFICO BANCARIO (A)','BONIFICO BANCARIO (A)','Coordinate Bancarie per effettuare bonif'),('BONIFICO BANCARIO (B)','BONIFICO BANCARIO (B)','Coordinate Bancarie per effettuare bonif'),('RB 120','Ricevuta Bancaria 120 gg',''),('RB 120 FM','Ricevuta Bancaria 120 gg fine mese',''),('RB 150','Ricevuta Bancaria 150 gg',''),('RB 150 FM','Ricevuta Bancaria 150 gg fine mese',''),('RB 180','Ricevuta Bancaria 180 gg',''),('RB 180 FM','Ricevuta Bancaria 150 gg fine mese',''),('RB 30','Ricevuta Bancaria 30 gg',''),('RB 30 FM','Ricevuta Bancaria 30 gg fine mese',''),('RB 30/60','Ricevuta Bancaria 30/60 gg',''),('RB 30/60 FM','Ricevuta Bancaria 30/60 gg fine mese',''),('RB 30/60/90','Ricevuta Bancaria 30/60/90 gg',''),('RB 30/60/90 FM','Ricevuta Bancaria 30/60/90 gg fine mese',''),('RB 60','Ricevuta Bancaria 60 gg',''),('RB 60 FM','Ricevuta Bancaria 60 gg fine mese',''),('RB 60/90','Ricevuta Bancaria 60/90 gg',''),('RB 60/90 FM','Ricevuta Bancaria 60/90 gg fine mese',''),('RB 90','Ricevuta Bancaria 90 gg',''),('RB 90 FM','Ricevuta Bancaria 90 gg fine mese',''),('RB 210','Ricevuta Bancaria 210 gg',''),('RB 210 FM','Ricevuta Bancaria 210 gg fine mese',''),('RB 240','Ricevuta Bancaria 240 gg',''),('RB 240 FM','Ricevuta Bancaria 240 gg fine mese',''),('RB 270','Ricevuta Bancaria 270 gg',''),('RB 270 FM','Ricevuta Bancaria 270 gg fine mese',''),('RB 300','Ricevuta Bancaria 300 gg',''),('RB 300 FM','Ricevuta Bancaria 300 gg fine mese',''),('RB 330','Ricevuta Bancaria 330 gg',''),('RB 330 FM','Ricevuta Bancaria 330 gg fine mese',''),('RB 360','Ricevuta Bancaria 360 gg',''),('RB 360 FM','Ricevuta Bancaria 360 gg fine mese','');
 /*!40000 ALTER TABLE `pagam` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1395,7 +1414,16 @@ DROP TABLE IF EXISTS `fatt_elettronica`;
 CREATE TABLE `fatt_elettronica` (
   `id` int(11) unsigned,
   `data_ora` datetime DEFAULT NULL,
+  `num_doc` int(11) DEFAULT NULL,
+  `anno_doc` int(11) DEFAULT NULL,
+  `nome_file` varchar(60) DEFAULT NULL,
   PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+CREATE TABLE `fatt_elettronica_dati` (
+  `id` int(11) unsigned NOT NULL,
+  `anno_ins` int(11) NOT NULL,
+  `dati` mediumtext,
+  PRIMARY KEY (`id`,`anno_ins`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
