@@ -136,7 +136,7 @@ void dialog_fattura::scontrino()
 void dialog_fattura::apri(const QString &tipo)
 {
     close();
-    fattura_rg schermata(this, tipo);
+    fattura_rg schermata(this, tipo,SchermataDocumento::Inserimento);
     schermata.nuovo();
     schermata.exec();
 }
