@@ -42,7 +42,7 @@
 #include "tipi_documento.h"
 #include "ddt.h"
 
-ddt_righe::ddt_righe(QWidget *parent) :
+ddt_righe::ddt_righe(QWidget *parent, StatoDocumento stato) :
     SchermataDocumento(parent)
 {
     setupUi(this);
@@ -100,8 +100,14 @@ ddt_righe::ddt_righe(QWidget *parent) :
     campi.eliminaRiga = {el_riga};
     campi.importa = {excel};
     campi.esci = annulla_2;
-    campi.salva = save_2;
-    campi.aggiorna = agg_fatt_2;
+    if(stato == Inserimento){
+        campi.salva = save_2;
+        agg_fatt_2->setEnabled(false);
+    }
+    else{
+        campi.aggiorna = agg_fatt_2;
+        save_2->setEnabled(false);
+    }
 
     prepara(Documenti::ddt(), campi);
     imposta_tipo(Tipi::Ddt);

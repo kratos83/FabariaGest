@@ -50,7 +50,7 @@ class ddt_righe : public SchermataDocumento, public Ui::ddt_righe
     Q_OBJECT
 
 public:
-    explicit ddt_righe(QWidget *parent = 0);
+    explicit ddt_righe(QWidget *parent = 0, StatoDocumento stato = Inserimento);
 
 protected:
     void aggiorna_elenco() override;
