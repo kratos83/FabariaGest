@@ -142,7 +142,15 @@ void porto::elimina(){
 
         if (ui->tableView->selectionModel()->currentIndex().isValid())
         {
-            eliminaQuery("DELETE FROM categoria WHERE categ='"+Defines::testoSql(ui->id->text())+"'","categoria");
+            try{
+                eliminaQuery("DELETE FROM categoria WHERE categ='"+Defines::testoSql(ui->id->text())+"'","categoria");
+            }
+            catch(const FabariaException &e)
+            {
+                //Messaggio all'utente; il resto della funzione non va eseguito
+                Defines::segnalaErrore(e.what());
+                return;
+            }
         }
         else{
             QMessageBox MsgBox;
@@ -155,6 +163,7 @@ void porto::elimina(){
     clearText();
     lista();
     nuovo();
+    emit add_categoria();
 }
 
 void porto::clickgrid(){
@@ -198,7 +207,7 @@ bool porto::eventFilter(QObject *o, QEvent *e){
                         }
                         if(ke->key() == Qt::Key_S){
                             //ESEGUO IL CODICE PER INSERIRE
-                            salva();
+                            aggiorna();
                         }
                         if(ke->key() == Qt::Key_U){
                             //ESEGUO IL CODICE PER AGGIORNARE
@@ -304,7 +313,7 @@ void porto::Popup(const QPoint& pt){
     }
     else if(pItem == sa)
     {
-        salva();
+        aggiorna();
     }
     else if(pItem == md)
     {

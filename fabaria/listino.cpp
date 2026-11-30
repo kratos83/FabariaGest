@@ -175,7 +175,7 @@ void listino::aggiorna()
 	    return;
 	}
         lista();
-
+    emit add_listino();
 }
 
 void listino::elimina()

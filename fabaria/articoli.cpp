@@ -275,7 +275,7 @@ void articoli::gestListino()
 {
     mListino = new listino(this);
     mListino->nuovo();
-    connect(mListino,SIGNAL(add_listino()),this,SLOT(listino()));
+    connect(mListino,SIGNAL(add_listino()),this,SLOT(comboListino()));
     mListino->exec();
 }
 
@@ -444,6 +444,7 @@ void articoli::combo_um()
 
 void articoli::combo_categ()
 {
+    const QString scelta = categ->currentText();
     categ->clear();
     QStringList lista;
     lista = selectQueryWhile("select tipo_categ from categoria",0);
@@ -453,6 +454,9 @@ void articoli::combo_categ()
     complete->setModel(categ->model());
     categ->setCompleter(complete);
     categ->addItems(lista);
+    const int voce = categ->findText(scelta);
+    if(voce >= 0)
+        categ->setCurrentIndex(voce);
 }
 
 //Visualizzazione magazzino: se l'articolo e' 
@@ -465,13 +469,18 @@ void articoli::comboMagazzino()
         QMessageBox::information(this,"FabariaGest",qApp->translate("articoli","L'articolo è registrato in un magazzino diverso da quello di default: %1").arg(articoloMagazzino));
     }
     QSqlQuery query = selectQueryExec("select descrizione from magazzino order by descrizione");
+    const QString scelta = comboBoxMagazzino->currentText();
     comboBoxMagazzino->clear();
     while(query.next())
         comboBoxMagazzino->addItem(query.value(0).toString());
+    const int voce = comboBoxMagazzino->findText(scelta);
+    if(voce >= 0)
+        comboBoxMagazzino->setCurrentIndex(voce);
 }
 
 void articoli::comboListino()
 {
+    const QString scelta = list_listino->currentText();
     list_listino->clear();
     QStringList lista;
     lista = selectQueryWhile("select descrizione from tipo_listino",0);
@@ -481,6 +490,9 @@ void articoli::comboListino()
     complete->setModel(list_listino->model());
     list_listino->setCompleter(complete);
     list_listino->addItems(lista);
+    const int voce = list_listino->findText(scelta);
+    if(voce >= 0)
+        list_listino->setCurrentIndex(voce);
 }
 
 void articoli::ricalcola()
