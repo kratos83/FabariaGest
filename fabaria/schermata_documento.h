@@ -40,6 +40,11 @@ public:
 
     int numero() const;
 
+    enum StatoDocumento {
+        Inserimento, 
+        Modifica, 
+        Visualizzazione
+    };
     //Righe articolo del documento
     QSqlRelationalTableModel *mod_grid;
 
