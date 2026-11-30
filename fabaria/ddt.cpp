@@ -150,7 +150,7 @@ void ddt::preview_view(QPrinter *printer){
 
 void ddt::nuovo_ddt_prodotti()
 {
-    ddt_righe schermata(this);
+    ddt_righe schermata(this,SchermataDocumento::Inserimento);
     schermata.nuovo();
     schermata.exec();
 }
@@ -173,7 +173,7 @@ void ddt::aggiorna_ddt_prodotti()
 void ddt::agg_ddt_prodotti(QModelIndex index)
 {
     if(index.row() < mod_grid->rowCount()){
-        ddt_righe schermata(this);
+        ddt_righe schermata(this,SchermataDocumento::Modifica);
         schermata.carica(mod_grid->record(index.row()).value("id").toInt());
         schermata.exec();
     }

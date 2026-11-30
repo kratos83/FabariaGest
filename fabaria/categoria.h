@@ -73,7 +73,7 @@ private:
     Ui::porto *ui;
     QSqlRelationalTableModel *mod_grid;
 
-private slots:
+public slots:
     void salva();
     void aggiorna();
     void elimina();
@@ -85,6 +85,8 @@ private slots:
     void mousePressEvent(QMouseEvent *event);
     void Popup(const QPoint& pt);
 
+signals:
+    void add_categoria();
 };
 
 #endif // PORTO_H

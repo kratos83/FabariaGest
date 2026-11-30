@@ -76,6 +76,9 @@ private:
     Ui::Magazzino* ui;
     SettingsManager *manager;
     QSqlQueryModel *mod_grid;
+
+signals:
+    void add_magazzino();
 };
 
 #endif // MAGAZZINO_H

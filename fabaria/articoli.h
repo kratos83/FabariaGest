@@ -55,6 +55,9 @@
 #include <QtWidgets>
 #include "iva.h"
 #include "misure.h"
+#include "categoria.h"
+#include "magazzino.h"
+#include "listino.h"
 #include "../xlsx/xlsxdocument.h"
 #include "../xlsx/xlsxformat.h"
 #include "classe.h"
@@ -89,12 +92,16 @@ public slots:
     void importa();
     void importa_file_excel();
     void combo_categ();
-    void listino();
+    void comboListino();
     void indexComboMisura(const QString &combo);
     void gestMisure();
     void gestIva();
     void setImporti();
     void clearText();
+    void comboMagazzino();
+    void gestMagazzino();
+    void gestCategoria();
+    void gestListino();
 
 private:
     void mostra_lotto(const QString &unita);
@@ -112,6 +119,9 @@ private:
     QMenu *menu;
     iva *mIva;
     misure *mMisure;
+    Magazzino *mMagazzino;
+    porto *mCategoria;
+    listino *mListino;
     QLabel *numero_articoli, *pezzi, *valore, *in_elenco;
     QString codice_caricato;
     bool modifica;          //la scheda mostra un articolo gia' registrato

@@ -119,6 +119,7 @@ void porto::aggiorna(){
     }
     }
     }
+    emit add_categoria();
     lista();
     nuovo();
 
@@ -134,6 +135,7 @@ void porto::salva(){
     insertQuery("INSERT INTO categoria VALUES('"+Defines::testoSql(ui->id->text())+"','"+Defines::testoSql(ui->lineEdit->text())+"')","categoria");    
     nuovo();
     lista();
+    emit add_categoria();
 }
 
 void porto::elimina(){

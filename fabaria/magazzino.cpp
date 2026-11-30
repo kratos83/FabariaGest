@@ -89,6 +89,7 @@ void Magazzino::aggiorna()
           return;
       }
       lista();
+      emit add_magazzino();
 }
 
 void Magazzino::cerca()
@@ -201,6 +202,7 @@ void Magazzino::elimina()
 	  }
         }
         lista();
+        emit add_magazzino();
 }
 
 void Magazzino::inserisci()
@@ -218,6 +220,7 @@ void Magazzino::inserisci()
         return;
     }
     lista();
+    emit add_magazzino();
 }
 
 void Magazzino::lista()

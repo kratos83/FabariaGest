@@ -52,7 +52,6 @@
 #include "stampa_comune.h"
 #include "tabelle.h"
 #include "tema.h"
-
 #include <QCompleter>
 #include <QInputDialog>
 #include <QMessageBox>
@@ -69,7 +68,7 @@ using namespace QXlsx;
 //Colonne della tabella articoli
 namespace {
 enum { Codice, CodBarre, Nome, Descrizione, Unita, PrezzoUnitario, PrezzoSenzaIva, PrezzoConIva, Iva, Quantita,
-       Sconto, Totale, Anno, Listino, Categoria, DataInserimento, NumeroLotto, ScadenzaLotto, Magazzino };
+       Sconto, Totale, Anno, Listino, Categoria, DataInserimento, NumeroLotto, ScadenzaLotto, ColonnaMagazzino };
 enum { TuttiICampi, PerCodiceBarre, PerCodice, PerNome };
 
 //Mostra il valore salvato anche se non e' piu' nell'elenco, cosi' salvando non cambia
@@ -164,11 +163,15 @@ articoli::articoli(QWidget *parent) : QDialog(parent), modifica(false)
     connect(genera_barre,&QPushButton::clicked,this,&articoli::genera_codice);
     connect(salva_qr,&QPushButton::clicked,this,&articoli::salva_immagine_qr);
     connect(pr_bar,&QPushButton::clicked,this,&articoli::stampacodbarreart);
+    connect(aggMagazzino,&QPushButton::clicked,this,&articoli::gestMagazzino);
+    connect(buttonCateg,&QPushButton::clicked,this,&articoli::gestCategoria);
+    connect(buttonListino,&QPushButton::clicked,this,&articoli::gestListino);
 
     combo_iva();
     combo_um();
     combo_categ();
-    listino();
+    comboMagazzino();
+    comboListino();
     lista();
     nuovo();
 }
@@ -180,7 +183,7 @@ void articoli::close_art() {
 void articoli::mostra_lotto(const QString &unita)
 {
     const bool lotto = unita == qApp->translate("articoli","Lotto") || unita == qApp->translate("articoli","lto")
-                       || unita == qApp->translate("articoli","lotto");
+                       || unita == qApp->translate("articoli","lotto") || unita == qApp->translate("articoli","lt");
     label_lotto->setVisible(lotto);
     scadenza_lotto->setVisible(lotto);
     label_nlotto->setVisible(lotto);
@@ -190,7 +193,8 @@ void articoli::mostra_lotto(const QString &unita)
 void articoli::indexComboMisura(const QString &combo)
 {
     mostra_lotto(combo);
-    if(combo == qApp->translate("articoli","Lotto") || combo == qApp->translate("articoli","lto") || combo == qApp->translate("articoli","lotto"))
+    if(combo == qApp->translate("articoli","Lotto") || combo == qApp->translate("articoli","lto") 
+    || combo == qApp->translate("articoli","lotto") || combo == qApp->translate("articoli","lt"))
     {
         bool ok;
         QString text = QInputDialog::getText(this, qApp->translate("articoli","Inserisci numero lotto"),
@@ -249,6 +253,30 @@ void articoli::gestMisure()
     mMisure->nuovo();
     connect(mMisure,SIGNAL(add_misure()),this,SLOT(combo_um()));
     mMisure->exec();
+}
+
+void articoli::gestMagazzino()
+{
+    mMagazzino = new Magazzino(this);
+    mMagazzino->nuovo();
+    connect(mMagazzino,SIGNAL(add_magazzino()),this,SLOT(comboMagazzino()));
+    mMagazzino->exec();
+}
+
+void articoli::gestCategoria()
+{
+    mCategoria = new porto(this);
+    mCategoria->nuovo();
+    connect(mCategoria,SIGNAL(add_categoria()),this,SLOT(combo_categ()));
+    mCategoria->exec();
+}
+
+void articoli::gestListino()
+{
+    mListino = new listino(this);
+    mListino->nuovo();
+    connect(mListino,SIGNAL(add_listino()),this,SLOT(listino()));
+    mListino->exec();
 }
 
 void articoli::lista()
@@ -337,6 +365,10 @@ void articoli::clearText()
     um->setCurrentIndex(0);
     categ->setCurrentIndex(0);
     list_listino->setCurrentIndex(0);
+    //Un articolo nuovo parte dal magazzino predefinito
+    mostra_in_elenco(comboBoxMagazzino, settingsManager->generalValue("Magazzino/nome").toString());
+    mostra_in_elenco(categ, "");
+    mostra_in_elenco(list_listino, "");
     mostra_lotto(um->currentText());
 }
 
@@ -368,6 +400,9 @@ void articoli::carica(int riga)
     numero_lotto->setText(testo("numero_lotto"));
     scadenza_lotto->setText(r.value("data_lotto").toDate().toString("dd/MM/yyyy"));
     del_art->setEnabled(true);
+    mostra_in_elenco(comboBoxMagazzino, testo("addMagazzino"));
+    mostra_in_elenco(categ, testo("categoria"));
+    mostra_in_elenco(list_listino, testo("codice_listino"));
     aggiorna_titolo();
 }
 
@@ -420,7 +455,22 @@ void articoli::combo_categ()
     categ->addItems(lista);
 }
 
-void articoli::listino()
+//Visualizzazione magazzino: se l'articolo e' 
+//in un magazzino diverso da quello di default si segnala
+void articoli::comboMagazzino()
+{
+    const QString magazzino = settingsManager->generalValue("Magazzino/nome").toString();
+    const QString articoloMagazzino = selectQueryWhile("select addMagazzino from articoli where cod_articolo='"+Defines::testoSql(cod_art->text().trimmed())+"'",0).value(0);
+    if(!articoloMagazzino.isEmpty() && articoloMagazzino != magazzino){
+        QMessageBox::information(this,"FabariaGest",qApp->translate("articoli","L'articolo è registrato in un magazzino diverso da quello di default: %1").arg(articoloMagazzino));
+    }
+    QSqlQuery query = selectQueryExec("select descrizione from magazzino order by descrizione");
+    comboBoxMagazzino->clear();
+    while(query.next())
+        comboBoxMagazzino->addItem(query.value(0).toString());
+}
+
+void articoli::comboListino()
 {
     list_listino->clear();
     QStringList lista;
@@ -456,6 +506,25 @@ void articoli::aggiungi()
         Tema::segnalaCampo(quant, quant->text().isEmpty());
         return;
     }
+    //Imposto il magazzino
+    if(comboBoxMagazzino->currentText().isEmpty()){
+        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Seleziona il magazzino di appartenenza"));
+        Tema::segnalaCampo(comboBoxMagazzino, comboBoxMagazzino->currentText().isEmpty());
+        return;
+    }
+    //Imposto la categoria
+    if(categ->currentText().isEmpty()){
+        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Seleziona la categoria di appartenenza"));
+        Tema::segnalaCampo(categ, categ->currentText().isEmpty());
+        return;
+    }
+    //Imposto il listino
+    if(list_listino->currentText().isEmpty()){
+        QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Seleziona il listino di appartenenza"));
+        Tema::segnalaCampo(list_listino, list_listino->currentText().isEmpty());
+        return;
+    }
+
     auto numero = [](const QString &testo){ return RigheDocumento::numero(testo); };
     const QDate scadenza = RigheDocumento::leggiData(scadenza_lotto->text());
     const QVariantList dati{cod_barre->text(),art_nom->text(),descrizione->toPlainText(),um->currentText(),
@@ -463,7 +532,7 @@ void articoli::aggiungi()
         numero(comboBox->currentText()),numero(quant->text()),numero(sconto->text()),numero(totale->text()),
         QDate::currentDate().year(),list_listino->currentText(),categ->currentText(),QDate::currentDate(),
         numero_lotto->text(),scadenza.isValid() ? QVariant(scadenza) : QVariant(QVariant::Date),
-        getConfigurazioneSql("MagazzinoNome").toString()};
+        comboBoxMagazzino->currentText()};
     const QString codice = modifica ? codice_caricato : cod_art->text();
     try{
         if(modifica)
