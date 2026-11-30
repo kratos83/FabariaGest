@@ -141,7 +141,7 @@ void fatt_acq::aggiorna_fattura(){
 void fatt_acq::agg_fatt(QModelIndex index){
     if(index.row() < mod_grid->rowCount()){
         const QSqlRecord record = mod_grid->record(index.row());
-        fatt_new schermata(this, record.value("tipo_fattura").toString());
+        fatt_new schermata(this, record.value("tipo_fattura").toString(),SchermataDocumento::Modifica);
         schermata.carica(record.value("id").toInt());
         schermata.exec();
     }

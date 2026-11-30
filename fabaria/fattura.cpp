@@ -212,7 +212,7 @@ void fattura::aggiorna_fattura_prodotti(){
 void fattura::agg_fatt_prodotti(QModelIndex index){
     if(index.row() < mod_grid->rowCount()){
         const QSqlRecord record = mod_grid->record(index.row());
-        fattura_rg schermata(this, record.value("tipo_fattura").toString());
+        fattura_rg schermata(this, record.value("tipo_fattura").toString(),SchermataDocumento::Modifica);
         schermata.carica(record.value("id").toInt());
         schermata.exec();
     }

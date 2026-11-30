@@ -57,7 +57,7 @@
 
 #include <cmath>
 
-fattura_rg::fattura_rg(QWidget *parent, const QString &tipoFattura) :
+fattura_rg::fattura_rg(QWidget *parent, const QString &tipoFattura, const StatoDocumento stato) :
     SchermataDocumento(parent)
 {
     setupUi(this);
@@ -113,8 +113,14 @@ fattura_rg::fattura_rg(QWidget *parent, const QString &tipoFattura) :
     campi.eliminaRiga = {el_riga, del_riga};
     campi.importa = {excel, im_ex_file};
     campi.esci = annulla_2;
-    campi.salva = save_2;
-    campi.aggiorna = agg_fatt_2;
+    if(stato == Inserimento){
+        campi.salva = save_2;
+        agg_fatt_2->setEnabled(false);
+    }
+    else{
+        campi.aggiorna = agg_fatt_2;
+        save_2->setEnabled(false);
+    }
 
     prepara(Documenti::fatture_vendita(), campi);
     imposta_tipo(tipoFattura.isEmpty() ? QString(Tipi::FatturaImmediata) : tipoFattura);

@@ -55,7 +55,7 @@ class fattura_rg : public SchermataDocumento, public Ui::fattura_rg
 
 public:
     //Senza "tipo" si apre una fattura immediata
-    explicit fattura_rg(QWidget *parent = 0, const QString &tipo = QString());
+    explicit fattura_rg(QWidget *parent = 0, const QString &tipo = QString(), const StatoDocumento stato = Inserimento);
 
 public slots:
     void formatta_num() override;

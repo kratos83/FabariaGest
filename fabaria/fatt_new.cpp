@@ -42,7 +42,7 @@
 #include "fatt_acq.h"
 #include "tipi_documento.h"
 
-fatt_new::fatt_new(QWidget *parent, const QString &tipoFattura) :
+fatt_new::fatt_new(QWidget *parent, const QString &tipoFattura, const StatoDocumento stato) :
     SchermataDocumento(parent)
 {
     setupUi(this);
@@ -79,8 +79,14 @@ fatt_new::fatt_new(QWidget *parent, const QString &tipoFattura) :
     campi.eliminaRiga = {el_riga};
     campi.importa = {import_excel_file};
     campi.esci = annulla;
-    campi.salva = save;
-    campi.aggiorna = agg_fatt;
+    if(stato == Inserimento){
+        campi.salva = save;
+        agg_fatt->setEnabled(false);
+    }
+    else{
+        campi.aggiorna = agg_fatt;
+        save->setEnabled(false);
+    }
 
     prepara(Documenti::fatture_acquisto(), campi);
     imposta_tipo(tipoFattura.isEmpty() ? QString(Tipi::FatturaAcquisto) : tipoFattura);

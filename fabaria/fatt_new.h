@@ -51,7 +51,7 @@ class fatt_new : public SchermataDocumento, public Ui::fatt_new
 
 public:
     //Senza "tipo" si apre una fattura di acquisto
-    explicit fatt_new(QWidget *parent = 0, const QString &tipo = QString());
+    explicit fatt_new(QWidget *parent = 0, const QString &tipo = QString(), const StatoDocumento stato = Inserimento);
 
 protected:
     QList<QWidget*> campi_mancanti() const override;
