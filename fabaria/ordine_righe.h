@@ -10,7 +10,7 @@ class ordine_righe : public SchermataDocumento, public Ui::ordine_righe
     Q_OBJECT
 
 public:
-    explicit ordine_righe(QWidget *parent = 0);
+    explicit ordine_righe(QWidget *parent = 0, StatoDocumento stato = Inserimento);
 
 protected:
     void aggiorna_elenco() override;

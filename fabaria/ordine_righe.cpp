@@ -42,7 +42,7 @@
 #include "tipi_documento.h"
 #include "ordine.h"
 
-ordine_righe::ordine_righe(QWidget *parent) :
+ordine_righe::ordine_righe(QWidget *parent, StatoDocumento stato) :
     SchermataDocumento(parent)
 {
     setupUi(this);
@@ -102,8 +102,14 @@ ordine_righe::ordine_righe(QWidget *parent) :
     campi.eliminaRiga = {el_riga, del_riga};
     campi.importa = {excel, im_ex_file};
     campi.esci = annulla_2;
-    campi.salva = save_2;
-    campi.aggiorna = agg_fatt_2;
+    if(stato == Inserimento){
+        campi.salva = save_2;
+        agg_fatt_2->setEnabled(false);
+    }
+    else{
+        campi.aggiorna = agg_fatt_2;
+        save_2->setEnabled(false);
+    }
 
     prepara(Documenti::ordini(), campi);
     imposta_tipo(Tipi::Ordine);

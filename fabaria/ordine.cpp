@@ -44,6 +44,7 @@
 #include "ordine.h"
 #include "documenti.h"
 #include "tipi_documento.h"
+#include "schermata_documento.h"
 #include "ordine_righe.h"
 #include "ui_ordine.h"
 #include "print.h"
@@ -162,7 +163,7 @@ void ordine::preview_view(QPrinter *printer){
 
 void ordine::nuovo_ord_prodotti()
 {
-    ordine_righe schermata(this);
+    ordine_righe schermata(this, SchermataDocumento::StatoDocumento::Inserimento);
     schermata.nuovo();
     schermata.exec();
 }
@@ -185,7 +186,7 @@ void ordine::aggiorna_ord_prodotti()
 void ordine::agg_ord_prodotti(QModelIndex index)
 {
     if(index.row() < mod_grid->rowCount()){
-        ordine_righe schermata(this);
+        ordine_righe schermata(this, SchermataDocumento::StatoDocumento::Modifica);
         schermata.carica(mod_grid->record(index.row()).value("id").toInt());
         schermata.exec();
     }
