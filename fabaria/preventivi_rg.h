@@ -50,7 +50,7 @@ class preventivi_rg : public SchermataDocumento, public Ui::preventivi_rg
     Q_OBJECT
 
 public:
-    explicit preventivi_rg(QWidget *parent = 0);
+    explicit preventivi_rg(QWidget *parent = 0, StatoDocumento stato = Inserimento);
 
 protected:
     void aggiorna_elenco() override;

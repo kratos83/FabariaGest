@@ -42,7 +42,7 @@
 #include "tipi_documento.h"
 #include "preventivi.h"
 
-preventivi_rg::preventivi_rg(QWidget *parent) :
+preventivi_rg::preventivi_rg(QWidget *parent, StatoDocumento stato) :
     SchermataDocumento(parent)
 {
     setupUi(this);
@@ -104,8 +104,17 @@ preventivi_rg::preventivi_rg(QWidget *parent) :
     campi.eliminaRiga = {el_riga, del_riga};
     campi.importa = {excel, im_ex_file};
     campi.esci = annulla_2;
-    campi.salva = save_2;
-    campi.aggiorna = agg_fatt_2;
+    if(stato == Inserimento){
+        campi.salva = save_2;
+        campi.aggiorna = agg_fatt_2;
+        agg_fatt_2->setEnabled(false);
+    }
+    else{
+        campi.aggiorna = agg_fatt_2;
+        campi.salva = save_2;
+        save_2->setEnabled(false);
+    }
+
 
     prepara(Documenti::preventivi(), campi);
     imposta_tipo(Tipi::Preventivo);

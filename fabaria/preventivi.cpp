@@ -42,6 +42,7 @@
 #include "scheda_comune.h"
 #include "stampa_comune.h"
 #include "preventivi.h"
+#include "schermata_documento.h"
 #include "documenti.h"
 #include "tipi_documento.h"
 #include "preventivi_rg.h"
@@ -167,7 +168,7 @@ void preventivi::preview_view(QPrinter *printer){
 
 void preventivi::nuovo_prev_prodotti()
 {
-    preventivi_rg schermata(this);
+    preventivi_rg schermata(this, SchermataDocumento::StatoDocumento::Inserimento);
     schermata.nuovo();
     schermata.exec();
 }
@@ -190,7 +191,7 @@ void preventivi::aggiorna_prev_prodotti()
 void preventivi::agg_prev_prodotti(QModelIndex index)
 {
     if(index.row() < mod_grid->rowCount()){
-        preventivi_rg schermata(this);
+        preventivi_rg schermata(this, SchermataDocumento::StatoDocumento::Modifica);
         schermata.carica(mod_grid->record(index.row()).value("id").toInt());
         schermata.exec();
     }
