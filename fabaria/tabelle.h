@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QTableWidget>
 #include <QVariant>
+#include <iostream>
 
 /**********************************************************
  * Elementi comuni alle schermate di riepilogo: tabelle in
@@ -73,7 +74,11 @@ inline QLabel *riquadro(QBoxLayout *riga, const QString &titolo, QLabel **intest
     QVBoxLayout *colonna = new QVBoxLayout(cornice);
     QLabel *nome = new QLabel(titolo, cornice);
     QLabel *valore = new QLabel(cornice);
-    QFont carattere = valore->font();
+#if defined(Q_OS_LINUX) || defined(Q_OS_MAC) || defined(Q_OS_FREEBSD)
+    QFont carattere("Noto Sans", 10, QFont::Bold);
+#else
+    QFont carattere("Segoe UI", 10, QFont::Bold)
+#endif
     carattere.setPointSize(carattere.pointSize()+6);
     carattere.setBold(true);
     valore->setFont(carattere);
