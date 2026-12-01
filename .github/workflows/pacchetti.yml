@@ -179,11 +179,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pagine.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -207,5 +202,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: sito
+
+  # In un lavoro separato: subito dopo il caricamento, deploy-pages a volte non
+  # trova ancora l'artefatto "github-pages"
+  pagine:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: repository
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pagine.outputs.page_url }}
+    steps:
       - id: pagine
         uses: actions/deploy-pages@v5
