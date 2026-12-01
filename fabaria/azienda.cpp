@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2006-2018 Angelo 
+** Copyright (C) 2011-2026 Angelo 
 ** Contact: Angelo Scarnà (angelo.scarna@codelinsoft.it)
 **          
 **          
