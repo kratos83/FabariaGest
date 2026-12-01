@@ -9,6 +9,13 @@
 	Installatori per Windows e Mac con il database MariaDB preparato automaticamente
 	Funziona anche con un server MariaDB o MySQL già installato
 	Windows e Mac: gli aggiornamenti si scaricano da GitHub direttamente dal programma
+	Schede con modalità Inserimento, Modifica e Visualizzazione: i pulsanti si abilitano in base alla modalità
+	Articoli: elenchi di categorie, listini e magazzino aggiornati, cornice più leggibile
+	Preferenze lette dal database: banca, email, logo e registro IVA
+	Corretta la visualizzazione di importi e quantità
+	Corretta la finestra che scompariva
+	Mac: il database già presente viene conservato nella reinstallazione
+	Windows: corretta la reinstallazione e la compilazione
 
 /******************************************
 	FabariaGest 2.1
