@@ -77,7 +77,7 @@ inline QLabel *riquadro(QBoxLayout *riga, const QString &titolo, QLabel **intest
 #if defined(Q_OS_LINUX) || defined(Q_OS_MAC) || defined(Q_OS_FREEBSD)
     QFont carattere("Noto Sans", 10, QFont::Bold);
 #else
-    QFont carattere("Segoe UI", 10, QFont::Bold)
+    QFont carattere("Segoe UI", 10, QFont::Bold);
 #endif
     carattere.setPointSize(carattere.pointSize()+6);
     carattere.setBold(true);
