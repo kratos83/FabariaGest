@@ -266,7 +266,7 @@ void MainWindow::interfaccia(){
 
 void MainWindow::open_link()
 {
-      QString apri_link = "http://www.codelinsoft.it/sito/2015-02-18-23-59-25/donate.html";
+      QString apri_link = "https://primanotanet.it";
       QDesktopServices::openUrl(QUrl(apri_link));
 }
 
