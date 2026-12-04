@@ -1,4 +1,6 @@
-![Logo di FabariaGest](fabaria/images/logo4.png)
+<p align="center">
+  <img src="fabaria/images/logo4.png" alt="Logo di FabariaGest">
+</p>
 
 FabariaGest 3.0
 ===============
