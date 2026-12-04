@@ -59,7 +59,7 @@ about::about(QWidget *parent) :
     ui->setupUi(this);
     connect(ui->cancella,SIGNAL(clicked()),this,SLOT(close_ab()));
     QString str;
-    str = qApp->translate("About","Fabaria Gest ");
+    str = qApp->translate("About","FabariaGest ");
     str += FABARIA_VERSIONE;
     QFont font("Arial",26,75);
     ui->label_2->setFont(font);

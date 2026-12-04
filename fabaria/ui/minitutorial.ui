@@ -220,7 +220,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_12">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;A partire dalle Fatture d'acquisto, dalle Fatture di vendita,&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;dagli ordini, dai preventivi e dai D.D.T. possono essere inserite&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;le righe manualmente. Inoltre se manca il deposito magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;sarà richiesto la creazione del medesimo.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;A partire dalle Fatture d'acquisto, dalle Fatture di vendita,&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;dagli ordini, dai preventivi e dai D.D.T. possono essere inserite&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;le righe con il pulsante "Aggiungi riga". Se manca il magazzino&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;ne sarà richiesta la creazione.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
@@ -247,7 +247,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="label_14">
             <property name="text">
-             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Quando viene inserita una riga manualmete,&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;per renderla definitiva all'interno del database è obbligatorio&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;cliccare il tasto destro del mouse.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Nella finestra che si apre si compilano i dati dell'articolo.&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;Premendo il pulsante "Salva" la riga viene aggiunta&lt;/span&gt;&lt;/p&gt;&lt;p align="center"&gt;&lt;span style=" font-size:10pt; font-weight:600;"&gt;al documento.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
