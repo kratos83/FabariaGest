@@ -1,3 +1,5 @@
+![Logo di FabariaGest](fabaria/images/logo4.png)
+
 FabariaGest 3.0
 ===============
 
@@ -10,6 +12,8 @@ FabariaGest è un gestionale che aiuta a organizzare le attività commerciali di
 fatture, prezzi, schede prodotto, clienti e molto altro, con i dati in un database MariaDB.
 
 Sito: http://www.codelinsoft.it/sito
+
+![Schermata iniziale di FabariaGest, con il menu laterale e le scadenze](docs/immagini/schermata-iniziale.png)
 
 Funzioni
 --------
