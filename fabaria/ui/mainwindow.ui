@@ -1,15 +1,9 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
   <property name="windowModality">
    <enum>Qt::NonModal</enum>
-  </property>
-  <property name="minimumSize">
-   <size>
-    <width>900</width>
-    <height>560</height>
-   </size>
   </property>
   <property name="geometry">
    <rect>
@@ -19,12 +13,17 @@
     <height>800</height>
    </rect>
   </property>
+  <property name="minimumSize">
+   <size>
+    <width>900</width>
+    <height>560</height>
+   </size>
+  </property>
   <property name="windowIcon">
    <iconset resource="../fabaria.qrc">
     <normaloff>:/images/icons32x32.png</normaloff>:/images/icons32x32.png</iconset>
   </property>
-  <widget class="QWidget" name="centralWidget">
-   </widget>
+  <widget class="QWidget" name="centralWidget"/>
   <widget class="QMenuBar" name="menuBar">
    <property name="enabled">
     <bool>true</bool>
@@ -33,8 +32,8 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>1600</width>
-     <height>30</height>
+     <width>1280</width>
+     <height>22</height>
     </rect>
    </property>
    <property name="nativeMenuBar">
@@ -44,33 +43,33 @@
     <property name="title">
      <string>Fi&amp;le</string>
     </property>
-    <addaction name="close_ac" />
+    <addaction name="close_ac"/>
    </widget>
    <widget class="QMenu" name="menuAnagrafica">
     <property name="title">
      <string>A&amp;nagrafica </string>
     </property>
-    <addaction name="clienti" />
-    <addaction name="separator" />
-    <addaction name="action_articoli" />
-    <addaction name="separator" />
-    <addaction name="actionCaterorie_libri" />
-    <addaction name="separator" />
-    <addaction name="actionAnagrafica_pagamenti" />
-    <addaction name="separator" />
-    <addaction name="actionCausali_di_trasporto" />
-    <addaction name="separator" />
-    <addaction name="actionAnagrafica_iva" />
-    <addaction name="separator" />
-    <addaction name="actionAnagrafica_banche" />
-    <addaction name="separator" />
-    <addaction name="actionAnagrafica_azienda" />
-    <addaction name="separator" />
-    <addaction name="actionAnagraficafornitori" />
-    <addaction name="separator" />
-    <addaction name="actionAnagrafica_listini" />
-    <addaction name="separator" />
-    <addaction name="actionAnagrafica_agenti" />
+    <addaction name="clienti"/>
+    <addaction name="separator"/>
+    <addaction name="action_articoli"/>
+    <addaction name="separator"/>
+    <addaction name="actionCaterorie_libri"/>
+    <addaction name="separator"/>
+    <addaction name="actionAnagrafica_pagamenti"/>
+    <addaction name="separator"/>
+    <addaction name="actionCausali_di_trasporto"/>
+    <addaction name="separator"/>
+    <addaction name="actionAnagrafica_iva"/>
+    <addaction name="separator"/>
+    <addaction name="actionAnagrafica_banche"/>
+    <addaction name="separator"/>
+    <addaction name="actionAnagrafica_azienda"/>
+    <addaction name="separator"/>
+    <addaction name="actionAnagraficafornitori"/>
+    <addaction name="separator"/>
+    <addaction name="actionAnagrafica_listini"/>
+    <addaction name="separator"/>
+    <addaction name="actionAnagrafica_agenti"/>
    </widget>
    <widget class="QMenu" name="menuStrumenti_2">
     <property name="title">
@@ -80,98 +79,99 @@
      <property name="title">
       <string>P&amp;lugin</string>
      </property>
-     <addaction name="separator" />
+     <addaction name="separator"/>
     </widget>
-    <addaction name="separator" />
-    <addaction name="actionPreferenze" />
-    <addaction name="separator" />
-    <addaction name="actionGestione_plugin" />
-    <addaction name="separator" />
-    <addaction name="actionAggiorna_database" />
-    <addaction name="separator" />
-    <addaction name="actionBackup_e_ripristino_con_DropBox" />
-    <addaction name="separator" />
-    <addaction name="actionInstalla_plugin" />
-    <addaction name="separator" />
-    <addaction name="menuPlugin_2" />
+    <addaction name="separator"/>
+    <addaction name="actionPreferenze"/>
+    <addaction name="separator"/>
+    <addaction name="actionGestione_plugin"/>
+    <addaction name="separator"/>
+    <addaction name="actionAggiorna_database"/>
+    <addaction name="separator"/>
+    <addaction name="actionBackup_e_ripristino_con_DropBox"/>
+    <addaction name="separator"/>
+    <addaction name="actionInstalla_plugin"/>
+    <addaction name="separator"/>
+    <addaction name="menuPlugin_2"/>
    </widget>
    <widget class="QMenu" name="menuInformazioni">
     <property name="title">
      <string>&amp;Informazioni</string>
     </property>
-    <addaction name="actionAbout_2" />
-    <addaction name="separator" />
-    <addaction name="actionAbout_Qt" />
-    <addaction name="actionRicerca_aggiornamento" />
+    <addaction name="actionAbout_2"/>
+    <addaction name="separator"/>
+    <addaction name="actionAbout_qt"/>
+    <addaction name="actionAbout_Qt"/>
+    <addaction name="actionRicerca_aggiornamento"/>
    </widget>
    <widget class="QMenu" name="menuDocumenti">
     <property name="title">
      <string>Doc&amp;umenti</string>
     </property>
-    <addaction name="actionGestione_preventivi" />
-    <addaction name="separator" />
-    <addaction name="actionGestione_ordini" />
-    <addaction name="separator" />
-    <addaction name="actionGestione_DDT" />
-    <addaction name="separator" />
-    <addaction name="actionFattura_d_aquisto" />
-    <addaction name="separator" />
-    <addaction name="actionFattura_di_vendita_2" />
-    <addaction name="separator" />
-    <addaction name="actionRiba_da_emettere" />
+    <addaction name="actionGestione_preventivi"/>
+    <addaction name="separator"/>
+    <addaction name="actionGestione_ordini"/>
+    <addaction name="separator"/>
+    <addaction name="actionGestione_DDT"/>
+    <addaction name="separator"/>
+    <addaction name="actionFattura_d_aquisto"/>
+    <addaction name="separator"/>
+    <addaction name="actionFattura_di_vendita_2"/>
+    <addaction name="separator"/>
+    <addaction name="actionRiba_da_emettere"/>
    </widget>
    <widget class="QMenu" name="menuGestione">
     <property name="title">
      <string>&amp;Gestione</string>
     </property>
-    <addaction name="actionCalcola_codicefiscale" />
-    <addaction name="separator" />
-    <addaction name="actionGestione_scadenze" />
-    <addaction name="separator" />
-    <addaction name="actionGestione_misure" />
-    <addaction name="separator" />
-    <addaction name="actionChiudi_anno_contabile" />
-    <addaction name="separator" />
-    <addaction name="actionSeleziona_anno_esercizio" />
-    <addaction name="actionVisualizza_storico_email" />
-    <addaction name="separator" />
-    <addaction name="actionVisualizza_statitiche" />
-    <addaction name="separator" />
-    <addaction name="actionSeleziona_azienda" />
+    <addaction name="actionCalcola_codicefiscale"/>
+    <addaction name="separator"/>
+    <addaction name="actionGestione_scadenze"/>
+    <addaction name="separator"/>
+    <addaction name="actionGestione_misure"/>
+    <addaction name="separator"/>
+    <addaction name="actionChiudi_anno_contabile"/>
+    <addaction name="separator"/>
+    <addaction name="actionSeleziona_anno_esercizio"/>
+    <addaction name="actionVisualizza_storico_email"/>
+    <addaction name="separator"/>
+    <addaction name="actionVisualizza_statitiche"/>
+    <addaction name="separator"/>
+    <addaction name="actionSeleziona_azienda"/>
    </widget>
    <widget class="QMenu" name="menuGestione_iva">
     <property name="title">
      <string>Situ&amp;azione</string>
     </property>
-    <addaction name="actionRegistro_iva" />
-    <addaction name="actionSituazione_agenti_2" />
+    <addaction name="actionRegistro_iva"/>
+    <addaction name="actionSituazione_agenti_2"/>
    </widget>
    <widget class="QMenu" name="menuMagazzino">
     <property name="title">
      <string>Maga&amp;zzino</string>
     </property>
-    <addaction name="actionCrea_magazzino" />
-    <addaction name="separator" />
-    <addaction name="actionSeleziona_magazzino" />
-    <addaction name="separator" />
-    <addaction name="actionCarico_magazzino" />
-    <addaction name="separator" />
-    <addaction name="actionScarico_magazzino" />
-    <addaction name="separator" />
+    <addaction name="actionCrea_magazzino"/>
+    <addaction name="separator"/>
+    <addaction name="actionSeleziona_magazzino"/>
+    <addaction name="separator"/>
+    <addaction name="actionCarico_magazzino"/>
+    <addaction name="separator"/>
+    <addaction name="actionScarico_magazzino"/>
+    <addaction name="separator"/>
    </widget>
-   <addaction name="menuFile" />
-   <addaction name="menuAnagrafica" />
-   <addaction name="menuGestione" />
-   <addaction name="menuMagazzino" />
-   <addaction name="menuDocumenti" />
-   <addaction name="menuGestione_iva" />
-   <addaction name="menuStrumenti_2" />
-   <addaction name="menuInformazioni" />
+   <addaction name="menuFile"/>
+   <addaction name="menuAnagrafica"/>
+   <addaction name="menuGestione"/>
+   <addaction name="menuMagazzino"/>
+   <addaction name="menuDocumenti"/>
+   <addaction name="menuGestione_iva"/>
+   <addaction name="menuStrumenti_2"/>
+   <addaction name="menuInformazioni"/>
   </widget>
-  <widget class="QStatusBar" name="statusBar" />
+  <widget class="QStatusBar" name="statusBar"/>
   <action name="close_ac">
    <property name="icon">
-    <iconset theme="esci" />
+    <iconset theme="esci"/>
    </property>
    <property name="text">
     <string>&amp;Esci</string>
@@ -179,7 +179,7 @@
   </action>
   <action name="clienti">
    <property name="icon">
-    <iconset theme="clienti" />
+    <iconset theme="clienti"/>
    </property>
    <property name="text">
     <string>&amp;Anagrafica clienti</string>
@@ -187,7 +187,7 @@
   </action>
   <action name="action_articoli">
    <property name="icon">
-    <iconset theme="pacco" />
+    <iconset theme="pacco"/>
    </property>
    <property name="text">
     <string>Anagrafica &amp;prodotti</string>
@@ -195,7 +195,7 @@
   </action>
   <action name="fiscale">
    <property name="icon">
-    <iconset theme="tessera" />
+    <iconset theme="tessera"/>
    </property>
    <property name="text">
     <string>Codice fiscale</string>
@@ -203,7 +203,7 @@
   </action>
   <action name="actionAbout_2">
    <property name="icon">
-    <iconset theme="informazioni" />
+    <iconset theme="informazioni"/>
    </property>
    <property name="text">
     <string>&amp;About</string>
@@ -224,12 +224,12 @@
     <string extracomment="Anagrafica azienda">Anagrafica azienda</string>
    </property>
    <property name="statusTip">
-    <string extracomment="Anagrafica azienda" />
+    <string extracomment="Anagrafica azienda"/>
    </property>
   </action>
   <action name="actionChiudi_assistenza">
    <property name="icon">
-    <iconset theme="elimina" />
+    <iconset theme="elimina"/>
    </property>
    <property name="text">
     <string>Chiudi assistenza</string>
@@ -246,7 +246,7 @@
   </action>
   <action name="actionAnagrafica_fornitori">
    <property name="icon">
-    <iconset theme="utenti" />
+    <iconset theme="utenti"/>
    </property>
    <property name="text">
     <string>Anagrafica fornitori</string>
@@ -269,7 +269,7 @@
   </action>
   <action name="ivan">
    <property name="icon">
-    <iconset theme="percentuale" />
+    <iconset theme="percentuale"/>
    </property>
    <property name="text">
     <string>Anagrafica Iva</string>
@@ -282,7 +282,7 @@
   </action>
   <action name="actionCaterorie_libri">
    <property name="icon">
-    <iconset theme="libro" />
+    <iconset theme="libro"/>
    </property>
    <property name="text">
     <string>&amp;Categorie prodotti</string>
@@ -293,7 +293,7 @@
   </action>
   <action name="actionAbout_Qt">
    <property name="icon">
-    <iconset theme="libro" />
+    <iconset theme="informazioni"/>
    </property>
    <property name="text">
     <string>&amp;Documentazione</string>
@@ -301,7 +301,7 @@
   </action>
   <action name="actionPreferenze">
    <property name="icon">
-    <iconset theme="impostazioni" />
+    <iconset theme="impostazioni"/>
    </property>
    <property name="text">
     <string>&amp;Preferenze</string>
@@ -309,7 +309,7 @@
   </action>
   <action name="actionLancia_wizard_di_configurazione">
    <property name="icon">
-    <iconset theme="esegui" />
+    <iconset theme="esegui"/>
    </property>
    <property name="text">
     <string>Lancia wizard di configurazione</string>
@@ -317,7 +317,7 @@
   </action>
   <action name="actionGestione_plugin">
    <property name="icon">
-    <iconset theme="aggiungi" />
+    <iconset theme="aggiungi"/>
    </property>
    <property name="text">
     <string>&amp;Gestione plugin</string>
@@ -325,7 +325,7 @@
   </action>
   <action name="actionAnagrafica_pagamenti">
    <property name="icon">
-    <iconset theme="contanti" />
+    <iconset theme="contanti"/>
    </property>
    <property name="text">
     <string>A&amp;nagrafica pagamenti</string>
@@ -333,7 +333,7 @@
   </action>
   <action name="actionCalcola_codicefiscale">
    <property name="icon">
-    <iconset theme="tessera" />
+    <iconset theme="tessera"/>
    </property>
    <property name="text">
     <string>&amp;Calcola codicefiscale</string>
@@ -341,7 +341,7 @@
   </action>
   <action name="actionCausali_di_trasporto">
    <property name="icon">
-    <iconset theme="camion" />
+    <iconset theme="camion"/>
    </property>
    <property name="text">
     <string>Causali &amp;di trasporto</string>
@@ -349,7 +349,7 @@
   </action>
   <action name="actionAnagrafica_iva">
    <property name="icon">
-    <iconset theme="percentuale" />
+    <iconset theme="percentuale"/>
    </property>
    <property name="text">
     <string>Anagrafica &amp;iva</string>
@@ -357,7 +357,7 @@
   </action>
   <action name="actionAnagrafica_banche">
    <property name="icon">
-    <iconset theme="banca" />
+    <iconset theme="banca"/>
    </property>
    <property name="text">
     <string>Anagrafica &amp;banche</string>
@@ -365,7 +365,7 @@
   </action>
   <action name="actionAnagrafica_azienda">
    <property name="icon">
-    <iconset theme="azienda" />
+    <iconset theme="azienda"/>
    </property>
    <property name="text">
     <string>Ana&amp;grafica azienda</string>
@@ -373,7 +373,7 @@
   </action>
   <action name="actionFattura_d_aquisto">
    <property name="icon">
-    <iconset theme="fattura" />
+    <iconset theme="fattura"/>
    </property>
    <property name="text">
     <string>&amp;Fattura d'aquisto</string>
@@ -381,7 +381,7 @@
   </action>
   <action name="actionAnagraficafornitori">
    <property name="icon">
-    <iconset theme="fornitore" />
+    <iconset theme="fornitore"/>
    </property>
    <property name="text">
     <string>Anagrafica &amp;fornitori</string>
@@ -394,7 +394,7 @@
   </action>
   <action name="actionFattura_di_vendita_2">
    <property name="icon">
-    <iconset theme="fattura" />
+    <iconset theme="fattura"/>
    </property>
    <property name="text">
     <string>Fattura &amp;di vendita</string>
@@ -402,7 +402,7 @@
   </action>
   <action name="actionCarico_magazzino">
    <property name="icon">
-    <iconset theme="carica" />
+    <iconset theme="carica"/>
    </property>
    <property name="text">
     <string>&amp;Carico magazzino</string>
@@ -410,7 +410,7 @@
   </action>
   <action name="actionScarico_magazzino">
    <property name="icon">
-    <iconset theme="scarica" />
+    <iconset theme="scarica"/>
    </property>
    <property name="text">
     <string>&amp;Scarico magazzino</string>
@@ -427,16 +427,16 @@
    </property>
   </action>
   <action name="actionInstalla_plugin">
+   <property name="icon">
+    <iconset theme="plugin"/>
+   </property>
    <property name="text">
     <string>&amp;Installa plugin</string>
-   </property>
-   <property name="icon">
-    <iconset theme="plugin" />
    </property>
   </action>
   <action name="actionGestione_misure">
    <property name="icon">
-    <iconset theme="righello" />
+    <iconset theme="righello"/>
    </property>
    <property name="text">
     <string>Gestione &amp;misure</string>
@@ -444,7 +444,7 @@
   </action>
   <action name="actionGestione_scadenze">
    <property name="icon">
-    <iconset theme="scadenze" />
+    <iconset theme="scadenze"/>
    </property>
    <property name="text">
     <string>&amp;Gestione scadenze</string>
@@ -452,7 +452,7 @@
   </action>
   <action name="actionRiba_da_emettere">
    <property name="icon">
-    <iconset theme="riba" />
+    <iconset theme="riba"/>
    </property>
    <property name="text">
     <string>&amp;Riba da emettere</string>
@@ -460,7 +460,7 @@
   </action>
   <action name="actionChiudi_anno_contabile">
    <property name="icon">
-    <iconset theme="archivio" />
+    <iconset theme="archivio"/>
    </property>
    <property name="text">
     <string>C&amp;hiudi anno contabile</string>
@@ -468,7 +468,7 @@
   </action>
   <action name="actionSeleziona_anno_esercizio">
    <property name="icon">
-    <iconset theme="calendario" />
+    <iconset theme="calendario"/>
    </property>
    <property name="text">
     <string>&amp;Seleziona anno esercizio</string>
@@ -476,7 +476,7 @@
   </action>
   <action name="actionGestione_preventivi">
    <property name="icon">
-    <iconset theme="preventivo" />
+    <iconset theme="preventivo"/>
    </property>
    <property name="text">
     <string>&amp;Gestione preventivi</string>
@@ -484,7 +484,7 @@
   </action>
   <action name="actionAnagrafica_listini">
    <property name="icon">
-    <iconset theme="listino" />
+    <iconset theme="listino"/>
    </property>
    <property name="text">
     <string>Anagrafica &amp;listini</string>
@@ -492,7 +492,7 @@
   </action>
   <action name="actionGestione_ordini">
    <property name="icon">
-    <iconset theme="carrello" />
+    <iconset theme="carrello"/>
    </property>
    <property name="text">
     <string>Gestione &amp;ordini</string>
@@ -500,7 +500,7 @@
   </action>
   <action name="actionGestione_DDT">
    <property name="icon">
-    <iconset theme="camion" />
+    <iconset theme="camion"/>
    </property>
    <property name="text">
     <string>G&amp;estione DDT</string>
@@ -508,7 +508,7 @@
   </action>
   <action name="actionAggiorna_database">
    <property name="icon">
-    <iconset theme="aggiornamento" />
+    <iconset theme="aggiornamento"/>
    </property>
    <property name="text">
     <string>&amp;Aggiorna database</string>
@@ -516,7 +516,7 @@
   </action>
   <action name="actionVisualizza_storico_email">
    <property name="icon">
-    <iconset theme="posta" />
+    <iconset theme="posta"/>
    </property>
    <property name="text">
     <string>&amp;Visualizza storico email</string>
@@ -524,7 +524,7 @@
   </action>
   <action name="actionRicerca_aggiornamento">
    <property name="icon">
-    <iconset theme="aggiornamento" />
+    <iconset theme="aggiornamento"/>
    </property>
    <property name="text">
     <string>&amp;Ricerca aggiornamento</string>
@@ -532,7 +532,7 @@
   </action>
   <action name="actionVisualizza_statitiche">
    <property name="icon">
-    <iconset theme="grafico" />
+    <iconset theme="grafico"/>
    </property>
    <property name="text">
     <string>Stat&amp;istiche</string>
@@ -540,7 +540,7 @@
   </action>
   <action name="actionRegistro_iva">
    <property name="icon">
-    <iconset theme="percentuale" />
+    <iconset theme="percentuale"/>
    </property>
    <property name="text">
     <string>&amp;Registro iva</string>
@@ -548,7 +548,7 @@
   </action>
   <action name="actionAnagrafica_agenti">
    <property name="icon">
-    <iconset theme="agente" />
+    <iconset theme="agente"/>
    </property>
    <property name="text">
     <string>Anag&amp;rafica agenti</string>
@@ -556,7 +556,7 @@
   </action>
   <action name="actionSituazione_agenti_2">
    <property name="icon">
-    <iconset theme="agente" />
+    <iconset theme="agente"/>
    </property>
    <property name="text">
     <string>&amp;Situazione agenti</string>
@@ -564,7 +564,7 @@
   </action>
   <action name="actionBackup_e_ripristino_con_DropBox">
    <property name="icon">
-    <iconset theme="nuvola" />
+    <iconset theme="nuvola"/>
    </property>
    <property name="text">
     <string>&amp;Backup e ripristino con DropBox</string>
@@ -572,7 +572,7 @@
   </action>
   <action name="actionSeleziona_azienda">
    <property name="icon">
-    <iconset theme="azienda" />
+    <iconset theme="azienda"/>
    </property>
    <property name="text">
     <string>S&amp;eleziona azienda</string>
@@ -580,7 +580,7 @@
   </action>
   <action name="actionCrea_magazzino">
    <property name="icon">
-    <iconset theme="aggiungi" />
+    <iconset theme="aggiungi"/>
    </property>
    <property name="text">
     <string>Crea &amp;magazzino</string>
@@ -588,18 +588,26 @@
   </action>
   <action name="actionSeleziona_magazzino">
    <property name="icon">
-    <iconset theme="conferma" />
+    <iconset theme="conferma"/>
    </property>
    <property name="text">
     <string>S&amp;eleziona magazzino</string>
    </property>
   </action>
+  <action name="actionAbout_qt">
+   <property name="text">
+    <string>About qt</string>
+   </property>
+   <property name="icon">
+    <iconset theme="informazioni"/>
+   </property>
+  </action>
  </widget>
- <layoutdefault spacing="6" margin="11" />
+ <layoutdefault spacing="6" margin="11"/>
  <resources>
-  <include location="../../backup_restore_db/images.qrc" />
-  <include location="../fabaria.qrc" />
-  <include location="../fabaria.qrc" />
+  <include location="../../backup_restore_db/images.qrc"/>
+  <include location="../fabaria.qrc"/>
+  <include location="../fabaria.qrc"/>
  </resources>
- <connections />
+ <connections/>
 </ui>

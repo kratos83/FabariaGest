@@ -250,6 +250,7 @@ void MainWindow::interfaccia(){
     connect(actionSeleziona_azienda,SIGNAL(triggered()),this,SLOT(selAzienda()));
     connect(actionCrea_magazzino,SIGNAL(triggered()),this,SLOT(createMagazzino()));
     connect(actionSeleziona_magazzino,SIGNAL(triggered()),this,SLOT(setMagazzino()));
+    connect(actionAbout_qt,&QAction::triggered,qApp,&QApplication::aboutQt);
     onwid();
     azienda_ok();
     //Controllo dei documenti salvati con importi errati
