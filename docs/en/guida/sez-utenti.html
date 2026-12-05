@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Users and permissions – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-utenti.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html" class="qui">Users and permissions</a><ol><li><a href="../guida/utenti-attivazione.html">Enabling users</a></li><li><a href="../guida/accesso.html">Log in</a></li><li><a href="../guida/utenti-gestione.html">Users and permissions</a></li><li><a href="../guida/utenti-modifica.html">User record</a></li><li><a href="../guida/utenti-accessi.html">Access log</a></li></ol></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Users and permissions <span class="versione">from version 3.0.2</span></h1>
+<p>By default the program does not ask you to log in. Once users are enabled, every workstation using that database asks for <b>user and password</b>.</p>
+<h3>Enabling users</h3>
+<ol>
+<li>Open <span class="menu">Tools → Users and permissions</span>.</li>
+<li>Enter a <b>MariaDB administrator</b> (usually <code>root</code>): it is needed only now and its password is not saved. The user the program connects with is not enough.</li>
+<li>Create <b>your own administrator</b>, with a password of at least 8 characters.</li>
+<li>Press <b>Enable users</b>: the program restarts.</li>
+</ol>
+<p>If <code>root</code> can only log in from the terminal, the program shows the commands to run with <code>sudo mariadb</code> on the database computer.</p>
+<h3>Roles</h3>
+<table>
+<tr><th>Role</th><th>What it can do</th></tr>
+<tr><td>Administrator</td><td>Everything, including users, database and shared settings</td></tr>
+<tr><td>Operator</td><td>Works in the assigned sections; does not manage database, users and shared settings</td></tr>
+<tr><td>Read only</td><td>Viewing only: cannot add, edit or delete</td></tr>
+</table>
+<p>For operators and read-only users you choose, section by section, what they can <b>view, edit, delete, print and export</b>. Changes apply from the user's next login. An operator starts without <b>print</b> and <b>export</b>: you enable them, section by section.</p>
+<h3>What can be assigned</h3><p>Besides the data sections, you can also assign, user by user: sending emails, tax code calculation, company records, company selection, creating and selecting warehouses, selecting and closing the year, recalculating amounts, returning goods to stock, preferences and plugins. In the VAT register printing and exporting are separate. Company records, warehouses, year closing, recalculation, return to stock, plugins and editing preferences start switched off. <b>Users and permissions, database update and backup and restore</b> always stay with the administrator, because they need full rights on the database.</p><p>Permissions also apply <b>in the database</b>: someone connecting with their own user through another program has, table by table, only the rights matching what you assigned. Printing and exporting are the exception, because anyone who can see data can always copy it. After a program update, user rights are brought into line the first time an administrator logs in.</p>
+<h3>Managing users</h3>
+<ul>
+<li><b>New user</b> and <b>Edit</b> for data, role, permissions and password.</li>
+<li><b>Disable user</b> blocks new logins without deleting the user; someone already working stays connected until they exit.</li>
+<li><b>Lock the network account without user</b> prevents connecting with the shared <code>fabaria_rete</code> account.</li>
+<li><b>Remove all users</b> goes back to working without login.</li>
+</ul>
+<h3>Access log</h3>
+<p>The administrator sees logins, exits, the computer used and rejected attempts, filtering by user and period. Rejected attempts appear after the first successful login from the same computer; after a crash or sudden shutdown the exit line may be missing.</p>
+<div class="nota">Every program user is also a database user, which separates those who can write from those who can only read. The division into sections is enforced by the program. The shared account created by the installation stays valid on the database computer: protect access to that computer. It is wise to have at least two administrators.</div>
+<h3>The windows, one by one</h3><div class="schede"><a href="utenti-attivazione.html"><b>Enabling users</b><span>The two steps: MariaDB administrator and your own administrator.</span></a><a href="accesso.html"><b>Log in</b><span>User and password, with the eye button to show the password; Change database and Exit.</span></a><a href="utenti-gestione.html"><b>Users and permissions</b><span>Totals by role, list of users and record with permissions and last login.</span></a><a href="utenti-modifica.html"><b>User record</b><span>Data, role, password and permission table.</span></a><a href="utenti-accessi.html"><b>Access log</b><span>Filters by user and period; rejected attempts are in red.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

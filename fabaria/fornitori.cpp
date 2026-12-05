@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "ui_fornitori.h"
 #include "fornitori.h"
 #include "aggiornamento_elenchi.h"
@@ -289,6 +290,8 @@ void fornitori::salva()
 
 void fornitori::elimina()
 {
+    if(!Accesso::consenti(this, "elimina.fornitori"))
+        return;
     if(!modifica){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("fornitori","Selezionare una riga da eliminare..."));
         return;

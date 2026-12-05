@@ -41,6 +41,7 @@
 /*
  * Anagrafica clienti
  */
+#include "accesso.h"
 #include "user.h"
 #include "aggiornamento_elenchi.h"
 #include "ui_user.h"
@@ -360,6 +361,8 @@ void user::save()
 
 void user::del_rec()
 {
+    if(!Accesso::consenti(this, "elimina.clienti"))
+        return;
     if(!modifica){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("user","Selezionare una riga da eliminare..."));
         return;

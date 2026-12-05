@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "elenco_documento.h"
 #include "elenco_limitato.h"
 #include "esportazione.h"
@@ -207,6 +208,8 @@ void preventivi::vis_dati_prev_prodotti()
 
 void preventivi::elimina_prev()
 {
+    if(!Accesso::consenti(this, "elimina.preventivi"))
+        return;
     if (!id_2->text().isEmpty())
     {
         // Si controlla che il cd_voce non sia usato in Spese o Budget
@@ -234,6 +237,8 @@ void preventivi::elimina_prev()
 
 void preventivi::elimina_riga()
 {
+    if(!Accesso::consenti(this, "elimina.preventivi"))
+        return;
     QStringList avvisi;
     try{
         Documenti::elimina(Documenti::preventivi(), id_2->text().toInt(), Documenti::esercizio(), &avvisi);
@@ -335,6 +340,8 @@ void preventivi::esporta_pdf_prodotti()
 
 void preventivi::trasforma(QString fattura)
 {
+    if(!Accesso::consenti(this, "modifica.preventivi"))
+        return;
     const QModelIndex index = tab_view->selectionModel()->currentIndex();
     if(!index.isValid()){
         QMessageBox::warning(this,"FabariaGest",qApp->translate("preventivi","Selezionare una riga da trasformare"));
@@ -509,7 +516,8 @@ void preventivi::invia_email()
        
        email = new email_send(this,record.value("id").toString().toDouble(),record.value("fornitore").toString(),record.value("data").toDate().toString("dd-MM-yyyy"),record.value("tipo_preventivo").toString());
 
-       QString nome_file = Tipi::nome(record.value("tipo_preventivo").toString())+QString::fromUtf8(" N° ")+record.value("id").toString()+" del "+record.value("data").toDate().toString("dd-MM-yyyy");
+       QString nome_file = Tipi::nome(record.value("tipo_preventivo").toString())+" "+QCoreApplication::translate("Tipi","N° %1 del %2")
+               .arg(record.value("id").toString(), record.value("data").toDate().toString("dd-MM-yyyy"));
        email->oggetto->setText(nome_file);
        email->a_email->setText(DatabaseSql::getPreferenzeSql("EmailServerMail").toString());
        

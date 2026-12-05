@@ -154,6 +154,7 @@ QMenuBar::item:selected { background: @sopra; }
 QMenu { background: @pannello; color: @testo; border: 1px solid @bordo; padding: 4px; }
 QMenu::item { padding: 5px 24px 5px 28px; border-radius: 4px; }
 QMenu::item:selected { background: @selezione; }
+QMenu::item:disabled { color: @tenue; background: transparent; }
 QMenu::separator { height: 1px; background: @griglia; margin: 4px 8px; }
 
 QStatusBar { background: @pannello; color: @tenue; border-top: 1px solid @bordo; }
@@ -183,6 +184,7 @@ QProgressBar::chunk { background: @accento; border-radius: 5px; }
 #barraLaterale::item { padding: 6px 4px; border-radius: 6px; }
 #barraLaterale::item:hover { background: @sopra; }
 #barraLaterale::item:selected { background: @selezione; color: @testo; }
+#barraLaterale::item:disabled { background: transparent; color: @tenue; }
 #barraLaterale::branch { background: transparent; }
 #intestazioneBarra { background: @pannello; border-right: 1px solid @bordo; }
 #intestazioneBarra QToolButton { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 4px; }
@@ -194,3 +196,25 @@ QProgressBar::chunk { background: @accento; border-radius: 5px; }
 QFrame[suggerimento="info"] { background: @pannello; border: 1px solid @accento; border-radius: 8px; }
 QFrame[suggerimento="errore"] { background: @errore_sfondo; border: 1px solid @errore; border-radius: 8px; }
 QFrame[suggerimento] QLabel { background: transparent; border: none; padding: 2px 6px; }
+
+/* ---------------------------------------------------------- accesso e utenti */
+QFrame[scheda="true"] { background: @pannello; border: 1px solid @bordo; border-radius: 10px; }
+QFrame[scheda="true"] QLabel, QFrame[scheda="true"] QCheckBox { background: transparent; border: none; }
+QLabel[tenue="true"] { color: @tenue; }
+QLabel[avviso="true"] {
+    background: @errore_sfondo; color: @testo;
+    border: 1px solid @errore; border-radius: 6px; padding: 6px 8px;
+}
+QLabel[etichetta="true"] {
+    background: @selezione; color: @testo;
+    border-radius: 9px; padding: 2px 10px; font-weight: bold;
+}
+QFrame[scheda="true"] QLabel[etichetta="true"] { background: @selezione; }
+QLineEdit[grande="true"] { padding: 7px 8px; font-size: 11pt; }
+QPushButton[grande="true"] { padding: 8px 16px; font-size: 11pt; }
+QPushButton[collegamento="true"] { border: none; background: transparent; color: @accento; padding: 2px 4px; }
+QPushButton[collegamento="true"]:hover { background: @sopra; }
+QListWidget[utenti="true"] { padding: 4px; }
+QListWidget[utenti="true"]::item { padding: 6px; border-radius: 6px; }
+QListWidget[utenti="true"]::item:hover { background: @sopra; }
+QListWidget[utenti="true"]::item:selected { background: @selezione; color: @testo; }

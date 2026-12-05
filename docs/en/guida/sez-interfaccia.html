@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The main window – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-interfaccia.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html" class="qui">The main window</a><ol><li><a href="../guida/menu-chiuso.html">Collapsed menu</a></li><li><a href="../guida/tema-scuro.html">Dark theme</a></li><li><a href="../guida/uscita.html">Quit confirmation</a></li><li><a href="../guida/informazioni.html">About the program</a></li></ol></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>The main window</h1>
+<p>The menu on the left can be collapsed with the arrow at the top. The home page shows the due dates: overdue, today, next 7 days, previous and next month, current year and all. <b>Manage due dates</b> opens the full management window.</p>
+<table>
+<tr><th>Menu</th><th>Contents</th></tr>
+<tr><td>Registry</td><td>Customers, suppliers, sales agents, products, categories, payments, transport reasons, VAT, banks, price lists, company</td></tr>
+<tr><td>Documents</td><td>Quotations, orders, delivery notes, purchase and sales invoices, bank receipts to issue</td></tr>
+<tr><td>Warehouse</td><td>Creating and selecting the warehouse, loading, unloading</td></tr>
+<tr><td>Management</td><td>Tax code, due dates, units of measure, closing and selecting the year, email history, statistics, company selection</td></tr>
+<tr><td>Status</td><td>VAT register, sales agent status</td></tr>
+<tr><td>Tools</td><td>Preferences, plugins, database update, document recalculation, users and permissions</td></tr>
+<tr><td>Information</td><td>About the program, documentation, check for updates</td></tr>
+</table>
+<h3>How the screens work</h3>
+<p>Usually the list with the search box is on the left and the record of the selected item on the right, with totals at the top. The search starts when you stop typing. Large lists show the first 1000 rows on screen, while search, sorting, printing and exporting include all the data. Each screen opens only once.</p>
+<h3>Theme and language</h3>
+<p>In <span class="menu">Tools → Preferences → Settings</span> you choose the light or dark theme, the fonts and the language (the system one, Italian or English). The chosen language also applies to dates, printouts and exports.</p>
+<h3>Main keyboard shortcuts</h3>
+<table>
+<tr><th>Keys</th><th>Action</th></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Customer records</td></tr>
+<tr><td><kbd>Ctrl+A</kbd></td><td>Product records</td></tr>
+<tr><td><kbd>Ctrl+H</kbd></td><td>About the program</td></tr>
+<tr><td><kbd>Ctrl+Esc</kbd></td><td>Quit</td></tr>
+<tr><td><kbd>Ctrl+N</kbd> / <kbd>Ctrl+M</kbd> / <kbd>Ctrl+D</kbd></td><td>In sales invoices: new, edit, delete</td></tr>
+<tr><td><kbd>Ctrl+T</kbd></td><td>In sales invoices: convert the pro forma invoice</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd> / <kbd>Ctrl+Shift+P</kbd> / <kbd>Ctrl+Shift+M</kbd></td><td>Electronic invoice, PDF, email</td></tr>
+</table>
+<h3>The windows, one by one</h3><div class="schede"><a href="menu-chiuso.html"><b>Collapsed menu</b><span>More room for the screens: the arrow opens the menu again.</span></a><a href="tema-scuro.html"><b>Dark theme</b><span>The same main window with the dark theme.</span></a><a href="uscita.html"><b>Quit confirmation</b><span>Quit closes the program, Cancel goes back to work.</span></a><a href="informazioni.html"><b>About the program</b><span>Tabs with version, third-party software, licence and contacts.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

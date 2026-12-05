@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "elenco_documento.h"
 #include "elenco_limitato.h"
 #include "esportazione.h"
@@ -228,6 +229,8 @@ void fattura::vis_dati_fattura_prodotti()
 }
 
 void fattura::elimina_fattura(){
+    if(!Accesso::consenti(this, "elimina.fatture"))
+        return;
 
             if (!id->text().isEmpty())
             {
@@ -256,6 +259,8 @@ void fattura::elimina_fattura(){
 }
 
 void fattura::elimina_riga(){
+    if(!Accesso::consenti(this, "elimina.fatture"))
+        return;
 
     // Se si passano i controlli di cui sopra si procede all'eliminazione
     QStringList avvisi;
@@ -377,7 +382,8 @@ void fattura::invia_email()
        
        email = new email_send(this,record.value("id").toString().toDouble(),record.value("fornitore").toString(),record.value("data").toDate().toString("dd-MM-yyyy"),record.value("tipo_fattura").toString());
        
-       QString nome_file = Tipi::nome(record.value("tipo_fattura").toString())+QString::fromUtf8(" N° ")+record.value("id").toString()+" del "+record.value("data").toDate().toString("dd-MM-yyyy");
+       QString nome_file = Tipi::nome(record.value("tipo_fattura").toString())+" "+QCoreApplication::translate("Tipi","N° %1 del %2")
+               .arg(record.value("id").toString(), record.value("data").toDate().toString("dd-MM-yyyy"));
        email->oggetto->setText(nome_file);
        email->a_email->setText(DatabaseSql::getPreferenzeSql("EmailServerMail").toString());
        //Visualizzo allegati
@@ -455,6 +461,8 @@ void fattura::update_all_email(double id, QString fileName)
 
 void fattura::trasforma()
 {
+    if(!Accesso::consenti(this, "modifica.fatture"))
+        return;
     if(tab_view->selectionModel()->currentIndex().isValid()){
     QModelIndex index = tab_view->selectionModel()->currentIndex();
     if(index.row() < mod_grid->rowCount()){

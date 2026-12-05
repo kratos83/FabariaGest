@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fattura elettronica – Guida di FabariaGest</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Tema"><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></span><a class="lingua" href="../en/guida/sez-fattura-elettronica.html" hreflang="en">English</a></div>
+<input type="search" id="cerca" placeholder="Cerca nella guida..." aria-label="Cerca nella guida">
+<ol><li><a href="../documentazione.html">Indice</a></li><li><a href="../guida/sez-presentazione.html">Che cos'è FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installazione</a></li><li><a href="../guida/sez-primo-avvio.html">Primo avvio</a></li><li><a href="../guida/sez-interfaccia.html">La finestra principale</a></li><li><a href="../guida/sez-anagrafiche.html">Anagrafiche</a></li><li><a href="../guida/sez-documenti.html">Documenti</a></li><li><a href="../guida/sez-magazzino.html">Magazzino</a></li><li><a href="../guida/sez-scadenze.html">Scadenze e Ri.Ba.</a></li><li><a href="../guida/sez-iva.html">Registro IVA e chiusura dell'anno</a></li><li><a href="../guida/sez-agenti.html">Provvigioni e statistiche</a></li><li><a href="../guida/sez-fattura-elettronica.html" class="qui">Fattura elettronica</a><ol><li><a href="../guida/fe-cliente.html">Cliente</a></li><li><a href="../guida/fe-documento.html">Documento</a></li><li><a href="../guida/fe-righe.html">Righe e IVA</a></li><li><a href="../guida/fe-trasporto.html">Riferimenti e trasporto</a></li><li><a href="../guida/fe-pagamento.html">Pagamento</a></li><li><a href="../guida/fe-allegati.html">Allegati</a></li><li><a href="../guida/fe-azienda.html">Azienda e invio</a></li></ol></li><li><a href="../guida/sez-email.html">Email, stampe ed esportazioni</a></li><li><a href="../guida/sez-rete.html">Uso in rete</a></li><li><a href="../guida/sez-utenti.html">Utenti e permessi</a></li><li><a href="../guida/sez-plugin.html">Plugin e strumenti</a></li><li><a href="../guida/sez-sicurezza-dati.html">Copie di sicurezza e aggiornamenti</a></li><li><a href="../guida/sez-problemi.html">Problemi frequenti</a></li><li><a href="../guida/sez-licenza.html">Licenza e collegamenti</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Fattura elettronica</h1>
+<p>Dall'elenco delle fatture di vendita scegli la fattura e il comando <b>Esporta fattura elettronica PA</b>: vale sia per la pubblica amministrazione sia per aziende e privati (formato FatturaPA 1.2.3).</p>
+<table>
+<tr><th>Linguetta</th><th>Cosa controllare</th></tr>
+<tr><td>Cliente</td><td>Tipo di destinatario, codice destinatario o PEC, dati fiscali, indirizzo</td></tr>
+<tr><td>Documento</td><td>Numero, data, esigibilità IVA, causale, ritenuta d'acconto, cassa previdenziale, bollo virtuale</td></tr>
+<tr><td>Righe e IVA</td><td>Norma di riferimento per le operazioni senza IVA</td></tr>
+<tr><td>Riferimenti e trasporto</td><td>Ordini o contratti, DDT, dati di trasporto</td></tr>
+<tr><td>Pagamento</td><td>Condizioni, beneficiario, banca, IBAN, rate</td></tr>
+<tr><td>Allegati</td><td>File da includere</td></tr>
+<tr><td>Azienda e invio</td><td>Regime fiscale, sede, dati REA, chi trasmette, progressivo di invio</td></tr>
+</table>
+<p>Attivando l'opzione per ricordare i dati, destinatario, codice, PEC, nazione e regime restano nelle anagrafiche.</p>
+<div class="nota">FabariaGest <b>crea il file XML</b>: non lo firma, non lo invia al Sistema di Interscambio e non riceve fatture. L'invio va fatto con il canale che usi (per esempio il sito dell'Agenzia delle Entrate, la PEC o un intermediario). Non sono gestite le autofatture e le integrazioni.</div>
+<h3>Le finestre, una per una</h3><div class="schede"><a href="fe-cliente.html"><b>Cliente</b><span>Destinatario e dati del cliente.</span></a><a href="fe-documento.html"><b>Documento</b><span>Dati fiscali del documento.</span></a><a href="fe-righe.html"><b>Righe e IVA</b><span>Riepilogo delle righe e norma di riferimento.</span></a><a href="fe-trasporto.html"><b>Riferimenti e trasporto</b><span>Riferimenti, DDT e trasporto.</span></a><a href="fe-pagamento.html"><b>Pagamento</b><span>Condizioni e rate.</span></a><a href="fe-allegati.html"><b>Allegati</b><span>Aggiunta e rimozione dei file.</span></a><a href="fe-azienda.html"><b>Azienda e invio</b><span>Dati di chi emette e trasmette.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. Tutti i diritti riservati.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Risultati";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

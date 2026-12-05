@@ -57,7 +57,23 @@ double aNumero(const QVariant &valore);
 
 //Numero con al massimo "massimo" decimali, almeno "minimo"
 QString numero(const QVariant &valore, int minimo = 0, int massimo = 3);
+//Un importo nella valuta scelta nelle preferenze (di partenza l'euro)
 QString euro(const QVariant &valore);
+
+//La valuta e' indicata dal paese, per esempio "de_CH"; vuoto: euro, con i numeri scritti
+//come li scrive il computer
+QString valutaImpostata();
+void impostaValuta(const QString &paese);
+QString importoInValuta(double valore, int decimali, const QString &paese);
+//Sigla internazionale della valuta scelta, per esempio "EUR"
+QString siglaValuta();
+
+//Le voci caricate alla creazione del database (pagamenti, causali, porto, aliquote...)
+//e le parole piu' comuni (bonifico, contanti, scatole, bancale...) si scrivono nella lingua
+//del programma; ogni altro testo resta come l'ha scritto l'utente.
+//Vale solo per cio' che si stampa o si esporta: nel database non cambia nulla
+QString voceDiSerie(const QString &testo);
+
 //Prezzi unitari: si mostrano i decimali in piu' solo se presenti
 QString prezzo(const QVariant &valore);
 QString percento(const QVariant &valore);

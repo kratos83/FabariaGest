@@ -348,6 +348,31 @@ CREATE TABLE `revisioni` (
   PRIMARY KEY (`tabella`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+--
+-- Utenti del programma, con ruolo e permessi
+--
+
+DROP TABLE IF EXISTS `accessi_utenti`;
+CREATE TABLE `accessi_utenti` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `data_ora` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `nome_utente` varchar(40) NOT NULL,
+  `computer` varchar(100) DEFAULT NULL,
+  `evento` varchar(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_accessi_data` (`data_ora`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+DROP TABLE IF EXISTS `utenti_programma`;
+CREATE TABLE `utenti_programma` (
+  `nome_utente` varchar(40) NOT NULL,
+  `descrizione` varchar(200) DEFAULT NULL,
+  `ruolo` varchar(20) NOT NULL,
+  `permessi` varchar(1000) DEFAULT NULL,
+  `attivo` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`nome_utente`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
 DROP TABLE IF EXISTS `clienti`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
@@ -1753,6 +1778,7 @@ CREATE TABLE IF NOT EXISTS `preferenze` (
   `ImageResizeDirImage` text DEFAULT NULL,
   `ImageResizeLarghezza` text DEFAULT NULL,
   `ImageResizeAltezza` text DEFAULT NULL,
+  `Valuta` text DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 

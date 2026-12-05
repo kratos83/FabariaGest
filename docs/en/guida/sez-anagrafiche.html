@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Records – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-anagrafiche.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html" class="qui">Records</a><ol><li><a href="../guida/clienti.html">Customers</a></li><li><a href="../guida/clienti-situazione.html">Customer status</a></li><li><a href="../guida/fornitori.html">Suppliers</a></li><li><a href="../guida/agenti.html">Sales agents</a></li><li><a href="../guida/articoli.html">Products</a></li><li><a href="../guida/articoli-etichette.html">Codes and labels</a></li><li><a href="../guida/categorie.html">Categories</a></li><li><a href="../guida/pagamenti.html">Payments</a></li><li><a href="../guida/causali.html">Transport reasons</a></li><li><a href="../guida/iva.html">VAT rates</a></li><li><a href="../guida/banche.html">Banks</a></li><li><a href="../guida/listini.html">Price lists</a></li><li><a href="../guida/misure.html">Units of measure</a></li><li><a href="../guida/azienda.html">Company records</a></li><li><a href="../guida/seleziona-azienda.html">Select company</a></li><li><a href="../guida/comuni.html">Towns</a></li></ol></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Records</h1>
+<h3>Customers and suppliers</h3>
+<p>A customer can be a company or a private person. The record holds tax data, address, contacts and the data for the electronic invoice (recipient, country, recipient code, PEC certified email). The <b>Status</b> tab summarises the related documents.</p>
+<p>Start with <b>New</b>, fill in the fields and press <b>Save</b>. If another workstation changed the same record while it was open, the program asks for confirmation before overwriting.</p>
+<h3>Sales agents</h3>
+<p>Besides the personal data you enter the <b>commission percentage</b>, used in sales documents.</p>
+<h3>Products</h3>
+<p>For each product: code, description, category, unit of measure, VAT rate, price without and with VAT, discount, quantity, warehouse, price list, batch number and batch expiry.</p>
+<ul>
+<li><b>Barcode:</b> you can scan it or type it; <b>Generate</b> creates an internal EAN13 code.</li>
+<li><b>QR code:</b> it contains the product data (code, name, price, batch) and can be saved as an image.</li>
+<li><b>Labels:</b> in the <i>Codes and labels</i> tab choose barcode or QR and the number of copies, then <b>Label preview</b>.</li>
+<li><b>Excel:</b> products can be exported to Excel or CSV and imported from an <code>.xlsx</code> file.</li>
+</ul>
+<h3>Other tables</h3>
+<ul>
+<li><b>VAT rates:</b> for zero rates enter the nature code and the legal reference.</li>
+<li><b>Payments:</b> description, note on the invoice and method for the electronic invoice.</li>
+<li><b>Price lists:</b> code, description, type (purchase, sale, generic), VAT, also with prices including VAT.</li>
+<li><b>Banks</b> with IBAN, <b>transport reasons</b>, <b>categories</b>, <b>units of measure</b>.</li>
+<li><b>Companies:</b> you can manage several companies and choose the one in use or the default one.</li>
+</ul>
+<h3>The windows, one by one</h3><div class="schede"><a href="clienti.html"><b>Customers</b><span>List with search and record: type (company or private person), personal and tax data, address, contacts, electronic invoice. Buttons: New, Save, Delete, Preview, Export, Close.</span></a><a href="clienti-situazione.html"><b>Customer status</b><span>The Status tab of the record.</span></a><a href="fornitori.html"><b>Suppliers</b><span>Code, company name, tax data, address, contacts with website, electronic invoice data; printing and export.</span></a><a href="agenti.html"><b>Sales agents</b><span>Code, name, commission %, address, contacts and notes; Status tab, printing and PDF.</span></a><a href="articoli.html"><b>Products</b><span>Product list with number of items, total quantity and value without VAT; in the record the product, prices, quantity, warehouse, price list and batch.</span></a><a href="articoli-etichette.html"><b>Codes and labels</b><span>Barcode and QR code of the product, Save QR image and label preview.</span></a><a href="categorie.html"><b>Categories</b><span>Add, save and delete product categories.</span></a><a href="pagamenti.html"><b>Payments</b><span>Code, description, note on invoice and method for the electronic invoice.</span></a><a href="causali.html"><b>Transport reasons</b><span>The reasons to choose from in documents.</span></a><a href="iva.html"><b>VAT rates</b><span>Rate, description and, for zero VAT, nature code and legal reference.</span></a><a href="banche.html"><b>Banks</b><span>Name, IBAN, address, postcode and city; PDF export.</span></a><a href="listini.html"><b>Price lists</b><span>Code, description, VAT, type and prices including VAT.</span></a><a href="misure.html"><b>Units of measure</b><span>Unit type and serial number.</span></a><a href="azienda.html"><b>Company records</b><span>Company name, VAT number, tax code, address and contacts; Default marks the company in use.</span></a><a href="seleziona-azienda.html"><b>Select company</b><span>Choose a company and set it as default.</span></a><a href="comuni.html"><b>Towns</b><span>Search for an Italian town and insert it in the record.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

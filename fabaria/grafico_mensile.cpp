@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "grafico_mensile.h"
+#include "lingua.h"
 #include "stampa_comune.h"
 
 #include <QApplication>
@@ -191,7 +192,7 @@ void GraficoMensile::paintEvent(QPaintEvent *)
         }
         p.setPen(tenue);
         p.drawText(QRectF(inizio, spazio.bottom()+4, colonna, fontMetrics().height()+4), Qt::AlignCenter,
-                   QLocale(QLocale::Italian).standaloneMonthName(m+1, QLocale::ShortFormat));
+                   Defines::localeDeiNomi().standaloneMonthName(m+1, QLocale::ShortFormat));
     }
     p.setPen(QPen(tenue, 1));
     p.drawLine(QPointF(spazio.left(), y(0)), QPointF(spazio.right(), y(0)));
@@ -206,7 +207,7 @@ bool GraficoMensile::event(QEvent *evento)
         const int mese = static_cast<int>((aiuto->pos().x()-spazio.left())/(spazio.width()/12));
         if(aiuto->pos().x() >= spazio.left() && mese >= 0 && mese < 12){
             const Statistiche::Mese &m = dati.mesi.at(mese);
-            QString nome = QLocale(QLocale::Italian).standaloneMonthName(mese+1);
+            QString nome = Defines::localeDeiNomi().standaloneMonthName(mese+1);
             nome = nome.left(1).toUpper()+nome.mid(1);
             QToolTip::showText(aiuto->globalPos(), nome+"\n"
                 +TestiStatistiche::tr("Vendite %1").arg(dati.anno)+": "+StampaComune::euro(m.vendite)+"\n"

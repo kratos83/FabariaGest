@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "elenco_documento.h"
 #include "elenco_limitato.h"
 #include "esportazione.h"
@@ -154,6 +155,8 @@ void fatt_acq::agg_fatt(QModelIndex index){
 }
 
 void fatt_acq::elimina_fatt(){
+    if(!Accesso::consenti(this, "elimina.acquisti"))
+        return;
 
     if(tab_view->selectionModel()->currentIndex().isValid()){
         if (!id->text().isEmpty())
@@ -191,6 +194,8 @@ void fatt_acq::elimina_fatt(){
 }
 
 void fatt_acq::elimina_riga(){
+    if(!Accesso::consenti(this, "elimina.acquisti"))
+        return;
     // Se si passano i controlli di cui sopra si procede all'eliminazione
 
     QStringList avvisi;

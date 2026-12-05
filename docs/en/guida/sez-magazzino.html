@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-magazzino.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html" class="qui">Warehouse</a><ol><li><a href="../guida/magazzini.html">Warehouses</a></li><li><a href="../guida/seleziona-magazzino.html">Select warehouse</a></li><li><a href="../guida/carico.html">Warehouse loading</a></li><li><a href="../guida/scarico.html">Warehouse unloading</a></li></ol></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Warehouse</h1>
+<h3>When goods move</h3>
+<table>
+<tr><th>Document</th><th>Effect on the warehouse</th></tr>
+<tr><td>Delivery note, sales invoice, till receipt</td><td>Goods go out</td></tr>
+<tr><td>Credit note</td><td>Goods come back</td></tr>
+<tr><td>Purchase invoice</td><td>Goods come in</td></tr>
+<tr><td>Quotation, order, pro forma invoice</td><td>No movement</td></tr>
+</table>
+<ul>
+<li>Each item goes out only once, even when one document is converted into another.</li>
+<li>Deleting a document puts the goods back as they were. If the invoice came from a delivery note, the goods stay out with the delivery note, which can be invoiced again.</li>
+</ul>
+<h3>Several warehouses</h3>
+<p>From <span class="menu">Warehouse</span> you create warehouses and choose the default one, used for new entries.</p>
+<h3>Loading and unloading</h3>
+<p><b>Warehouse loading</b> shows purchases, the total spent and the remaining quantity; <b>Warehouse unloading</b> shows the quantity and total of sales. Both can be printed or exported to PDF, CSV and Excel.</p>
+<h3>The windows, one by one</h3><div class="schede"><a href="magazzini.html"><b>Warehouses</b><span>Create a warehouse, set it as default or delete it (not the default one).</span></a><a href="seleziona-magazzino.html"><b>Select warehouse</b><span>Choice of the default warehouse.</span></a><a href="carico.html"><b>Warehouse loading</b><span>Total purchased, remaining quantity and detailed information; PDF, CSV, Excel and printing.</span></a><a href="scarico.html"><b>Warehouse unloading</b><span>Total and quantity of sales, with the same exports.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

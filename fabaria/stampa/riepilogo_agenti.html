@@ -9,10 +9,10 @@
     <span class="nota">{{azienda_dettagli}}</span>
   </td>
   <td width="45%" valign="top" align="right">
-    <span class="titolo">Situazione agenti</span><br>
-    Data emissione: <span class="forte">{{data_emissione}}</span><br>
-    Periodo: <span class="forte">{{periodo}}</span><br>
-    {{#destinatario}}Destinatario: <span class="forte">{{destinatario}}</span><br>{{/destinatario}}
+    <span class="titolo">[[Situazione agenti]]</span><br>
+    [[Data emissione:]] <span class="forte">{{data_emissione}}</span><br>
+    [[Periodo:]] <span class="forte">{{periodo}}</span><br>
+    {{#destinatario}}[[Destinatario:]] <span class="forte">{{destinatario}}</span><br>{{/destinatario}}
   </td>
 </tr>
 </table>
@@ -23,13 +23,13 @@
 <table width="100%" cellspacing="0" cellpadding="3">
 <thead>
 <tr bgcolor="#1f3a5f">
-  <th width="22%" align="left">Documento</th>
-  <th width="10%" align="left">Data</th>
-  <th width="27%" align="left">Cliente</th>
-  <th width="13%" align="right">Merce senza IVA</th>
+  <th width="22%" align="left">[[Documento]]</th>
+  <th width="10%" align="left">[[Data]]</th>
+  <th width="27%" align="left">[[Cliente]]</th>
+  <th width="13%" align="right">[[Merce senza IVA]]</th>
   <th width="7%" align="right">%</th>
-  <th width="12%" align="right">Provvigione</th>
-  <th width="9%" align="left">Stato</th>
+  <th width="12%" align="right">[[Provvigione]]</th>
+  <th width="9%" align="left">[[Stato]]</th>
 </tr>
 </thead>
 {{#righe}}<tr bgcolor="{{sfondo}}">
@@ -43,21 +43,21 @@
 </tr>
 {{/righe}}
 </table>
-<p align="right">Pagate: <span class="forte">{{pagate}}</span> &nbsp; Da pagare: <span class="forte">{{da_pagare}}</span> &nbsp; Totale agente: <span class="forte">{{totale}}</span></p>
+<p align="right">[[Pagate:]] <span class="forte">{{pagate}}</span> &nbsp; [[Da pagare:]] <span class="forte">{{da_pagare}}</span> &nbsp; [[Totale agente:]] <span class="forte">{{totale}}</span></p>
 {{/agenti}}
 
 <br>
 <table width="100%" cellspacing="0" cellpadding="0">
 <tr><td width="60%"></td><td width="40%">
 <table width="100%" cellspacing="0" cellpadding="4" bgcolor="#eef2f7">
-<tr><td>Pagate</td><td align="right">{{somma_pagate}}</td></tr>
-<tr><td>Da pagare</td><td align="right">{{somma_da_pagare}}</td></tr>
-<tr><td class="grande">Totale provvigioni</td><td align="right" class="grande">{{somma}}</td></tr>
+<tr><td>[[Pagate]]</td><td align="right">{{somma_pagate}}</td></tr>
+<tr><td>[[Da pagare]]</td><td align="right">{{somma_da_pagare}}</td></tr>
+<tr><td class="grande">[[Totale provvigioni]]</td><td align="right" class="grande">{{somma}}</td></tr>
 </table>
 </td></tr>
 </table>
 
-<p class="nota">La provvigione si calcola sulla merce senza IVA, dopo gli sconti del documento e senza le spese di trasporto e incasso.</p>
+<p class="nota">[[La provvigione si calcola sulla merce senza IVA, dopo gli sconti del documento e senza le spese di trasporto e incasso.]]</p>
 <p align="center" class="nota">{{pie_pagina}}</p>
 </body>
 </html>

@@ -3,7 +3,7 @@
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
   <property name="windowModality">
-   <enum>Qt::NonModal</enum>
+   <enum>Qt::WindowModality::NonModal</enum>
   </property>
   <property name="geometry">
    <rect>
@@ -27,14 +27,6 @@
   <widget class="QMenuBar" name="menuBar">
    <property name="enabled">
     <bool>true</bool>
-   </property>
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>1280</width>
-     <height>22</height>
-    </rect>
    </property>
    <property name="nativeMenuBar">
     <bool>false</bool>
@@ -87,8 +79,6 @@
     <addaction name="actionGestione_plugin"/>
     <addaction name="separator"/>
     <addaction name="actionAggiorna_database"/>
-    <addaction name="separator"/>
-    <addaction name="actionBackup_e_ripristino_con_DropBox"/>
     <addaction name="separator"/>
     <addaction name="actionInstalla_plugin"/>
     <addaction name="separator"/>
@@ -595,11 +585,11 @@
    </property>
   </action>
   <action name="actionAbout_qt">
-   <property name="text">
-    <string>About qt</string>
-   </property>
    <property name="icon">
     <iconset theme="informazioni"/>
+   </property>
+   <property name="text">
+    <string>About qt</string>
    </property>
   </action>
  </widget>

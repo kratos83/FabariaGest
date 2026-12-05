@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documents – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-documenti.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html" class="qui">Documents</a><ol><li><a href="../guida/preventivi.html">Quotations</a></li><li><a href="../guida/ordini.html">Orders</a></li><li><a href="../guida/ddt.html">Delivery notes</a></li><li><a href="../guida/fatture.html">Sales invoices</a></li><li><a href="../guida/tipo-fattura.html">New sales invoice</a></li><li><a href="../guida/documento-dati.html">Document: Data</a></li><li><a href="../guida/documento-pagamento.html">Document: Payment</a></li><li><a href="../guida/documento-trasporto.html">Document: Transport</a></li><li><a href="../guida/documento-righe.html">Document: Lines</a></li><li><a href="../guida/inserisci-articolo.html">Adding products</a></li><li><a href="../guida/fatture-acquisto.html">Purchase invoices</a></li><li><a href="../guida/tipo-fattura-acquisto.html">New purchase invoice</a></li><li><a href="../guida/fattura-acquisto-dati.html">Recording a purchase invoice</a></li></ol></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Documents</h1>
+<p>Quotations, orders, delivery notes and invoices work in the same way: the list on the left, the contents of the selected document on the right, the <b>New</b>, <b>Edit</b>, <b>Delete</b> buttons, printing and PDF export. Documents can also be sent by email.</p>
+<h3>Creating a document</h3>
+<ol>
+<li>Press <b>New</b>. The number is reserved immediately.</li>
+<li><b>Data</b> tab: date, customer or supplier (search by name, VAT number or tax code), discounts, transport and collection charges, notes, goods destination.</li>
+<li><b>Payment</b> and <b>Transport</b> tabs: payment terms, price list type, reason for transport, carrier, packages, weights. Sales invoices also have bank, IBAN, agent and due dates.</li>
+<li><b>Lines</b> tab: <b>Add line</b> to choose products, with quantity, price, discount and batch. Quotations, orders and sales invoices also allow manual entry.</li>
+<li><b>Save</b>.</li>
+</ol>
+<p>Sales invoices can also carry attached files.</p>
+<h3>Invoice types</h3>
+<ul>
+<li><b>Sales:</b> immediate invoice, accompanying invoice, pro forma, credit note, till receipt.</li>
+<li><b>Purchases:</b> purchase invoice, credit note. The number and date of the supplier's invoice are recorded too.</li>
+</ul>
+<h3>Converting a document</h3>
+<table>
+<tr><th>From</th><th>You can obtain</th></tr>
+<tr><td>Quotation</td><td>Order, immediate invoice, accompanying invoice</td></tr>
+<tr><td>Order</td><td>Immediate invoice, accompanying invoice</td></tr>
+<tr><td>Delivery note</td><td>Immediate invoice, accompanying invoice</td></tr>
+<tr><td>Pro forma invoice</td><td>Invoice</td></tr>
+</table>
+<p>A document that has already been converted cannot be converted again.</p>
+<h3>Importing lines from Excel</h3>
+<p><b>Import from Excel</b> loads the lines from an <code>.xlsx</code> file; the warehouse is updated as with manual entry. The file has these columns, in this order and all filled in (the names are the Italian ones used by the program):</p>
+<p><code>ID</code>, <code>Codice articolo</code>, <code>Codice a barre</code>, <code>Nome prodotto</code>, <code>Descrizione</code>, <code>Unità di misura</code>, <code>Prezzo unitario</code>, <code>Prezzo senza iva</code>, <code>Prezzo con iva</code>, <code>Aliquota IVA</code>, <code>Quantità</code>, <code>Sconto</code>, <code>Totale</code>, <code>Anno inserimento</code>, <code>Listino</code>, <code>Categoria</code>, <code>Data inserimento</code>, <code>Numero lotto</code>, <code>Scadenza lotto</code>, <code>Magazzino</code></p>
+<p>The program also shows the list of columns before importing.</p>
+<h3>The windows, one by one</h3><div class="schede"><a href="preventivi.html"><b>Quotations</b><span>List with contents and totals of the selected document; Convert, print list, print single, PDF.</span></a><a href="ordini.html"><b>Orders</b><span>List of orders, showing which have been converted.</span></a><a href="ddt.html"><b>Delivery notes</b><span>List of delivery notes; printing, PDF and conversion into an invoice.</span></a><a href="fatture.html"><b>Sales invoices</b><span>List, print list and single invoice, conversion of the pro forma, export (electronic invoice, PDF, email).</span></a><a href="tipo-fattura.html"><b>New sales invoice</b><span>Choice of type: immediate, accompanying, pro forma, credit note, till receipt.</span></a><a href="documento-dati.html"><b>Document: Data</b><span>Number, date, addressee, discounts, charges, notes and goods destination.</span></a><a href="documento-pagamento.html"><b>Document: Payment</b><span>Payment terms, notes, price list; in invoices due dates, bank, IBAN, agent and commission.</span></a><a href="documento-trasporto.html"><b>Document: Transport</b><span>Reason, appearance of goods, carrier, carriage, packages, weights, date and time.</span></a><a href="documento-righe.html"><b>Document: Lines</b><span>Lines with taxable amount, VAT and total; add, edit, delete, import from Excel.</span></a><a href="inserisci-articolo.html"><b>Adding products</b><span>Choose the product by code or barcode, quantity, price, VAT, discount, batch and expiry.</span></a><a href="fatture-acquisto.html"><b>Purchase invoices</b><span>List of the invoices received.</span></a><a href="tipo-fattura-acquisto.html"><b>New purchase invoice</b><span>Purchase invoice or credit note.</span></a><a href="fattura-acquisto-dati.html"><b>Recording a purchase invoice</b><span>Supplier, discounts, charges, payment, number and date of the supplier's invoice, lines.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

@@ -110,6 +110,10 @@ QString impronta(const QStringList &tabelle);
 //Da chiamare per le scritture che non passano da queste funzioni, come quelle di un modello
 void segnaModifica(const QString &tabella);
 
+//Comando sugli utenti del database, anche su un collegamento diverso da quello in uso.
+//Il testo non si registra nel log perche' puo' contenere password
+bool comandoServer(const QSqlDatabase &db, const QString &comando, QString *errore);
+
 //Riga nella tabella del log (usata da Defines::LOG_FILE)
 void insertQueryLog(const QString &livello, const QString &linea);
 };

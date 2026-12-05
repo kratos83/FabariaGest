@@ -12,7 +12,7 @@
   <td width="45%" valign="top" align="right">
     <span class="titolo">{{titolo}}</span><br>
     <span class="grande">N. {{numero}}</span><br>
-    Data: {{data}}
+    [[Data:]] {{data}}
   </td>
 </tr>
 </table>
@@ -21,13 +21,13 @@
 <table width="100%" cellspacing="0" cellpadding="0">
 <tr>
   <td width="48%" valign="top">
-    {{#riferimento}}<span class="sezione">Riferimento</span><br>{{riferimento}}<br>{{/riferimento}}
+    {{#riferimento}}<span class="sezione">[[Riferimento]]</span><br>{{riferimento}}<br>{{/riferimento}}
   </td>
   <td width="4%"></td>
   <td width="48%" valign="top">
     <table width="100%" cellspacing="0" cellpadding="8" bgcolor="#eef2f7">
     <tr><td>
-      <span class="sezione">Cliente</span><br>
+      <span class="sezione">[[Cliente]]</span><br>
       <span class="forte">{{cliente_nome}}</span><br>
       {{cliente_dettagli}}
     </td></tr>
@@ -40,15 +40,15 @@
 <table width="100%" cellspacing="0" cellpadding="4">
 <thead>
 <tr bgcolor="#1f3a5f">
-  <th width="8%" align="left">Codice</th>
-  {{#prezzi}}<th width="43%" align="left">Descrizione</th>{{/prezzi}}
-  {{#senza_prezzi}}<th width="71%" align="left">Descrizione</th>{{/senza_prezzi}}
-  <th width="5%" align="center">UM</th>
-  <th width="9%" align="right">Quantità</th>
-  {{#prezzi}}<th width="10%" align="right">Prezzo</th>
-  <th width="9%" align="right">Sconto</th>
-  <th width="10%" align="right">Importo</th>{{/prezzi}}
-  <th width="6%" align="right">Iva</th>
+  <th width="8%" align="left">[[Codice]]</th>
+  {{#prezzi}}<th width="37%" align="left">[[Descrizione]]</th>{{/prezzi}}
+  {{#senza_prezzi}}<th width="71%" align="left">[[Descrizione]]</th>{{/senza_prezzi}}
+  <th width="5%" align="center">[[UM]]</th>
+  <th width="9%" align="right">[[Quantità]]</th>
+  {{#prezzi}}<th width="13%" align="right">[[Prezzo]]</th>
+  <th width="9%" align="right">[[Sconto]]</th>
+  <th width="13%" align="right">[[Importo]]</th>{{/prezzi}}
+  <th width="6%" align="right">[[Iva]]</th>
 </tr>
 </thead>
 {{#righe}}<tr bgcolor="{{sfondo}}">
@@ -71,43 +71,43 @@
     {{#ha_iva}}
     <table width="95%" cellspacing="0" cellpadding="3">
     <tr bgcolor="#1f3a5f">
-      <th align="left">C.IVA</th><th align="left">Descrizione</th>
-      <th align="right">Imponibile</th><th align="right">Aliquota</th><th align="right">Imposta</th>
+      <th align="left">[[C.IVA]]</th><th align="left">[[Descrizione]]</th>
+      <th align="right">[[Imponibile]]</th><th align="right">[[Aliquota]]</th><th align="right">[[Imposta]]</th>
     </tr>
     {{#riepilogo_iva}}<tr><td>{{codice}}</td><td>{{descrizione}}</td><td align="right">{{imponibile}}</td><td align="right">{{aliquota}}</td><td align="right">{{imposta}}</td></tr>
     {{/riepilogo_iva}}
     </table>
     <br>
     {{/ha_iva}}
-    {{#pagamento}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Pagamento</span><br>{{pagamento}}</p>{{/pagamento}}
-    {{#banca}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Banca</span><br>{{banca}}</p>{{/banca}}
+    {{#pagamento}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Pagamento]]</span><br>{{pagamento}}</p>{{/pagamento}}
+    {{#banca}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Banca]]</span><br>{{banca}}</p>{{/banca}}
     {{#iban}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Iban</span><br>{{iban}}</p>{{/iban}}
-    {{#causale_trasporto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Causale trasporto</span><br>{{causale_trasporto}}</p>{{/causale_trasporto}}
-    {{#aspetto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Aspetto esteriore dei beni</span><br>{{aspetto}}</p>{{/aspetto}}
-    {{#colli}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Numero colli</span><br>{{colli}}</p>{{/colli}}
-    {{#peso_lordo}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Peso lordo</span><br>{{peso_lordo}} Kg</p>{{/peso_lordo}}
-    {{#peso_netto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Peso netto</span><br>{{peso_netto}} Kg</p>{{/peso_netto}}
-    {{#vettore}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Vettore</span><br>{{vettore}}</p>{{/vettore}}
-    {{#porto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Porto</span><br>{{porto}}</p>{{/porto}}
-    {{#consegna}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Consegna o inizio trasporto</span><br>{{consegna}}</p>{{/consegna}}
-    {{#data_ora}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Data e ora</span><br>{{data_ora}}</p>{{/data_ora}}
-    {{#annotazioni}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">Annotazioni</span><br>{{annotazioni}}</p>{{/annotazioni}}
+    {{#causale_trasporto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Causale trasporto]]</span><br>{{causale_trasporto}}</p>{{/causale_trasporto}}
+    {{#aspetto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Aspetto esteriore dei beni]]</span><br>{{aspetto}}</p>{{/aspetto}}
+    {{#colli}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Numero colli]]</span><br>{{colli}}</p>{{/colli}}
+    {{#peso_lordo}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Peso lordo]]</span><br>{{peso_lordo}} Kg</p>{{/peso_lordo}}
+    {{#peso_netto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Peso netto]]</span><br>{{peso_netto}} Kg</p>{{/peso_netto}}
+    {{#vettore}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Vettore]]</span><br>{{vettore}}</p>{{/vettore}}
+    {{#porto}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Porto]]</span><br>{{porto}}</p>{{/porto}}
+    {{#consegna}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Consegna o inizio trasporto]]</span><br>{{consegna}}</p>{{/consegna}}
+    {{#data_ora}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Data e ora]]</span><br>{{data_ora}}</p>{{/data_ora}}
+    {{#annotazioni}}<p style="margin-top:0px; margin-bottom:6px"><span class="sezione">[[Annotazioni]]</span><br>{{annotazioni}}</p>{{/annotazioni}}
   </td>
   <td width="4%"></td>
   <td width="38%" valign="top">
     {{#prezzi}}
     <table width="100%" cellspacing="0" cellpadding="4" bgcolor="#eef2f7">
-    {{#spese_trasporto}}<tr><td>Spese di trasporto</td><td align="right">{{spese_trasporto}}</td></tr>{{/spese_trasporto}}
-    {{#spese_incasso}}<tr><td>Spese di incasso</td><td align="right">{{spese_incasso}}</td></tr>{{/spese_incasso}}
-    <tr><td>Imponibile</td><td align="right">{{doc_imponibile}}</td></tr>
-    <tr><td>Iva</td><td align="right">{{doc_iva}}</td></tr>
-    <tr><td class="grande">Totale</td><td align="right" class="grande">{{doc_totale}}</td></tr>
+    {{#spese_trasporto}}<tr><td>[[Spese di trasporto]]</td><td align="right">{{spese_trasporto}}</td></tr>{{/spese_trasporto}}
+    {{#spese_incasso}}<tr><td>[[Spese di incasso]]</td><td align="right">{{spese_incasso}}</td></tr>{{/spese_incasso}}
+    <tr><td>[[Imponibile]]</td><td align="right">{{doc_imponibile}}</td></tr>
+    <tr><td>[[Iva]]</td><td align="right">{{doc_iva}}</td></tr>
+    <tr><td class="grande">[[Totale]]</td><td align="right" class="grande">{{doc_totale}}</td></tr>
     </table>
     {{/prezzi}}
     {{#ha_scadenze}}
     <br>
     <table width="100%" cellspacing="0" cellpadding="3">
-    <tr bgcolor="#1f3a5f"><th align="left">Scadenze</th><th align="right">Importo</th></tr>
+    <tr bgcolor="#1f3a5f"><th align="left">[[Scadenze]]</th><th align="right">[[Importo]]</th></tr>
     {{#scadenze}}<tr><td>{{data}}</td><td align="right">{{importo}}</td></tr>
     {{/scadenze}}
     </table>
@@ -120,9 +120,9 @@
 <br><br>
 <table width="100%" cellspacing="0" cellpadding="0">
 <tr>
-  <td width="33%" align="center"><span class="sezione">Firma conducente</span><br><br><br>______________________</td>
-  <td width="33%" align="center"><span class="sezione">Firma vettore</span><br><br><br>______________________</td>
-  <td width="34%" align="center"><span class="sezione">Firma destinatario</span><br><br><br>______________________</td>
+  <td width="33%" align="center"><span class="sezione">[[Firma conducente]]</span><br><br><br>______________________</td>
+  <td width="33%" align="center"><span class="sezione">[[Firma vettore]]</span><br><br><br>______________________</td>
+  <td width="34%" align="center"><span class="sezione">[[Firma destinatario]]</span><br><br><br>______________________</td>
 </tr>
 </table>
 {{/firme}}

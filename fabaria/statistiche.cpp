@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "statistiche.h"
+#include "lingua.h"
 #include "documenti.h"
 #include "grafico_mensile.h"
 #include "print.h"
@@ -71,7 +72,7 @@ struct TestiStatistiche
 
 QString nome_mese(int mese)
 {
-    QString nome = QLocale(QLocale::Italian).standaloneMonthName(mese);
+    QString nome = Defines::localeDeiNomi().standaloneMonthName(mese);
     return nome.left(1).toUpper()+nome.mid(1);
 }
 
@@ -109,6 +110,7 @@ statistiche::statistiche(QWidget *parent) :
     QDialog(parent)
 {
     setAttribute(Qt::WA_DeleteOnClose);
+    setObjectName("statistiche");
     setWindowTitle(TestiStatistiche::tr("Statistiche"));
     resize(1100, 720);
 
@@ -140,6 +142,7 @@ statistiche::statistiche(QWidget *parent) :
         return p;
     };
     QPushButton *vedi = pulsante(TestiStatistiche::tr("Anteprima di stampa"), "stampa", "Ctrl+P");
+    vedi->setObjectName("anteprima");
     QPushButton *pdf = pulsante(TestiStatistiche::tr("Esporta PDF"), "pdf", "Ctrl+D");
     pdf->setObjectName("pdf");
     QPushButton *esci = pulsante(TestiStatistiche::tr("Chiudi"), "esci", "Ctrl+E");

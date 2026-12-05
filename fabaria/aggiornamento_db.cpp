@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "aggiornamento_db.h"
 #include "../initdb/connessione.h"
 #include "databasesql.h"
@@ -731,6 +732,11 @@ bool AggiornamentoDb::all_avvio(QWidget *parent)
     const QList<Passo> daFare = passi();
     if(daFare.isEmpty())
         return true;
+    if(!Accesso::amministratore()){
+        QMessageBox::warning(parent, "FabariaGest",
+                             tr("Il database va aggiornato: deve prima entrare un amministratore."));
+        return false;
+    }
 
     const QString file = QDir::homePath()+"/fabaria/backup/"+QSqlDatabase::database().databaseName()+"_"
             +QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss")+"_prima_aggiornamento.sql";
@@ -786,6 +792,8 @@ bool AggiornamentoDb::all_avvio(QWidget *parent)
         return false;
     }
 
+    //I permessi degli utenti valgono anche per le tabelle nuove
+    Accesso::riassegna();
     QMessageBox::information(parent, "FabariaGest",
                              tr("Database aggiornato.\n\nLa copia di sicurezza è in:\n%1").arg(file));
     return true;

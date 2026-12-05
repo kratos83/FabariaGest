@@ -58,6 +58,17 @@
 #include <QDebug>
 #include "databasesql.h"
 
+namespace {
+
+//Le immagini della tessera hanno una versione per ciascuna lingua del programma
+QString immagineTessera(const QString &nome)
+{
+    const bool inglese = qApp->property("lingua").toString() == "English";
+    return ":/images/"+nome+(inglese ? "_en.png" : ".png");
+}
+
+}
+
 using namespace DatabaseSql;
 
 cod_fisc::cod_fisc(QWidget *parent) :
@@ -100,7 +111,7 @@ void cod_fisc::interfaccia_signal()
     ui->radioButtonM->setChecked(true);
     today = ui->calendarWidget->date();
     ui->calendarWidget->setDate(QDate::currentDate());
-    img = QImage(":/images/codicefiscale_paint.png");
+    img = QImage(immagineTessera("codicefiscale_paint"));
 }
 
 /*
@@ -807,8 +818,12 @@ void cod_fisc::disegna(QPainter *painter)
     {
         painter->drawText(550,195,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,"F");
     }
-    painter->setFont(QFont("Arial",18,50));
-    painter->drawText(513,250,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,"FAC SIMILE");
+    //Il carattere del programma, piu' grande: chiedendone uno per nome su certi computer
+    //ne esce un altro, decorativo, che si presenta con lo stesso nome
+    QFont grande = painter->font();
+    grande.setPointSize(18);
+    painter->setFont(grande);
+    painter->drawText(513,250,480,100,Qt::AlignVCenter | Qt::AlignHCenter | Qt::TextWordWrap,qApp->translate("cod_fisc","FAC SIMILE"));
     painter->end();
 }
 
@@ -868,33 +883,16 @@ void cod_fisc::on_esci_clicked()
  */
 void cod_fisc::exp_img()
 {
-    //FIXME
-    /*
-     * Bug presente nell'apertura della finestra di dialogo
-     * su ubuntu e kubuntu
-     */
-    QString fileName;
+    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("cod_fisc","Esporta immagine"),
+                                                    "*.png", qApp->translate("cod_fisc","Images (*.png);;Tutti i file(*.*);;PNG(*.png)"));
+    if(fileName.isEmpty())
+        return;
+    // Aggiunge estensione alla fine del file se non c'è
+    if(!fileName.endsWith(".png",Qt::CaseInsensitive))
+        fileName += ".png";
 
-    QFileDialog dialog(this);
-    dialog.setFileMode(QFileDialog::AnyFile);
-    dialog.setWindowTitle(qApp->translate("cod_fisc","Esporta immagine"));
-    dialog.setNameFilter(qApp->translate("cod_fisc","Images (*.png);;Tutti i file(*.*);;PNG(*.png)"));
-    dialog.setViewMode(QFileDialog::Detail);
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
-      if(dialog.exec())
-        dialog.selectFile(fileName);
-
-
-      if (fileName.length() != 0) {
-         // Aggiunge estensione alla fine del file se non c'è
-          if (fileName.indexOf(".png") < 0) {
-              fileName += ".png";
-          }
-      }
-
-
-                QImage image_800x600 = QImage(":/images/codicefiscale_800x600.png");
-                image_800x600.save(fileName);
+    if(!QImage(immagineTessera("codicefiscale_800x600")).save(fileName))
+        QMessageBox::warning(this,"FabariaGest",qApp->translate("cod_fisc","File non salvato"));
 }
 
 /*

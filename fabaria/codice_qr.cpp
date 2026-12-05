@@ -1,7 +1,9 @@
 #include "codice_qr.h"
+#include "stampa_comune.h"
 
 #include "qrcodegen.hpp"
 
+#include <QCoreApplication>
 #include <QLocale>
 #include <QPainter>
 #include <QRegularExpression>
@@ -16,11 +18,11 @@ QString CodiceQr::scheda(const Articolo &articolo)
     QStringList parti{"COD:"+pulito(articolo.codice)};
     if(!pulito(articolo.nome).isEmpty())
         parti << pulito(articolo.nome);
-    parti << "EUR "+QLocale(QLocale::Italian).toString(articolo.prezzo, 'f', 2);
+    parti << StampaComune::siglaValuta()+" "+QLocale(QLocale::Italian).toString(articolo.prezzo, 'f', 2);
     if(!pulito(articolo.lotto).isEmpty()){
-        parti << "LOTTO "+pulito(articolo.lotto);
+        parti << QCoreApplication::translate("CodiceQr","LOTTO %1").arg(pulito(articolo.lotto));
         if(articolo.scadenza.isValid())
-            parti << "SCAD "+articolo.scadenza.toString("dd/MM/yyyy");
+            parti << QCoreApplication::translate("CodiceQr","SCAD %1").arg(articolo.scadenza.toString("dd/MM/yyyy"));
     }
     return parti.join("; ");
 }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network use – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-rete.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html" class="qui">Network use</a><ol><li><a href="../guida/preferenze-generali.html">Preferences: Settings</a></li><li><a href="../guida/preferenze-database.html">Preferences: Database</a></li><li><a href="../guida/preferenze-email.html">Preferences: Sending email</a></li><li><a href="../guida/preferenze-banca-iva.html">Preferences: Bank and VAT</a></li><li><a href="../guida/preferenze-fattura.html">Preferences: Invoice</a></li><li><a href="../guida/preferenze-aggiornamento.html">Preferences: Updates</a></li></ol></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Network use</h1>
+<p>Several computers can work together on the same database. <b>All workstations must have the same version of FabariaGest.</b></p>
+<h3>The computer with the database</h3>
+<p><b>Windows and Mac:</b> during installation choose to allow connections from other computers. The <code>fabaria_rete</code> user is created; its password is written in the file <i>collegamento da altri computer.txt</i> in <code>C:\ProgramData\FabariaGest</code> (Windows) or <code>/Library/FabariaGest</code> (Mac).</p>
+<p><b>Linux or an existing MariaDB server:</b> the server must accept network connections (<code>bind-address</code> option), the port (usually 3306) must be open in the firewall and an authorised user is needed, for example, choosing a strong password and adapting the network:</p>
+<pre><code>CREATE USER 'fabaria_rete'@'192.168.1.%' IDENTIFIED BY 'choose-a-password';
+GRANT ALL PRIVILEGES ON fabaria.* TO 'fabaria_rete'@'192.168.1.%';</code></pre>
+<div class="nota">Keep the database on the local network or reach it through a VPN: do not expose the MariaDB port to the Internet.</div>
+<h3>The other computers</h3>
+<p>In the initial wizard, or in <span class="menu">Tools → Preferences → Database</span>, enter IP address, port, database name, user and password, then <b>Connect</b>. The connection is tested before being saved. <b>Use local database</b> goes back to the database of this computer; <b>Run the database wizard again</b> shows the choice again without deleting data.</p>
+<h3>Working together</h3>
+<ul>
+<li>Document numbers and record codes are reserved when the window opens: two people never get the same number. An abandoned number is reused by the next document of the same type.</li>
+<li>A document can be edited from one workstation at a time.</li>
+<li>Lists and due dates refresh by themselves when they change elsewhere.</li>
+</ul>
+<h3>The windows, one by one</h3><div class="schede"><a href="preferenze-generali.html"><b>Preferences: Settings</b><span>General settings, fonts, theme and language.</span></a><a href="preferenze-database.html"><b>Preferences: Database</b><span>Network connection, setup wizard and return to the local database.</span></a><a href="preferenze-email.html"><b>Preferences: Sending email</b><span>Server, authentication, SSL, sender and attachments.</span></a><a href="preferenze-banca-iva.html"><b>Preferences: Bank and VAT</b><span>Default bank and VAT.</span></a><a href="preferenze-fattura.html"><b>Preferences: Invoice</b><span>Invoice header and logo, with preview.</span></a><a href="preferenze-aggiornamento.html"><b>Preferences: Updates</b><span>Enable or disable updates.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

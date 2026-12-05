@@ -1,3 +1,4 @@
+#include "accesso.h"
 #include "esportazione.h"
 
 #include "defines.h"
@@ -181,6 +182,8 @@ QStringList Esportazione::titoli(const ElencoLimitato *elenco)
 void Esportazione::anteprima(QWidget *parent, const ElencoLimitato *elenco, const QString &titolo,
                              const Stampa &stampa)
 {
+    if(!Accesso::consenti(parent, "stampa."+Accesso::sezioneTabella(elenco->tableName())))
+        return;
     const int righe = elenco->totale();
     QPrinter printer(QPrinter::HighResolution);
     if(righe <= RigheConAnteprima){
@@ -203,6 +206,8 @@ void Esportazione::anteprima(QWidget *parent, const ElencoLimitato *elenco, cons
 
 void Esportazione::pdf(QWidget *parent, const ElencoLimitato *elenco, const Stampa &stampa)
 {
+    if(!Accesso::consenti(parent, "esporta."+Accesso::sezioneTabella(elenco->tableName())))
+        return;
     const QString file = nome_file(parent, Testi::tr("Esporta PDF"), Testi::tr("File PDF(*.pdf)"), "pdf");
     if(file.isEmpty())
         return;
@@ -222,6 +227,8 @@ void Esportazione::pdf(QWidget *parent, const ElencoLimitato *elenco, const Stam
 void Esportazione::csv(QWidget *parent, const ElencoLimitato *elenco, const QList<int> &colonne,
                        const QStringList &titoli)
 {
+    if(!Accesso::consenti(parent, "esporta."+Accesso::sezioneTabella(elenco->tableName())))
+        return;
     const QString file = nome_file(parent, Testi::tr("Esporta CSV"), Testi::tr("File CSV(*.csv)"), "csv");
     if(file.isEmpty())
         return;
@@ -256,6 +263,8 @@ void Esportazione::csv(QWidget *parent, const ElencoLimitato *elenco, const QLis
 
 void Esportazione::excel(QWidget *parent, const ElencoLimitato *elenco, const QStringList &titoli)
 {
+    if(!Accesso::consenti(parent, "esporta."+Accesso::sezioneTabella(elenco->tableName())))
+        return;
     const QString file = nome_file(parent, Testi::tr("Esporta Excel"), Testi::tr("File Excel(*.xlsx)"), "xlsx");
     if(file.isEmpty())
         return;

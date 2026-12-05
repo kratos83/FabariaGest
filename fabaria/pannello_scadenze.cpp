@@ -42,6 +42,8 @@
 #include "aggiornamento_elenchi.h"
 #include "tipi_documento.h"
 #include "databasesql.h"
+#include "stampa_comune.h"
+#include "lingua.h"
 
 #include <QApplication>
 #include <QDate>
@@ -104,7 +106,7 @@ QString quando(int giorni, bool pagata)
 
 QString euro(double valore)
 {
-    return QString::fromUtf8("€ ") + QLocale(QLocale::Italian).toString(valore, 'f', 2);
+    return StampaComune::euro(valore);
 }
 
 }
@@ -214,14 +216,14 @@ int PannelloScadenze::riempi(const Scheda &scheda)
     tabella->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
 
     const QDate oggi = QDate::currentDate();
-    const QLocale italiano(QLocale::Italian);
+    const QLocale nomi = Defines::localeDeiNomi();
     QSqlQuery query = DatabaseSql::selectQueryExec(sql, valori);
     while(query.next()){
         const QDate data = query.value("data_scadenza").toDate();
         const int giorni = oggi.daysTo(data);
         const bool pagata = query.value("flag_sc").toString() != "N";
         const double importo = query.value("importo").toDouble();
-        QString giorno = italiano.dayName(data.dayOfWeek());
+        QString giorno = nomi.dayName(data.dayOfWeek());
         if(!giorno.isEmpty())
             giorno[0] = giorno[0].toUpper();
 

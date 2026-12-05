@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anagrafiche – Guida di FabariaGest</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Tema"><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></span><a class="lingua" href="../en/guida/sez-anagrafiche.html" hreflang="en">English</a></div>
+<input type="search" id="cerca" placeholder="Cerca nella guida..." aria-label="Cerca nella guida">
+<ol><li><a href="../documentazione.html">Indice</a></li><li><a href="../guida/sez-presentazione.html">Che cos'è FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installazione</a></li><li><a href="../guida/sez-primo-avvio.html">Primo avvio</a></li><li><a href="../guida/sez-interfaccia.html">La finestra principale</a></li><li><a href="../guida/sez-anagrafiche.html" class="qui">Anagrafiche</a><ol><li><a href="../guida/clienti.html">Clienti</a></li><li><a href="../guida/clienti-situazione.html">Situazione del cliente</a></li><li><a href="../guida/fornitori.html">Fornitori</a></li><li><a href="../guida/agenti.html">Agenti</a></li><li><a href="../guida/articoli.html">Articoli</a></li><li><a href="../guida/articoli-etichette.html">Codici ed etichette</a></li><li><a href="../guida/categorie.html">Categorie</a></li><li><a href="../guida/pagamenti.html">Pagamenti</a></li><li><a href="../guida/causali.html">Causali di trasporto</a></li><li><a href="../guida/iva.html">Aliquote IVA</a></li><li><a href="../guida/banche.html">Banche</a></li><li><a href="../guida/listini.html">Listini</a></li><li><a href="../guida/misure.html">Unità di misura</a></li><li><a href="../guida/azienda.html">Anagrafica azienda</a></li><li><a href="../guida/seleziona-azienda.html">Seleziona azienda</a></li><li><a href="../guida/comuni.html">Comuni</a></li></ol></li><li><a href="../guida/sez-documenti.html">Documenti</a></li><li><a href="../guida/sez-magazzino.html">Magazzino</a></li><li><a href="../guida/sez-scadenze.html">Scadenze e Ri.Ba.</a></li><li><a href="../guida/sez-iva.html">Registro IVA e chiusura dell'anno</a></li><li><a href="../guida/sez-agenti.html">Provvigioni e statistiche</a></li><li><a href="../guida/sez-fattura-elettronica.html">Fattura elettronica</a></li><li><a href="../guida/sez-email.html">Email, stampe ed esportazioni</a></li><li><a href="../guida/sez-rete.html">Uso in rete</a></li><li><a href="../guida/sez-utenti.html">Utenti e permessi</a></li><li><a href="../guida/sez-plugin.html">Plugin e strumenti</a></li><li><a href="../guida/sez-sicurezza-dati.html">Copie di sicurezza e aggiornamenti</a></li><li><a href="../guida/sez-problemi.html">Problemi frequenti</a></li><li><a href="../guida/sez-licenza.html">Licenza e collegamenti</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Anagrafiche</h1>
+<h3>Clienti e fornitori</h3>
+<p>Il cliente può essere azienda o privato. La scheda raccoglie dati fiscali, indirizzo, contatti e i dati per la fattura elettronica (destinatario, nazione, codice destinatario, PEC). La linguetta <b>Situazione</b> riassume i documenti collegati.</p>
+<p>Si inizia con <b>Nuovo</b>, si compila e si preme <b>Salva</b>. Se un'altra postazione ha cambiato la stessa scheda mentre era aperta, il programma chiede conferma prima di sovrascrivere.</p>
+<h3>Agenti</h3>
+<p>Oltre ai dati anagrafici si indica la <b>provvigione in percentuale</b>, usata nei documenti di vendita.</p>
+<h3>Articoli</h3>
+<p>Per ogni prodotto: codice, descrizione, categoria, unità di misura, aliquota IVA, prezzo senza e con IVA, sconto, quantità, magazzino, listino, numero e scadenza del lotto.</p>
+<ul>
+<li><b>Codice a barre:</b> puoi leggerlo o scriverlo; <b>Genera</b> crea un codice EAN13 interno.</li>
+<li><b>QR code:</b> contiene la scheda dell'articolo (codice, nome, prezzo, lotto) e si può salvare come immagine.</li>
+<li><b>Etichette:</b> nella linguetta <i>Codici ed etichette</i> scegli codice a barre o QR e il numero di copie, poi <b>Anteprima etichette</b>.</li>
+<li><b>Excel:</b> gli articoli si esportano in Excel o CSV e si importano da un file <code>.xlsx</code>.</li>
+</ul>
+<h3>Altre tabelle</h3>
+<ul>
+<li><b>Aliquote IVA:</b> per quelle a zero indica natura e norma di riferimento.</li>
+<li><b>Pagamenti:</b> descrizione, nota in fattura e modalità per la fattura elettronica.</li>
+<li><b>Listini:</b> codice, descrizione, tipo (acquisto, vendita, generico), IVA, anche a prezzi IVA inclusa.</li>
+<li><b>Banche</b> con IBAN, <b>causali di trasporto</b>, <b>categorie</b>, <b>unità di misura</b>.</li>
+<li><b>Aziende:</b> si possono gestire più aziende e scegliere quella in uso o predefinita.</li>
+</ul>
+<h3>Le finestre, una per una</h3><div class="schede"><a href="clienti.html"><b>Clienti</b><span>Elenco con ricerca e scheda: tipo (azienda o privato), anagrafica, dati fiscali, indirizzo, contatti, fattura elettronica. Pulsanti: Nuovo, Salva, Elimina, Anteprima, Esporta, Chiudi.</span></a><a href="clienti-situazione.html"><b>Situazione del cliente</b><span>La linguetta Situazione della scheda.</span></a><a href="fornitori.html"><b>Fornitori</b><span>Codice, ragione sociale, dati fiscali, indirizzo, contatti con sito web, dati per la fattura elettronica; stampa ed esportazione.</span></a><a href="agenti.html"><b>Agenti</b><span>Codice, nome, provvigione %, indirizzo, contatti e note; linguetta Situazione, stampa e PDF.</span></a><a href="articoli.html"><b>Articoli</b><span>Elenco dei prodotti con il numero di articoli, la quantità totale e il valore senza IVA; nella scheda prodotto, prezzi, quantità, magazzino, listino e lotto.</span></a><a href="articoli-etichette.html"><b>Codici ed etichette</b><span>Codice a barre e QR code dell'articolo, Salva immagine QR e anteprima delle etichette.</span></a><a href="categorie.html"><b>Categorie</b><span>Nuovo, salva ed elimina categorie di prodotti.</span></a><a href="pagamenti.html"><b>Pagamenti</b><span>Codice, descrizione, nota su fattura e modalità per la fattura elettronica.</span></a><a href="causali.html"><b>Causali di trasporto</b><span>Le causali da scegliere nei documenti.</span></a><a href="iva.html"><b>Aliquote IVA</b><span>Aliquota, descrizione e, per l'IVA a zero, natura e norma di riferimento.</span></a><a href="banche.html"><b>Banche</b><span>Nome, IBAN, indirizzo, CAP e città; esportazione in PDF.</span></a><a href="listini.html"><b>Listini</b><span>Codice, descrizione, IVA, tipo e prezzi IVA inclusa.</span></a><a href="misure.html"><b>Unità di misura</b><span>Tipo di unità e matricola.</span></a><a href="azienda.html"><b>Anagrafica azienda</b><span>Ragione sociale, partita IVA, codice fiscale, indirizzo e recapiti; Predefinito indica l'azienda in uso.</span></a><a href="seleziona-azienda.html"><b>Seleziona azienda</b><span>Si sceglie un'azienda e la si rende predefinita.</span></a><a href="comuni.html"><b>Comuni</b><span>Ricerca del comune e inserimento nella scheda.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. Tutti i diritti riservati.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Risultati";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

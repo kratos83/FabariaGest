@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electronic invoice – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-fattura-elettronica.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html" class="qui">Electronic invoice</a><ol><li><a href="../guida/fe-cliente.html">Customer</a></li><li><a href="../guida/fe-documento.html">Document</a></li><li><a href="../guida/fe-righe.html">Lines and VAT</a></li><li><a href="../guida/fe-trasporto.html">References and transport</a></li><li><a href="../guida/fe-pagamento.html">Payment</a></li><li><a href="../guida/fe-allegati.html">Attachments</a></li><li><a href="../guida/fe-azienda.html">Company and sending</a></li></ol></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Electronic invoice</h1>
+<p>From the sales invoice list select the invoice and the command <b>Export electronic invoice (PA)</b>: it is used both for the public administration and for companies and private persons (Italian FatturaPA format 1.2.3).</p>
+<table>
+<tr><th>Tab</th><th>What to check</th></tr>
+<tr><td>Customer</td><td>Recipient type, recipient code or PEC, tax data, address</td></tr>
+<tr><td>Document</td><td>Number, date, VAT chargeability, reason, withholding tax, social security fund, virtual stamp duty</td></tr>
+<tr><td>Lines and VAT</td><td>Legal reference for operations without VAT</td></tr>
+<tr><td>References and transport</td><td>Orders or contracts, delivery notes, transport data</td></tr>
+<tr><td>Payment</td><td>Terms, payee, bank, IBAN, instalments</td></tr>
+<tr><td>Attachments</td><td>Files to include</td></tr>
+<tr><td>Company and sending</td><td>Tax regime, registered office, business register data, who transmits, sending sequence number</td></tr>
+</table>
+<p>If you enable the option to remember the data, recipient, code, PEC, country and regime are kept in the records.</p>
+<div class="nota">FabariaGest <b>creates the XML file</b>: it does not sign it, does not send it to the Italian Exchange System (SdI) and does not receive invoices. Send it through the channel you use (for example the Revenue Agency website, certified email or an intermediary). Self-invoices and supplements are not handled.</div>
+<h3>The windows, one by one</h3><div class="schede"><a href="fe-cliente.html"><b>Customer</b><span>Recipient and customer data.</span></a><a href="fe-documento.html"><b>Document</b><span>Tax data of the document.</span></a><a href="fe-righe.html"><b>Lines and VAT</b><span>Summary of the lines and legal reference.</span></a><a href="fe-trasporto.html"><b>References and transport</b><span>References, delivery notes and transport.</span></a><a href="fe-pagamento.html"><b>Payment</b><span>Terms and instalments.</span></a><a href="fe-allegati.html"><b>Attachments</b><span>Adding and removing files.</span></a><a href="fe-azienda.html"><b>Company and sending</b><span>Data of who issues and transmits.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

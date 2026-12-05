@@ -27,6 +27,7 @@ set(FabariaGest_moc_hdrs
 	azienda.h
 	banche.h
 	barra_laterale.h
+	lingua.h
 	carico_mag.h
 	categoria.h
 	causali.h
@@ -44,7 +45,6 @@ set(FabariaGest_moc_hdrs
 	dialog_fattura_acq.h
 	distinta_riba.h
 	minitutorial.h
-	#DropboxFabaria.h
 	selezionamag.h
 	ean13.h
 	esci.h
@@ -96,8 +96,6 @@ set(FabariaGest_moc_hdrs
 	email_send.h
 	ListBox.h
 	lista_invio_mail.h
-	#esistenza_all.h
-	#esistenza_articoli.h
 	tema.h
 	agenti.h 
 	riep_agent.h 
@@ -131,7 +129,6 @@ set(FabariaGest_uis
 	ui/minitutorial.ui
 	ui/dialog_fattura_acq.ui
 	ui/distinta_riba.ui
-	#ui/DropboxFabaria.ui
 	ui/esci.ui
 	ui/f_rest.ui
 	ui/fatt_acq.ui
@@ -161,8 +158,6 @@ set(FabariaGest_uis
 	ui/user.ui
 	ui/email_send.ui
 	ui/lista_invio_mail.ui
-	#ui/esistenza_all.ui
-	#ui/esistenza_articoli.ui
 	ui/agenti.ui
 	ui/reg_iva.ui
 	ui/inputdialogcombo.ui
@@ -172,6 +167,8 @@ qt5_wrap_ui(FabariaGest_ui_hdrs ${FabariaGest_uis})
 
 
 set(FabariaGest_srcs 
+	accesso.cpp
+	gestione_utenti.cpp
 	righe_documento.cpp
 	modello_html.cpp
 	statistiche.cpp
@@ -210,7 +207,6 @@ set(FabariaGest_srcs
 	dialog_fattura.cpp
 	dialog_fattura_acq.cpp
 	distinta_riba.cpp
-	#DropboxFabaria.cpp
 	ean13.cpp
 	esci.cpp
 	minitutorial.cpp
@@ -265,8 +261,6 @@ set(FabariaGest_srcs
 	lista_invio_mail.cpp
 	tema.cpp
 	FProcess.cpp
-	#esistenza_all.cpp
-	#esistenza_articoli.cpp
 	agenti.cpp
 	riep_agent.cpp 
 	reg_iva.cpp

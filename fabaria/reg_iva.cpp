@@ -43,6 +43,8 @@
 #include <functional>
 #include "righe_documento.h"
 #include "reg_iva.h"
+#include "accesso.h"
+#include "stampa_comune.h"
 #include "tipi_documento.h"
 #include "ui_reg_iva.h"
 
@@ -99,6 +101,11 @@ reg_iva::reg_iva(QWidget *parent) :
     stampa = new QAction(qApp->translate("reg_iva","Stampa"),this);
     stampa->setIcon(icon_print);
     stampa->setIconVisibleInMenu(true);
+
+    //I nomi servono ai permessi degli utenti
+    esporta_excel->setObjectName("azione_excel");
+    esporta_pdf->setObjectName("azione_pdf");
+    stampa->setObjectName("azione_stampa");
     
     //Imposto il menu 
     menu = new QMenu(this);
@@ -151,6 +158,8 @@ void reg_iva::filtro()
 
 void reg_iva::stampa_registro()
 {
+    if(!Accesso::consenti(this, "stampa.registro_iva"))
+        return;
     QPrinter printer(QPrinter::HighResolution);
     QPrintPreviewDialog preview(&printer,this);
     preview.setWindowFlags(Qt::Window);
@@ -195,6 +204,8 @@ void reg_iva::preview_view(QPrinter *printer)
 
 void reg_iva::export_pdf()
 {
+    if(!Accesso::consenti(this, "esporta.registro_iva"))
+        return;
     QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("reg_iva","Esporta PDF"),
                                                     "*.pdf", qApp->translate("reg_iva","Pdf Files(*.pdf);;Tutti i file(*.*)"));
     if(fileName.isEmpty())
@@ -211,6 +222,8 @@ void reg_iva::export_pdf()
 
 void reg_iva::export_excel()
 {
+    if(!Accesso::consenti(this, "esporta.registro_iva"))
+        return;
     QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("reg_iva","Esporta Excel"),
                                                     "*.xlsx", qApp->translate("reg_iva","XLSX(*.xlsx);;Tutti i file(*.*)"));
     if(fileName.isEmpty())
@@ -335,16 +348,16 @@ void reg_iva::excel_registro(Document &excel)
 
     //Riepilogo delle sole fatture elencate
     const double precedente = RigheDocumento::numero(ui->iva_prec->text());
-    auto importo = [](double valore){ return QString::number(valore,'f',2); };
+    auto importo = [](double valore){ return StampaComune::euro(valore); };
     excel.addSheet(qApp->translate("reg_iva","Riepilogo"));
     excel.write(3,2,acquisti ? qApp->translate("reg_iva","Riepilogo fattura di acquisto")
                              : qApp->translate("reg_iva","Riepilogo fattura di vendita"));
-    excel.write(5,2,(acquisti ? qApp->translate("reg_iva","Iva per acquisti: € ")
-                              : qApp->translate("reg_iva","Iva per vendita: € "))+importo(iva));
-    excel.write(6,2,(acquisti ? qApp->translate("reg_iva","Iva a credito\n(Dal periodo precedente): € ")
-                              : qApp->translate("reg_iva","Iva a debito\n(Dal periodo precedente): € "))+importo(precedente));
-    excel.write(7,2,(acquisti ? qApp->translate("reg_iva","Iva a credito: € ")
-                              : qApp->translate("reg_iva","Iva a debito: € "))+importo(iva+precedente));
+    excel.write(5,2,(acquisti ? qApp->translate("reg_iva","Iva per acquisti: ")
+                              : qApp->translate("reg_iva","Iva per vendita: "))+importo(iva));
+    excel.write(6,2,(acquisti ? qApp->translate("reg_iva","Iva a credito\n(Dal periodo precedente): ")
+                              : qApp->translate("reg_iva","Iva a debito\n(Dal periodo precedente): "))+importo(precedente));
+    excel.write(7,2,(acquisti ? qApp->translate("reg_iva","Iva a credito: ")
+                              : qApp->translate("reg_iva","Iva a debito: "))+importo(iva+precedente));
     excel.setRowHeight(6,35);
     excel.setColumnWidth(2,50);
     excel.selectSheet(fattura);

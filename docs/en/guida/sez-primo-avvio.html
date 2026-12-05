@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First start – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-primo-avvio.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html" class="qui">First start</a><ol><li><a href="../guida/procedura-guidata.html">Database setup wizard</a></li><li><a href="../guida/aggiornamento-database.html">Database update</a></li><li><a href="../guida/tutorial.html">Mini tutorial</a></li></ol></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>First start</h1>
+<p>If the database installed with the program is empty, the tables are created automatically. Otherwise a setup wizard opens, with two choices:</p>
+<ul>
+<li><b>Create a local database:</b> you need the password of the MariaDB <code>root</code> user. If <code>root</code> can only log in with <code>sudo</code>, set a password first.</li>
+<li><b>Connect to a remote database:</b> enter the server address, port, database name, user and password.</li>
+</ul>
+<h3>What to do first</h3>
+<ol>
+<li><span class="menu">Registry → Company records</span>: enter your company data and set it as default.</li>
+<li><span class="menu">Warehouse → Create warehouse</span>: create at least one warehouse and set it as default.</li>
+<li>Check <b>VAT rates</b>, <b>payments</b>, <b>banks</b>, <b>units of measure</b> and <b>categories</b>.</li>
+<li><span class="menu">Tools → Preferences</span>: default bank and VAT, invoice header and logo, email sending.</li>
+</ol>
+<p>A short tutorial goes through these steps; you can open it again from <span class="menu">Information → Documentation</span>.</p>
+<h3>The windows, one by one</h3><div class="schede"><a href="procedura-guidata.html"><b>Database setup wizard</b><span>Choose a local database (with the root password) or a connection to a remote database (address, port, name, user, password). At the end the program restarts.</span></a><a href="aggiornamento-database.html"><b>Database update</b><span>Lists the changes needed; on confirmation it saves a backup copy and shows the progress.</span></a><a href="tutorial.html"><b>Mini tutorial</b><span>A guide to the first steps: company, warehouse and adding lines. Next and Back to move through, with the option not to show it again at start.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

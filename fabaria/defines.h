@@ -58,6 +58,7 @@
 #endif
 
 #include "settingsmanager.h"
+#include "lingua.h"
 
 #include "../xlsx/xlsxdocument.h"
 #include "../xlsx/xlsxformat.h"

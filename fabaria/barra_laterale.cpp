@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "barra_laterale.h"
+#include "lingua.h"
 #include "../analogclock/analogclock.h"
 
 #include <QAction>
@@ -126,6 +127,7 @@ BarraLaterale::BarraLaterale(QWidget *parent) :
     AnalogClock *orologio = new AnalogClock(piede);
     orologio->setFixedSize(96,96);
     data->setAlignment(Qt::AlignCenter);
+    data->setWordWrap(true);
     QPushButton *sostegno = new QPushButton(QIcon::fromTheme("stella"),
                                             qApp->translate("BarraLaterale","Sostieni il progetto"), piede);
     connect(sostegno, &QPushButton::clicked, this, &BarraLaterale::sostieni);
@@ -199,7 +201,7 @@ bool BarraLaterale::eventFilter(QObject *oggetto, QEvent *evento)
 
 void BarraLaterale::aggiornaData()
 {
-    data->setText(QLocale(QLocale::Italian).toString(QDate::currentDate(), "dddd d MMMM yyyy"));
+    data->setText(Defines::localeDeiNomi().toString(QDate::currentDate(), "dddd d MMMM yyyy"));
 }
 
 void BarraLaterale::popola(const QList<QPair<QMenu*,QString> > &sezioni, QAction *esci)
@@ -278,6 +280,7 @@ void BarraLaterale::aggiungi(QTreeWidgetItem *sezione, QMenu *menu)
         QTreeWidgetItem *voce = new QTreeWidgetItem(sezione, QStringList(pulito(azione->text())));
         voce->setIcon(0, azione->icon());
         voce->setToolTip(0, voce->text(0));
+        voce->setDisabled(!azione->isEnabled());
         azioni.insert(voce, azione);
     }
 }

@@ -48,6 +48,7 @@
 #include "defines.h"
 #include "queryexception.h"
 #include "databasesql.h"
+#include "stampa_comune.h"
 
 using namespace std;
 using namespace Defines;
@@ -610,26 +611,49 @@ void scadenze::esporta_excel_scadenze()
                                                             "*.xlsx", qApp->translate("scadenze","XLSX(*.xlsx);;Tutti i file(*.*)"));
 
 
-            if (fileName.length() != 0) {
-                // Aggiunge estensione alla fine del file se non c'è
-                if (fileName.indexOf(".xlsx") < 0) {
-                    fileName += ".xlsx";
-                }
+            //Scelta annullata
+            if (fileName.isEmpty())
+                return;
+            // Aggiunge estensione alla fine del file se non c'è
+            if (fileName.indexOf(".xlsx") < 0) {
+                fileName += ".xlsx";
             }
 
             Document excel;
+            Format fm;
+            fm.setFontName("OpenSans");
+            fm.setFontBold(true);
+            fm.setFontSize(14);
+            excel.setRowHeight(1,30.0);
+            while(model->canFetchMore())
+                model->fetchMore();
+            int colonna = 1;
             for(int i= 0; i < model->columnCount();++i){
-                    //Imposto header label per la descrizione
-		    Format fm;
-		    fm.setFontName("OpenSans");
-		    fm.setFontBold(true);
-		    fm.setFontSize(14);
-		    excel.setRowHeight(1,30.0);
-                    excel.write(1,1+i,model->headerData(i,Qt::Horizontal,Qt::DisplayRole).toString(),fm);
+                const QString campo = model->record().fieldName(i);
+                //I codici di cliente e fornitore servono solo al programma
+                if(campo == "idcliente" || campo == "idfornitore")
+                    continue;
+                //Imposto header label per la descrizione
+                excel.write(1,colonna,model->headerData(i,Qt::Horizontal,Qt::DisplayRole).toString(),fm);
                 for(int row = 0; row < model->rowCount(); row++){
                     //Imposto le righe
-                    excel.write(2+row,1+i,model->data(model->index(row,i),Qt::DisplayRole).toString());
+                    const QVariant dato = model->data(model->index(row,i),Qt::DisplayRole);
+                    QVariant valore = dato.toString();
+                    //Sigle e date si scrivono per esteso, l'importo come numero
+                    if(campo == "tipo_doc")
+                        valore = Tipi::nome(dato.toString());
+                    else if(campo == "flag_sc")
+                        valore = dato.toString() == "P" ? qApp->translate("scadenze","Pagata")
+                                                       : qApp->translate("scadenze","Da pagare");
+                    else if(campo == "pag_fatt")
+                        valore = StampaComune::voceDiSerie(dato.toString());
+                    else if(campo == "data_scadenza")
+                        valore = dato.toDate().toString("dd/MM/yyyy");
+                    else if(campo == "importo")
+                        valore = dato.toDouble();
+                    excel.write(2+row,colonna,valore);
                 }
+                ++colonna;
             }
 
          try{

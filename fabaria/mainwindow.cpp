@@ -41,6 +41,8 @@
 /*********************************
   Classi FabariaGest
  ********************************/
+#include "gestione_utenti.h"
+#include "accesso.h"
 #include "ui_mainwindow.h"
 #include "mainwindow.h"
 #include "aggiornamenti.h"
@@ -260,14 +262,53 @@ void MainWindow::interfaccia(){
     QAction *rientro = menuStrumenti_2->addAction(QIcon::fromTheme("aggiorna"),
             qApp->translate("MainWindow","Rimetti in magazzino la merce di preventivi e ordini..."));
     connect(rientro,&QAction::triggered,this,&MainWindow::gest_rientro);
+    //Utenti e permessi: li gestisce l'amministratore; agli altri restano disabilitate
+    //le funzioni che non sono state concesse
+    QAction *utenti = menuStrumenti_2->addAction(QIcon::fromTheme("utenti"),
+            qApp->translate("MainWindow","Utenti e permessi..."));
+    connect(utenti,&QAction::triggered,this,[this](){ GestioneUtenti(this).exec(); });
+    if(!Accesso::amministratore()){
+        //Questi richiedono i diritti completi sul database: restano all'amministratore
+        for(QAction *azione : {utenti, actionAggiorna_database, actionBackup_e_ripristino_con_DropBox})
+            azione->setEnabled(false);
+    }
+    //Le sezioni che l'utente non vede
+    const QList<QPair<QString,QList<QAction*> > > voci{
+        {"clienti", {clienti}}, {"fornitori", {actionAnagraficafornitori}}, {"agenti", {actionAnagrafica_agenti}},
+        {"articoli", {action_articoli}},
+        {"tabelle", {actionCaterorie_libri, actionAnagrafica_pagamenti, actionCausali_di_trasporto, actionAnagrafica_iva,
+                     actionAnagrafica_banche, actionAnagrafica_listini, actionGestione_misure}},
+        {"magazzino", {actionCarico_magazzino, actionScarico_magazzino}},
+        {"preventivi", {actionGestione_preventivi}}, {"ordini", {actionGestione_ordini}}, {"ddt", {actionGestione_DDT}},
+        {"fatture", {actionFattura_di_vendita_2}}, {"acquisti", {actionFattura_d_aquisto}},
+        {"scadenze", {actionGestione_scadenze, actionRiba_da_emettere}}, {"registro_iva", {actionRegistro_iva}},
+        {"statistiche", {actionVisualizza_statitiche}}, {"provvigioni", {actionSituazione_agenti_2}},
+        {"email", {actionVisualizza_storico_email}},
+        {"codice_fiscale", {actionCalcola_codicefiscale, fiscale}},
+        {"azienda", {actionAnagrafica_azienda}}, {"scelta_azienda", {actionSeleziona_azienda}},
+        {"magazzini", {actionCrea_magazzino}}, {"scelta_magazzino", {actionSeleziona_magazzino}},
+        {"scelta_anno", {actionSeleziona_anno_esercizio}}, {"chiusura_anno", {actionChiudi_anno_contabile}},
+        {"ricalcolo", {ricalcolo}}, {"rientro", {rientro}}, {"preferenze", {actionPreferenze}},
+        {"plugin", {actionGestione_plugin, actionInstalla_plugin}}};
+    for(const auto &voce : voci)
+        if(!Accesso::puo("vedi."+voce.first))
+            for(QAction *azione : voce.second)
+                azione->setEnabled(false);
+    if(!Accesso::puo("vedi.scadenze"))
+        pannello_scadenze->hide();
+    if(Accesso::attivo())
+        QMainWindow::statusBar()->addPermanentWidget(new QLabel(qApp->translate("MainWindow","Utente: %1 (%2)")
+                .arg(Accesso::corrente().nome, Accesso::nomeRuolo(Accesso::corrente().ruolo)), this));
     createActions();
+    //Le preferenze si aprono anche dall'icona vicino all'orologio
+    impo->setEnabled(Accesso::puo("vedi.preferenze"));
     createTrayIcon();
     connect(trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),this,SLOT(messageClicked(QSystemTrayIcon::ActivationReason)));
 }
 
 void MainWindow::open_link()
 {
-      QString apri_link = "https://primanotanet.it";
+      QString apri_link = "https://primanotanet.it/sostieni-fabariagest/";
       QDesktopServices::openUrl(QUrl(apri_link));
 }
 
@@ -427,6 +468,8 @@ void MainWindow::addToMenu(QObject *plugin, QIcon ico, const QString &name, QMen
 
     //L'azione appartiene al plugin: sparisce quando il plugin viene scaricato
     QAction *action = new QAction(ico,name, plugin);
+    //I plugin lavorano direttamente sul database
+    action->setEnabled(Accesso::puo("vedi.plugin"));
     connect(action, SIGNAL(triggered()), this, member);
     menu_add->addAction(action);
 }
@@ -968,6 +1011,7 @@ void MainWindow::ex(){
 
     //Il nuovo processo deve sopravvivere alla chiusura di quello corrente
     QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
+    Accesso::registraUscita();
     exit(0);
 }
 

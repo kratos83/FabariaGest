@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utenti e permessi – Guida di FabariaGest</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Tema"><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></span><a class="lingua" href="../en/guida/sez-utenti.html" hreflang="en">English</a></div>
+<input type="search" id="cerca" placeholder="Cerca nella guida..." aria-label="Cerca nella guida">
+<ol><li><a href="../documentazione.html">Indice</a></li><li><a href="../guida/sez-presentazione.html">Che cos'è FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installazione</a></li><li><a href="../guida/sez-primo-avvio.html">Primo avvio</a></li><li><a href="../guida/sez-interfaccia.html">La finestra principale</a></li><li><a href="../guida/sez-anagrafiche.html">Anagrafiche</a></li><li><a href="../guida/sez-documenti.html">Documenti</a></li><li><a href="../guida/sez-magazzino.html">Magazzino</a></li><li><a href="../guida/sez-scadenze.html">Scadenze e Ri.Ba.</a></li><li><a href="../guida/sez-iva.html">Registro IVA e chiusura dell'anno</a></li><li><a href="../guida/sez-agenti.html">Provvigioni e statistiche</a></li><li><a href="../guida/sez-fattura-elettronica.html">Fattura elettronica</a></li><li><a href="../guida/sez-email.html">Email, stampe ed esportazioni</a></li><li><a href="../guida/sez-rete.html">Uso in rete</a></li><li><a href="../guida/sez-utenti.html" class="qui">Utenti e permessi</a><ol><li><a href="../guida/utenti-attivazione.html">Attivazione degli utenti</a></li><li><a href="../guida/accesso.html">Accesso</a></li><li><a href="../guida/utenti-gestione.html">Utenti e permessi</a></li><li><a href="../guida/utenti-modifica.html">Scheda di un utente</a></li><li><a href="../guida/utenti-accessi.html">Registro degli accessi</a></li></ol></li><li><a href="../guida/sez-plugin.html">Plugin e strumenti</a></li><li><a href="../guida/sez-sicurezza-dati.html">Copie di sicurezza e aggiornamenti</a></li><li><a href="../guida/sez-problemi.html">Problemi frequenti</a></li><li><a href="../guida/sez-licenza.html">Licenza e collegamenti</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Utenti e permessi <span class="versione">dalla versione 3.0.2</span></h1>
+<p>Per impostazione predefinita il programma non chiede l'accesso. Attivando gli utenti, ogni postazione che usa quel database chiede <b>utente e password</b>.</p>
+<h3>Attivazione</h3>
+<ol>
+<li>Apri <span class="menu">Strumenti → Utenti e permessi</span>.</li>
+<li>Indica un <b>amministratore di MariaDB</b> (di solito <code>root</code>): serve solo ora e la sua password non viene salvata. L'utente con cui si collega il programma non basta.</li>
+<li>Crea il <b>tuo amministratore</b>, con una password di almeno 8 caratteri.</li>
+<li>Premi <b>Attiva gli utenti</b>: il programma si riavvia.</li>
+</ol>
+<p>Se <code>root</code> entra solo dal terminale, il programma mostra i comandi da eseguire con <code>sudo mariadb</code> sul computer del database.</p>
+<h3>Ruoli</h3>
+<table>
+<tr><th>Ruolo</th><th>Cosa può fare</th></tr>
+<tr><td>Amministratore</td><td>Tutto, compresi utenti, database e impostazioni comuni</td></tr>
+<tr><td>Operatore</td><td>Lavora nelle sezioni assegnate; non gestisce database, utenti e impostazioni comuni</td></tr>
+<tr><td>Consultazione</td><td>Solo lettura: non inserisce, non modifica, non elimina</td></tr>
+</table>
+<p>Per operatori e consultazione si sceglie, sezione per sezione, cosa possono <b>vedere, modificare, eliminare, stampare ed esportare</b>. Le modifiche valgono dal successivo accesso dell'utente. L'operatore parte senza <b>stampa</b> ed <b>esportazione</b>: le abiliti tu, sezione per sezione.</p>
+<h3>Che cosa si può assegnare</h3><p>Oltre alle sezioni con i dati, si assegnano utente per utente anche: invio delle email, calcolo del codice fiscale, anagrafica azienda, scelta dell'azienda, creazione e scelta dei magazzini, scelta e chiusura dell'anno, ricalcolo degli importi, rientro in magazzino, preferenze e plugin. Nel registro IVA stampa ed esportazione sono separate. Azienda, magazzini, chiusura dell'anno, ricalcolo, rientro, plugin e modifica delle preferenze partono spenti. Restano sempre all'amministratore <b>utenti e permessi, aggiornamento del database e backup e ripristino</b>, che richiedono i diritti completi sul database.</p><p>I permessi valgono anche <b>sul database</b>: chi si collega con il proprio utente usando un altro programma ha, tabella per tabella, solo i diritti corrispondenti a ciò che gli hai assegnato. Stampa ed esportazione fanno eccezione, perché chi può vedere un dato può sempre copiarlo. Dopo un aggiornamento del programma i diritti degli utenti si allineano al primo accesso di un amministratore.</p>
+<h3>Gestire gli utenti</h3>
+<ul>
+<li><b>Nuovo utente</b> e <b>Modifica</b> per dati, ruolo, permessi e password.</li>
+<li><b>Disattiva utente</b> impedisce i nuovi accessi senza cancellarlo; chi sta già lavorando resta collegato fino all'uscita.</li>
+<li><b>Blocca l'account di rete senza utente</b> impedisce di collegarsi con l'account comune <code>fabaria_rete</code>.</li>
+<li><b>Rimuovi tutti gli utenti</b> torna al collegamento senza accesso.</li>
+</ul>
+<h3>Registro degli accessi</h3>
+<p>L'amministratore vede ingressi, uscite, computer usato e tentativi rifiutati, filtrando per utente e periodo. I tentativi rifiutati compaiono dopo il primo accesso riuscito dallo stesso computer; in caso di blocco o spegnimento improvviso può mancare la riga di uscita.</p>
+<div class="nota">Ogni utente del programma è anche un utente del database, che distingue chi può scrivere da chi può solo leggere. La suddivisione per sezioni è invece applicata dal programma. L'account comune creato dall'installazione resta valido sul computer del database: proteggi l'accesso a quel computer. Conviene avere almeno due amministratori.</div>
+<h3>Le finestre, una per una</h3><div class="schede"><a href="utenti-attivazione.html"><b>Attivazione degli utenti</b><span>I due passi: amministratore di MariaDB e proprio amministratore.</span></a><a href="accesso.html"><b>Accesso</b><span>Utente e password, con l'occhio per vedere la password; Cambia database ed Esci.</span></a><a href="utenti-gestione.html"><b>Utenti e permessi</b><span>Totali per ruolo, elenco degli utenti e scheda con permessi e ultimo accesso.</span></a><a href="utenti-modifica.html"><b>Scheda di un utente</b><span>Dati, ruolo, password e tabella dei permessi.</span></a><a href="utenti-accessi.html"><b>Registro degli accessi</b><span>Filtri per utente e periodo; i tentativi rifiutati sono in rosso.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. Tutti i diritti riservati.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Risultati";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

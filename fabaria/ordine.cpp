@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "elenco_documento.h"
 #include "elenco_limitato.h"
 #include "esportazione.h"
@@ -202,6 +203,8 @@ void ordine::vis_dati_ord_prodotti()
 
 void ordine::elimina_ord()
 {
+    if(!Accesso::consenti(this, "elimina.ordini"))
+        return;
     if (!id_3->text().isEmpty())
     {
 
@@ -227,6 +230,8 @@ void ordine::elimina_ord()
 
 void ordine::elimina_riga()
 {
+    if(!Accesso::consenti(this, "elimina.ordini"))
+        return;
     QStringList avvisi;
     try{
         Documenti::elimina(Documenti::ordini(), id_3->text().toInt(), Documenti::esercizio(), &avvisi);
@@ -328,6 +333,8 @@ void ordine::esporta_pdf_prodotti()
 
 void ordine::trasforma(QString fattura)
 {
+    if(!Accesso::consenti(this, "modifica.ordini"))
+        return;
     const QModelIndex index = tab_view->selectionModel()->currentIndex();
     if(!index.isValid()){
         QMessageBox::warning(this,"FabariaGest",qApp->translate("ordine","Selezionare una riga da trasformare"));
@@ -461,7 +468,8 @@ void ordine::invia_email()
        st->stampa_ord_prod(printer,mod_grid,tab_view->currentIndex(),id_3->text().toDouble());
        
        email = new email_send(this,record.value("id").toString().toDouble(),record.value("fornitore").toString(),record.value("data").toDate().toString("dd-MM-yyyy"),record.value("tipo_ordine").toString());
-       QString nome_file = Tipi::nome(record.value("tipo_ordine").toString())+QString::fromUtf8(" N° ")+record.value("id").toString()+" del "+record.value("data").toDate().toString("dd-MM-yyyy");
+       QString nome_file = Tipi::nome(record.value("tipo_ordine").toString())+" "+QCoreApplication::translate("Tipi","N° %1 del %2")
+               .arg(record.value("id").toString(), record.value("data").toDate().toString("dd-MM-yyyy"));
        email->oggetto->setText(nome_file);
        email->a_email->setText(DatabaseSql::getPreferenzeSql("EmailServerMail").toString());
        //Visualizzo allegati

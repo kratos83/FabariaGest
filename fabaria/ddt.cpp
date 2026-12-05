@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "elenco_documento.h"
 #include "elenco_limitato.h"
 #include "esportazione.h"
@@ -189,6 +190,8 @@ void ddt::vis_dati_ddt_prodotti()
 
 void ddt::elimina_ddt()
 {
+    if(!Accesso::consenti(this, "elimina.ddt"))
+        return;
     if (!id_3->text().isEmpty())
     {
 
@@ -215,6 +218,8 @@ void ddt::elimina_ddt()
 
 void ddt::elimina_riga()
 {
+    if(!Accesso::consenti(this, "elimina.ddt"))
+        return;
     // Se si passano i controlli di cui sopra si procede all'eliminazione
 
     QStringList avvisi;
@@ -318,6 +323,8 @@ void ddt::esporta_pdf_prodotti()
 
 void ddt::trasforma(QString fattura)
 {
+    if(!Accesso::consenti(this, "modifica.ddt"))
+        return;
     const QModelIndex index = tab_view->selectionModel()->currentIndex();
     if(!index.isValid()){
         QMessageBox::warning(this,"FabariaGest",qApp->translate("ddt","Selezionare una riga da trasformare"));
@@ -454,7 +461,8 @@ void ddt::invia_email()
        
        email = new email_send(this,record.value("id").toString().toDouble(),record.value("fornitore").toString(),record.value("data").toDate().toString("dd-MM-yyyy"),record.value("tipo_ddt").toString());
 
-       QString nome_file = Tipi::nome(record.value("tipo_ddt").toString())+QString::fromUtf8(" N° ")+record.value("id").toString()+" del "+record.value("data").toDate().toString("dd-MM-yyyy");
+       QString nome_file = Tipi::nome(record.value("tipo_ddt").toString())+" "+QCoreApplication::translate("Tipi","N° %1 del %2")
+               .arg(record.value("id").toString(), record.value("data").toDate().toString("dd-MM-yyyy"));
        email->oggetto->setText(nome_file);
        
        email->a_email->setText(DatabaseSql::getPreferenzeSql("EmailServerMail").toString());

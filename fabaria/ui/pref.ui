@@ -264,12 +264,17 @@ p, li { white-space: pre-wrap; }
                 <widget class="QComboBox" name="comboBoxLingua">
                  <item>
                   <property name="text">
-                   <string>Italian</string>
+                   <string>Automatica (lingua del sistema)</string>
                   </property>
                  </item>
                  <item>
                   <property name="text">
-                   <string>English</string>
+                   <string>Italiano</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>Inglese</string>
                   </property>
                  </item>
                 </widget>
@@ -699,6 +704,25 @@ p, li { white-space: pre-wrap; }
           </widget>
          </item>
          <item row="2" column="0">
+          <widget class="QGroupBox" name="groupBox_valuta">
+           <property name="title">
+            <string>Valuta</string>
+           </property>
+           <layout class="QGridLayout" name="gridLayout_valuta">
+            <item row="0" column="0">
+             <widget class="QLabel" name="label_valuta">
+              <property name="text">
+               <string>Formato degli importi</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QComboBox" name="combo_valuta"/>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item row="3" column="0">
           <spacer name="verticalSpacer_12">
            <property name="orientation">
             <enum>Qt::Vertical</enum>

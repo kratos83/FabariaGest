@@ -10,6 +10,289 @@
     </message>
 </context>
 <context>
+    <name>Accesso</name>
+    <message>
+        <source>Non è stato possibile aggiornare sul database i diritti di: %1. Apri Utenti e permessi e salva di nuovo questi utenti.</source>
+        <translation>The database rights of these users could not be updated: %1. Open Users and permissions and save them again.</translation>
+    </message>
+    <message>
+        <location filename="../accesso.cpp" line="+217"/>
+        <source>Non consentito al tuo utente</source>
+        <translation>Not allowed for your user</translation>
+    </message>
+    <message>
+        <source>Clienti, fornitori, agenti e banche</source>
+        <translation type="vanished">Customers, suppliers, agents and banks</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>Articoli</source>
+        <translation>Products</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Carico e scarico magazzino</source>
+        <translation>Stock loading and unloading</translation>
+    </message>
+    <message>
+        <source>Preventivi, ordini, DDT e fatture</source>
+        <translation type="vanished">Quotes, orders, delivery notes and invoices</translation>
+    </message>
+    <message>
+        <source>Scadenze, registro IVA, statistiche e provvigioni</source>
+        <translation type="vanished">Due dates, VAT register, statistics and commissions</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Clienti</source>
+        <translation>Customers</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fornitori</source>
+        <translation>Suppliers</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Agenti</source>
+        <translation>Agents</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Banche, pagamenti, IVA, categorie e altre tabelle</source>
+        <translation>Banks, payments, VAT, categories and other tables</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Preventivi</source>
+        <translation>Quotes</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ordini</source>
+        <translation>Orders</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>DDT</source>
+        <translation>Delivery notes</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fatture di vendita</source>
+        <translation>Sales invoices</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fatture d&apos;acquisto</source>
+        <translation>Purchase invoices</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scadenze e riba</source>
+        <translation>Due dates and bank receipts</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Registro IVA</source>
+        <translation>VAT register</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Statistiche</source>
+        <translation>Statistics</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Situazione agenti e provvigioni</source>
+        <translation>Agents and commissions</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Storico delle email</source>
+        <translation>Email history</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Vede</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Inserisce e modifica</source>
+        <translation>Add and edit</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Elimina</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stampa</source>
+        <translation>Print</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Esporta</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Amministratore</source>
+        <translation>Administrator</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Operatore</source>
+        <translation>Operator</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Consultazione</source>
+        <translation>Read only</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Il tuo utente non può eseguire questa operazione.</source>
+        <translation>Your user cannot perform this operation.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+5"/>
+        <source>Mostra la password</source>
+        <translation>Show password</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nascondi la password</source>
+        <translation>Hide password</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>Accesso a FabariaGest</source>
+        <translation>Log in to FabariaGest</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Benvenuto</source>
+        <translation>Welcome</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>questo computer</source>
+        <translation>this computer</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Database %1 su %2</source>
+        <translation>Database %1 on %2</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Nome utente</source>
+        <translation>User name</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Utente</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <location line="-14"/>
+        <location line="+17"/>
+        <source>Password</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>Accedi</source>
+        <translation>Log in</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Esci</source>
+        <translation>Exit</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Cambia database...</source>
+        <translation>Change database...</translation>
+    </message>
+    <message>
+        <source>Accesso al database %1</source>
+        <translation type="vanished">Log in to database %1</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>Scrivi utente e password.</source>
+        <translation>Enter user and password.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Utente disattivato: rivolgiti all&apos;amministratore.</source>
+        <translation>User disabled: contact the administrator.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Accesso non riuscito: controlla utente, password e collegamento.</source>
+        <translation>Log in failed: check user, password and connection.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>L&apos;utente non è attivo in questo database.</source>
+        <translation>The user is not active in this database.</translation>
+    </message>
+    <message>
+        <source>Invio delle email</source>
+        <translation>Sending emails</translation>
+    </message>
+    <message>
+        <source>Calcolo del codice fiscale</source>
+        <translation>Tax code calculation</translation>
+    </message>
+    <message>
+        <source>Anagrafica azienda</source>
+        <translation>Company records</translation>
+    </message>
+    <message>
+        <source>Scelta dell&apos;azienda</source>
+        <translation>Company selection</translation>
+    </message>
+    <message>
+        <source>Creazione e gestione dei magazzini</source>
+        <translation>Creating and managing warehouses</translation>
+    </message>
+    <message>
+        <source>Scelta del magazzino</source>
+        <translation>Warehouse selection</translation>
+    </message>
+    <message>
+        <source>Scelta dell&apos;anno di esercizio</source>
+        <translation>Financial year selection</translation>
+    </message>
+    <message>
+        <source>Chiusura dell&apos;anno contabile</source>
+        <translation>Closing the accounting year</translation>
+    </message>
+    <message>
+        <source>Ricalcolo degli importi dei documenti</source>
+        <translation>Recalculating document amounts</translation>
+    </message>
+    <message>
+        <source>Rientro in magazzino di preventivi e ordini</source>
+        <translation>Returning quotation and order goods to stock</translation>
+    </message>
+    <message>
+        <source>Preferenze (modifica: tutte le impostazioni)</source>
+        <translation>Preferences (edit: all settings)</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>Plugins</translation>
+    </message>
+</context>
+<context>
     <name>Aggiornamenti</name>
     <message>
         <location filename="../aggiornamenti.cpp" line="+102"/>
@@ -95,7 +378,7 @@
 <context>
     <name>AggiornamentoDb</name>
     <message>
-        <location filename="../aggiornamento_db.cpp" line="+573"/>
+        <location filename="../aggiornamento_db.cpp" line="+574"/>
         <source>%1 e altre %2</source>
         <translation>%1 and %2 more</translation>
     </message>
@@ -165,7 +448,12 @@
         <translation>Unable to write %1</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+47"/>
+        <source>Il database va aggiornato: deve prima entrare un amministratore.</source>
+        <translation>The database must be updated: an administrator has to log in first.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Il database va aggiornato</source>
         <translation>The database must be updated</translation>
     </message>
@@ -243,7 +531,7 @@ The backup copy is in:
 Restore it with the database backup and restore program.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Database aggiornato.
 
 La copia di sicurezza è in:
@@ -257,7 +545,7 @@ The backup copy is in:
 <context>
     <name>Avanzamento</name>
     <message>
-        <location filename="../esportazione.cpp" line="+137"/>
+        <location filename="../esportazione.cpp" line="+138"/>
         <location line="+14"/>
         <source>Annulla</source>
         <translation>Cancel</translation>
@@ -268,7 +556,7 @@ The backup copy is in:
     <message>
         <location filename="../barra_laterale.cpp" line="+130"/>
         <source>Sostieni il progetto</source>
-        <translation>Support the project</translation>
+        <translation>Support us</translation>
     </message>
     <message>
         <location line="+36"/>
@@ -418,6 +706,10 @@ Free memory: %1 GB</translation>
     </message>
     <message>
         <location line="-49"/>
+        <source>Il tuo utente non può inserire il documento che nascerebbe dalla trasformazione</source>
+        <translation>Your user cannot add the document that the conversion would create</translation>
+    </message>
+    <message>
         <source>Il documento e&apos; gia&apos; stato trasformato</source>
         <translation>The document has already been converted</translation>
     </message>
@@ -482,144 +774,106 @@ Free memory: %1 GB</translation>
         <translation>Quit</translation>
     </message>
     <message>
-        <location filename="../DropboxFabaria.cpp" line="+85"/>
         <source>Inserisci codice</source>
-        <translation>Enter code</translation>
+        <translation type="vanished">Enter code</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Inserisci il codice
 riportato sul browser:</source>
-        <translation>Enter the code
+        <translation type="vanished">Enter the code
 shown in the browser:</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Errore, impossibile scrivere il token sul file: </source>
-        <translation>Error, unable to write the token to the file: </translation>
+        <translation type="vanished">Error, unable to write the token to the file: </translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Perfetto, hai scritto il token</source>
-        <translation>Great, you have written the token</translation>
+        <translation type="vanished">Great, you have written the token</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+63"/>
-        <location line="+53"/>
-        <location line="+64"/>
-        <location line="+51"/>
         <source>Oops, è successo qualcosa di brutto: </source>
-        <translation>Oops, something bad happened: </translation>
+        <translation type="vanished">Oops, something bad happened: </translation>
     </message>
     <message>
-        <location line="-223"/>
         <source>Caricamento in corso del database...</source>
-        <translation>Uploading the database...</translation>
+        <translation type="vanished">Uploading the database...</translation>
     </message>
     <message>
-        <location line="+32"/>
-        <location line="+51"/>
-        <location line="+65"/>
-        <location line="+50"/>
         <source>Errore lettura accesso token</source>
-        <translation>Error reading the access token</translation>
+        <translation type="vanished">Error reading the access token</translation>
     </message>
     <message>
-        <location line="-161"/>
-        <location line="+51"/>
-        <location line="+65"/>
-        <location line="+50"/>
         <source>Errore apertura file: </source>
-        <translation>Error opening file: </translation>
+        <translation type="vanished">Error opening file: </translation>
     </message>
     <message>
-        <location line="-154"/>
-        <location line="+116"/>
         <source>File caricato con successo...</source>
-        <translation>File uploaded successfully...</translation>
+        <translation type="vanished">File uploaded successfully...</translation>
     </message>
     <message>
-        <location line="-114"/>
-        <location line="+117"/>
         <source>Impossibile caricare il file...</source>
-        <translation>Unable to upload the file...</translation>
+        <translation type="vanished">Unable to upload the file...</translation>
     </message>
     <message>
-        <location line="-102"/>
         <source>Scaricamento in corso del database...</source>
-        <translation>Downloading the database...</translation>
+        <translation type="vanished">Downloading the database...</translation>
     </message>
     <message>
-        <location line="+35"/>
         <source>File scaricato con successo...
 Database inizializzato con successo...</source>
-        <translation>File downloaded successfully...
+        <translation type="vanished">File downloaded successfully...
 Database initialised successfully...</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <location line="+115"/>
         <source>Impossibile scaricare il file...</source>
-        <translation>Unable to download the file...</translation>
+        <translation type="vanished">Unable to download the file...</translation>
     </message>
     <message>
-        <location line="-86"/>
         <source>Caricamento fatture in corso...</source>
-        <translation>Uploading invoices...</translation>
+        <translation type="vanished">Uploading invoices...</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Crea file zip fatture</source>
-        <translation>Create invoice zip file</translation>
+        <translation type="vanished">Create invoice zip file</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Crea un archivio in formato zip e inserisci all&apos;interno le fatture.
 Il file deve risiedere all&apos;interno della cartella di
 salvataggio delle fatture di FabariaGest.
  L&apos;archivio deve chiamarsi fatture.zip</source>
-        <translation>Create a zip archive and put the invoices inside it.
+        <translation type="vanished">Create a zip archive and put the invoices inside it.
 The file must be located in the FabariaGest
 invoice saving folder.
  The archive must be named fatture.zip</translation>
     </message>
     <message>
-        <location line="+52"/>
         <source>Scaricamento in corso delle fatture...</source>
-        <translation>Downloading invoices...</translation>
+        <translation type="vanished">Downloading invoices...</translation>
     </message>
     <message>
-        <location line="+26"/>
         <source>Fatture scaricate con successo......</source>
-        <translation>Invoices downloaded successfully......</translation>
+        <translation type="vanished">Invoices downloaded successfully......</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>L&apos;archivio fatture.zip si trova nella seguente cartella:&lt;p&gt;&lt;b&gt;</source>
-        <translation>The fatture.zip archive is in the following folder:&lt;p&gt;&lt;b&gt;</translation>
+        <translation type="vanished">The fatture.zip archive is in the following folder:&lt;p&gt;&lt;b&gt;</translation>
     </message>
     <message>
-        <location line="+51"/>
         <source>Velocità di scaricamento: </source>
-        <translation>Download speed: </translation>
+        <translation type="vanished">Download speed: </translation>
     </message>
     <message>
-        <location line="+0"/>
-        <location line="+42"/>
         <source>  Dimensione: </source>
-        <translation>  Size: </translation>
+        <translation type="vanished">  Size: </translation>
     </message>
     <message>
-        <location line="-42"/>
-        <location line="+42"/>
         <source> Tempo stimato: </source>
-        <translation> Estimated time: </translation>
+        <translation type="vanished"> Estimated time: </translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Velocità di caricamento: </source>
-        <translation>Upload speed: </translation>
+        <translation type="vanished">Upload speed: </translation>
     </message>
 </context>
 <context>
@@ -723,7 +977,7 @@ Continue?</translation>
         <translation>Preparing the rows...</translation>
     </message>
     <message>
-        <location line="+114"/>
+        <location line="+118"/>
         <source>Esporta PDF</source>
         <translation>Export PDF</translation>
     </message>
@@ -733,7 +987,7 @@ Continue?</translation>
         <translation>PDF files(*.pdf)</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Esporta CSV</source>
         <translation>Export CSV</translation>
     </message>
@@ -744,13 +998,13 @@ Continue?</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>Esportazione in corso</source>
         <translation>Exporting</translation>
     </message>
     <message>
-        <location line="-26"/>
-        <location line="+39"/>
+        <location line="-28"/>
+        <location line="+41"/>
         <source>Scrittura riga %1 di %2...</source>
         <translation>Writing row %1 of %2...</translation>
     </message>
@@ -1896,6 +2150,506 @@ Continue?</translation>
     </message>
 </context>
 <context>
+    <name>GestioneUtenti</name>
+    <message>
+        <location filename="../gestione_utenti.cpp" line="+166"/>
+        <source>La password deve avere almeno %1 caratteri.</source>
+        <translation>The password must be at least %1 characters long.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Le due password non coincidono.</source>
+        <translation>The two passwords do not match.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <location line="+153"/>
+        <source>Utenti e permessi</source>
+        <translation>Users and permissions</translation>
+    </message>
+    <message>
+        <source>Attivando gli utenti, all&apos;avvio il programma chiede utente e password su tutte le postazioni che usano questo database.
+
+Si crea il primo amministratore; serve l&apos;amministratore di MariaDB (di solito root).</source>
+        <translation type="vanished">Once users are enabled, the program asks for user and password at startup on every workstation using this database.
+
+The first administrator is created; the MariaDB administrator (usually root) is required.</translation>
+    </message>
+    <message>
+        <location line="-136"/>
+        <source>Amministratore di MariaDB</source>
+        <translation>MariaDB administrator</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+12"/>
+        <location line="+340"/>
+        <location line="+94"/>
+        <location line="+116"/>
+        <location line="+9"/>
+        <source>Utente</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <location line="-570"/>
+        <location line="+13"/>
+        <location line="+343"/>
+        <source>Password</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>Primo amministratore di FabariaGest</source>
+        <translation type="vanished">First FabariaGest administrator</translation>
+    </message>
+    <message>
+        <location line="-344"/>
+        <location line="+340"/>
+        <source>Nome e cognome</source>
+        <translation>Full name</translation>
+    </message>
+    <message>
+        <location line="-338"/>
+        <location line="+343"/>
+        <source>Ripeti la password</source>
+        <translation>Repeat the password</translation>
+    </message>
+    <message>
+        <location line="-368"/>
+        <location line="+33"/>
+        <source>Attiva gli utenti</source>
+        <translation>Enable users</translation>
+    </message>
+    <message>
+        <location line="-127"/>
+        <source>Può fare tutto, compresi utenti, database e impostazioni di tutti.</source>
+        <translation>Can do everything, including users, database and shared settings.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Guarda soltanto: non inserisce, non modifica e non elimina nulla.</source>
+        <translation>View only: cannot add, edit or delete anything.</translation>
+    </message>
+    <message>
+        <location line="+128"/>
+        <location line="+417"/>
+        <source>Annulla</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location line="-425"/>
+        <location line="+324"/>
+        <source>lettere minuscole e cifre</source>
+        <translation>lowercase letters and digits</translation>
+    </message>
+    <message>
+        <location line="-403"/>
+        <source>Non è ancora mai entrato</source>
+        <translation>Has never logged in</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ultimo accesso: %1</source>
+        <translation>Last login: %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Accesso</source>
+        <translation>Log in</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Uscita</source>
+        <translation>Log out</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Tentativo con utente disattivato</source>
+        <translation>Attempt with a disabled user</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Utente o password errati</source>
+        <translation>Wrong user or password</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>questo computer</source>
+        <translation>this computer</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>All&apos;avvio il programma chiederà utente e password su tutte le postazioni che usano il database %1 su %2.</source>
+        <translation>At startup the program will ask for user name and password on every workstation using the database %1 on %2.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Serve solo adesso, per creare l&apos;account: di solito è root. Non basta l&apos;utente con cui si collega il programma. La sua password non viene salvata.</source>
+        <translation>Needed only now, to create the account: usually root. The user the program connects with is not enough. Its password is not saved.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Il tuo amministratore</source>
+        <translation>Your administrator</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>È l&apos;utente con cui entrerai in FabariaGest: gestisce gli altri utenti, il database e le impostazioni.</source>
+        <translation>This is the user you will log in to FabariaGest with: it manages the other users, the database and the settings.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>facoltativo</source>
+        <translation>optional</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+323"/>
+        <source>almeno %1 caratteri</source>
+        <translation>at least %1 characters</translation>
+    </message>
+    <message>
+        <location line="-289"/>
+        <location line="+418"/>
+        <source>Il nome utente va da 2 a 28 caratteri: lettere minuscole, cifre, punto, trattino.</source>
+        <translation>The user name must be 2 to 28 characters: lowercase letters, digits, dot, hyphen.</translation>
+    </message>
+    <message>
+        <location line="-389"/>
+        <source>Utenti attivati. Il programma si riavvia: entra con l&apos;utente %1.</source>
+        <translation>Users enabled. The program restarts: log in as %1.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Creazione dell&apos;amministratore non riuscita.</source>
+        <translation>The administrator could not be created.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Come amministratore di MariaDB serve un utente che possa crearne altri, di solito root: non basta quello con cui si collega il programma.</source>
+        <translation>The MariaDB administrator must be a user allowed to create other users, usually root: the one the program connects with is not enough.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Il collegamento come %1 non è riuscito:
+%2
+
+Sul computer del database puoi eseguire questi comandi da terminale con &quot;sudo mariadb&quot;, poi riavvia FabariaGest. Contengono la password: non salvarli in un file.</source>
+        <translation>Connecting as %1 failed:
+%2
+
+On the database computer you can run these commands in a terminal with &quot;sudo mariadb&quot;, then restart FabariaGest. They contain the password: do not save them to a file.</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <location line="+414"/>
+        <location line="+1"/>
+        <source>Registro accessi</source>
+        <translation>Access log</translation>
+    </message>
+    <message>
+        <location line="-410"/>
+        <source>Chi può entrare nel programma e che cosa può fare.</source>
+        <translation>Who can log in to the program and what they can do.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Utenti</source>
+        <translation>Users</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Amministratori</source>
+        <translation>Administrators</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Operatori</source>
+        <translation>Operators</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Consultazione</source>
+        <translation>Read only</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <location line="+116"/>
+        <source>Disattiva utente</source>
+        <translation>Disable user</translation>
+    </message>
+    <message>
+        <location line="-115"/>
+        <source>Accessi</source>
+        <translation>Logins</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Sezione</source>
+        <translation>Section</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Rimuovi tutti gli utenti...</source>
+        <translation>Remove all users...</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>disattivato</source>
+        <translation>disabled</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Disattivato: non può entrare</source>
+        <translation>Disabled: cannot log in</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Riattiva utente</source>
+        <translation>Enable user</translation>
+    </message>
+    <message>
+        <location line="+49"/>
+        <source>Scegli il ruolo e, sezione per sezione, che cosa può fare.</source>
+        <translation>Choose the role and, section by section, what the user can do.</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Ruolo</source>
+        <translation>Role</translation>
+    </message>
+    <message>
+        <location line="+88"/>
+        <source>Salva</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <source>Attivo</source>
+        <translation type="vanished">Active</translation>
+    </message>
+    <message>
+        <source>Nuovo</source>
+        <translation type="vanished">New</translation>
+    </message>
+    <message>
+        <location line="-286"/>
+        <source>Modifica</source>
+        <translation>Edit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Elimina</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location line="-52"/>
+        <location line="+96"/>
+        <location line="+373"/>
+        <source>Chiudi</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location line="-376"/>
+        <source>Blocca l&apos;account di rete senza utente</source>
+        <translation>Lock the network account without user</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sblocca</source>
+        <translation>Unlock</translation>
+    </message>
+    <message>
+        <source>Disattiva gli utenti...</source>
+        <translation type="vanished">Disable users...</translation>
+    </message>
+    <message>
+        <source>Sì</source>
+        <translation type="vanished">Yes</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation type="vanished">No</translation>
+    </message>
+    <message>
+        <location line="-76"/>
+        <location line="+198"/>
+        <location line="+1"/>
+        <source>Nuovo utente</source>
+        <translation>New user</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <location line="+1"/>
+        <source>Utente %1</source>
+        <translation>User %1</translation>
+    </message>
+    <message>
+        <location line="-50"/>
+        <location line="+66"/>
+        <source>Può entrare nel programma</source>
+        <translation>Can log in to the program</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Vuota: resta quella attuale</source>
+        <translation>Empty: keep the current one</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Permessi</source>
+        <translation>Permissions</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Seleziona tutto</source>
+        <translation>Select all</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Togli tutto</source>
+        <translation>Clear all</translation>
+    </message>
+    <message>
+        <source>Stampa</source>
+        <translation type="vanished">Print</translation>
+    </message>
+    <message>
+        <source>Esportazione</source>
+        <translation type="vanished">Export</translation>
+    </message>
+    <message>
+        <source>Può eliminare anagrafiche, articoli e movimenti</source>
+        <translation type="vanished">Can delete records, products and stock movements</translation>
+    </message>
+    <message>
+        <source>Può eliminare i documenti</source>
+        <translation type="vanished">Can delete documents</translation>
+    </message>
+    <message>
+        <location line="+91"/>
+        <source>Questo utente esiste già.</source>
+        <translation>This user already exists.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+50"/>
+        <source>Salvataggio non riuscito.</source>
+        <translation>Saving failed.</translation>
+    </message>
+    <message>
+        <location line="-39"/>
+        <source>Le modifiche valgono dal prossimo accesso dell&apos;utente.</source>
+        <translation>Changes apply from the user&apos;s next log in.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Non puoi eliminare l&apos;utente con cui sei entrato.</source>
+        <translation>You cannot delete the user you are logged in with.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Eliminare l&apos;utente %1?</source>
+        <translation>Delete user %1?</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+139"/>
+        <location line="+9"/>
+        <source>Eliminazione non riuscita.</source>
+        <translation>Deletion failed.</translation>
+    </message>
+    <message>
+        <location line="-134"/>
+        <source>Disattivare l&apos;utente %1? Non potrà più entrare finché non lo riattivi. Se in questo momento sta lavorando, il blocco vale dal suo prossimo accesso.</source>
+        <translation>Disable user %1? They will not be able to log in until you enable them again. If they are working right now, the block applies from their next login.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Chi è entrato e uscito, da quale computer, e i tentativi rifiutati. I tentativi rifiutati compaiono dopo il primo accesso riuscito dallo stesso computer.</source>
+        <translation>Who logged in and out, from which computer, and the rejected attempts. Rejected attempts appear after the first successful login from the same computer.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Tutti gli utenti</source>
+        <translation>All users</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Dal</source>
+        <translation>From</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Al</source>
+        <translation>To</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Data e ora</source>
+        <translation>Date and time</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Computer</source>
+        <translation>Computer</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Evento</source>
+        <translation>Event</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Righe: %1</source>
+        <translation>Rows: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sono mostrate le ultime %1 righe: restringi il periodo.</source>
+        <translation>Showing the latest %1 rows: narrow the period.</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>L&apos;account &quot;fabaria_rete&quot; non potrà più collegarsi: ogni postazione dovrà entrare con un utente. Continuare?</source>
+        <translation>The &quot;fabaria_rete&quot; account will no longer be able to connect: every workstation will have to log in with a user. Continue?</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Account bloccato.</source>
+        <translation>Account locked.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Account sbloccato.</source>
+        <translation>Account unlocked.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Operazione non riuscita: l&apos;account potrebbe non esistere su questo server.</source>
+        <translation>The operation failed: the account may not exist on this server.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Tutti gli utenti vengono eliminati e il programma torna a collegarsi senza chiedere l&apos;accesso. Le postazioni in rete dovranno avere di nuovo l&apos;utente e la password del database. Continuare?</source>
+        <translation>All users are deleted and the program connects again without asking to log in. Network workstations will need the database user and password again. Continue?</translation>
+    </message>
+    <message>
+        <source>Vede
+o usa</source>
+        <translation>Sees
+or uses</translation>
+    </message>
+    <message>
+        <source>Inserisce
+e modifica</source>
+        <translation>Adds
+and edits</translation>
+    </message>
+    <message>
+        <source>Può usare solo ciò che gli assegni. Utenti, aggiornamento e backup del database restano all&apos;amministratore.</source>
+        <translation>Can use only what you assign. Users, database update and database backup stay with the administrator.</translation>
+    </message>
+</context>
+<context>
     <name>InputDialogCombo</name>
     <message>
         <location filename="../ui/inputdialogcombo.ui" line="+26"/>
@@ -2244,7 +2998,7 @@ Continue?</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../mainwindow.cpp" line="+414"/>
+        <location filename="../mainwindow.cpp" line="+448"/>
         <source>Anagrafica</source>
         <translation>Registry</translation>
     </message>
@@ -2310,7 +3064,7 @@ Continue?</translation>
     </message>
     <message>
         <location line="+26"/>
-        <location filename="../mainwindow.cpp" line="-290"/>
+        <location filename="../mainwindow.cpp" line="-322"/>
         <source>&amp;Esci</source>
         <translation>&amp;Quit</translation>
     </message>
@@ -2650,6 +3404,16 @@ Anagrafica azienda</extracomment>
         <translation>Return goods from quotations and orders to the warehouse...</translation>
     </message>
     <message>
+        <location line="+5"/>
+        <source>Utenti e permessi...</source>
+        <translation>Users and permissions...</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Utente: %1 (%2)</source>
+        <translation>User: %1 (%2)</translation>
+    </message>
+    <message>
         <location line="+59"/>
         <source>Apertura gestione scadenze....</source>
         <translation>Opening due date management....</translation>
@@ -2665,7 +3429,7 @@ Anagrafica azienda</extracomment>
         <translation>Disabled...</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+104"/>
         <source>Sono passati 15 giorni senza eseguire un backup.
 Vuoi eseguirlo adesso?</source>
         <translation>15 days have passed without a backup.
@@ -2757,7 +3521,7 @@ Do you want to run it now?</translation>
         <translation>Opening sales agent status</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>Plugin FabariaGest(*.zip);;Tutti i file(*.*)</source>
         <translation>FabariaGest plugins(*.zip);;All files(*.*)</translation>
     </message>
@@ -2767,7 +3531,7 @@ Do you want to run it now?</translation>
         <translation>The database is already up to date.</translation>
     </message>
     <message>
-        <location line="-403"/>
+        <location line="-404"/>
         <source>About</source>
         <translation>About</translation>
     </message>
@@ -2872,7 +3636,7 @@ Do you want to run it now?</translation>
         <translation>Opening sales agent records</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+36"/>
         <source>Apri file</source>
         <translation>Open file</translation>
     </message>
@@ -4237,6 +5001,10 @@ must be made up of:
         <source>Elenco ddt</source>
         <translation>Delivery note list</translation>
     </message>
+    <message>
+        <source>Esente/n.i.</source>
+        <translation>Exempt/n.t.</translation>
+    </message>
 </context>
 <context>
     <name>Statistiche</name>
@@ -4244,7 +5012,7 @@ must be made up of:
         <location filename="../grafico_mensile.cpp" line="+141"/>
         <location line="+71"/>
         <location line="+1"/>
-        <location filename="../statistiche.cpp" line="+239"/>
+        <location filename="../statistiche.cpp" line="+241"/>
         <source>Vendite %1</source>
         <translation>Sales %1</translation>
     </message>
@@ -4256,7 +5024,7 @@ must be made up of:
         <translation>Purchases %1</translation>
     </message>
     <message>
-        <location filename="../statistiche.cpp" line="-128"/>
+        <location filename="../statistiche.cpp" line="-129"/>
         <location line="+3"/>
         <source>Statistiche</source>
         <translation>Statistics</translation>
@@ -4278,7 +5046,7 @@ must be made up of:
     </message>
     <message>
         <location line="+8"/>
-        <location line="+202"/>
+        <location line="+203"/>
         <source>Anteprima di stampa</source>
         <translation>Print preview</translation>
     </message>
@@ -4587,6 +5355,10 @@ must be made up of:
         <source>Evaso in %1</source>
         <translation>Converted into %1</translation>
     </message>
+    <message>
+        <source>N° %1 del %2</source>
+        <translation>No. %1 of %2</translation>
+    </message>
 </context>
 <context>
     <name>about</name>
@@ -4691,7 +5463,7 @@ or our forum:</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../agenti.cpp" line="+65"/>
+        <location filename="../agenti.cpp" line="+66"/>
         <location line="+30"/>
         <source>Agenti</source>
         <translation>Sales agents</translation>
@@ -4877,12 +5649,12 @@ or our forum:</translation>
         <translation>Enter the data correctly</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+51"/>
         <source>Eliminare l&apos;agente &quot;%1&quot;? Le provvigioni registrate restano.</source>
         <translation>Delete the sales agent &quot;%1&quot;? The recorded commissions remain.</translation>
     </message>
     <message>
-        <location line="-193"/>
+        <location line="-195"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -4897,7 +5669,7 @@ or our forum:</translation>
         <translation>Ctrl+F</translation>
     </message>
     <message>
-        <location line="+182"/>
+        <location line="+184"/>
         <source>Selezionare una riga da eliminare...</source>
         <translation>Select a line to delete...</translation>
     </message>
@@ -4913,7 +5685,7 @@ or our forum:</translation>
     </message>
     <message>
         <location filename="../ui/agenti.ui" line="-125"/>
-        <location filename="../agenti.cpp" line="-197"/>
+        <location filename="../agenti.cpp" line="-199"/>
         <source>E-mail</source>
         <translation>E-mail</translation>
     </message>
@@ -4929,7 +5701,7 @@ or our forum:</translation>
         <location line="+123"/>
         <location line="+87"/>
         <location line="+26"/>
-        <location filename="../articoli.cpp" line="+141"/>
+        <location filename="../articoli.cpp" line="+142"/>
         <source>Prodotto</source>
         <translation>Product</translation>
     </message>
@@ -5146,7 +5918,7 @@ or our forum:</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../articoli.cpp" line="+674"/>
+        <location filename="../articoli.cpp" line="+676"/>
         <source>Stampa</source>
         <translation>Print</translation>
     </message>
@@ -5162,7 +5934,7 @@ or our forum:</translation>
     </message>
     <message>
         <location line="-16"/>
-        <location filename="../articoli.cpp" line="-691"/>
+        <location filename="../articoli.cpp" line="-693"/>
         <source>Esporta in excel</source>
         <translation>Export to Excel</translation>
     </message>
@@ -5178,7 +5950,7 @@ or our forum:</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../articoli.cpp" line="+687"/>
+        <location filename="../articoli.cpp" line="+689"/>
         <source>Elimina</source>
         <translation>Delete</translation>
     </message>
@@ -5194,7 +5966,7 @@ or our forum:</translation>
         <translation>New</translation>
     </message>
     <message>
-        <location filename="../articoli.cpp" line="-704"/>
+        <location filename="../articoli.cpp" line="-706"/>
         <source>Ctrl+E</source>
         <translation>Ctrl+E</translation>
     </message>
@@ -5376,7 +6148,7 @@ or our forum:</translation>
         <translation>Select the price list it belongs to</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+57"/>
         <source>Eliminare l&apos;articolo &quot;%1&quot;?</source>
         <translation>Delete the item &quot;%1&quot;?</translation>
     </message>
@@ -5441,7 +6213,7 @@ or our forum:</translation>
         <translation>Select a line to delete...</translation>
     </message>
     <message>
-        <location line="-73"/>
+        <location line="-75"/>
         <source>Inserisci prima i dati correttamente</source>
         <translation>Enter the data correctly first</translation>
     </message>
@@ -5462,13 +6234,13 @@ or our forum:</translation>
         <translation>Warehouse</translation>
     </message>
     <message>
-        <location filename="../articoli.cpp" line="+648"/>
+        <location filename="../articoli.cpp" line="+650"/>
         <location line="+9"/>
         <source>Anteprima di stampa.</source>
         <translation>Print preview.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+36"/>
         <source>ID
 Codice a barre
 Nome prodotto
@@ -6415,12 +7187,12 @@ database</translation>
     <message>
         <location line="+7"/>
         <source>Comuni o Stato</source>
-        <translation>Municipalities or country</translation>
+        <translation>Birthplace</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Data di nascita</source>
-        <translation>Date of birth</translation>
+        <translation>Birth date</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -6490,7 +7262,7 @@ database</translation>
     <message>
         <location filename="../cod_fisc.cpp" line="+97"/>
         <source>Comuni </source>
-        <translation>Municipalities </translation>
+        <translation>Town </translation>
     </message>
     <message>
         <location line="+0"/>
@@ -6554,6 +7326,14 @@ Finish entering the data correctly</translation>
         <location line="+1"/>
         <source>Pdf Files(*.pdf);;Tutti i file(*.*)</source>
         <translation>Pdf Files(*.pdf);;All files(*.*)</translation>
+    </message>
+    <message>
+        <source>FAC SIMILE</source>
+        <translation>SPECIMEN</translation>
+    </message>
+    <message>
+        <source>File non salvato</source>
+        <translation>File not saved</translation>
     </message>
 </context>
 <context>
@@ -6679,7 +7459,7 @@ restore database</translation>
     </message>
     <message>
         <location line="+75"/>
-        <location filename="../ddt.cpp" line="+244"/>
+        <location filename="../ddt.cpp" line="+249"/>
         <source>Totale</source>
         <translation>Total</translation>
     </message>
@@ -6785,7 +7565,7 @@ restore database</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../ddt.cpp" line="-159"/>
+        <location filename="../ddt.cpp" line="-163"/>
         <source>Invia ddt tramite email</source>
         <translation>Send delivery note by email</translation>
     </message>
@@ -6830,12 +7610,12 @@ restore database</translation>
         <translation>Ctrl+B</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+84"/>
         <source>Il magazzino viene aggiornato di conseguenza.</source>
         <translation>The warehouse is updated accordingly.</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-61"/>
         <source>Anteprima di stampa.</source>
         <translation>Print preview.</translation>
     </message>
@@ -6845,14 +7625,14 @@ restore database</translation>
         <translation>Select a line to edit...</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+36"/>
         <source>Vuoi eliminare veramente 
  il record selezionato?....</source>
         <translation>Do you really want to delete 
  the selected record?....</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+45"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
@@ -6902,7 +7682,7 @@ restore database</translation>
         <translation>Select a line to export</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>Selezionare una riga da trasformare</source>
         <translation>Select a line to convert</translation>
     </message>
@@ -7978,83 +8758,64 @@ according to the list to print</translation>
         <translation>Quit</translation>
     </message>
     <message>
-        <location filename="../esistenza_all.cpp" line="+52"/>
-        <location line="+3"/>
         <source>Statistica fatturato/ordinato/preventivato</source>
-        <translation>Turnover/orders/quotations statistics</translation>
+        <translation type="vanished">Turnover/orders/quotations statistics</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Visualizzo anno</source>
-        <translation>Show year</translation>
+        <translation type="vanished">Show year</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Quantità fatture/ordini/preventivi</source>
-        <translation>Number of invoices/orders/quotations</translation>
+        <translation type="vanished">Number of invoices/orders/quotations</translation>
     </message>
     <message>
-        <location line="+35"/>
         <source>Ctrl+E</source>
-        <translation>Ctrl+E</translation>
+        <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Ctrl+P</source>
-        <translation>Ctrl+P</translation>
+        <translation type="vanished">Ctrl+P</translation>
     </message>
     <message>
-        <location line="+25"/>
         <source>Hai acquistato per il mese di </source>
-        <translation>You purchased in the month of </translation>
+        <translation type="vanished">You purchased in the month of </translation>
     </message>
     <message>
-        <location line="+0"/>
-        <location line="+34"/>
-        <location line="+35"/>
-        <location line="+35"/>
         <source> un totale di: </source>
-        <translation> a total of: </translation>
+        <translation type="vanished"> a total of: </translation>
     </message>
     <message>
-        <location line="-97"/>
         <source>Fattura di acquisto</source>
-        <translation>Purchase invoice</translation>
+        <translation type="vanished">Purchase invoice</translation>
     </message>
     <message>
-        <location line="+27"/>
         <source>Hai venduto per il mese di </source>
-        <translation>You sold in the month of </translation>
+        <translation type="vanished">You sold in the month of </translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Fattura di vendita</source>
-        <translation>Sales invoice</translation>
+        <translation type="vanished">Sales invoice</translation>
     </message>
     <message>
-        <location line="+27"/>
         <source>Hai preventivato per il mese di </source>
-        <translation>You quoted in the month of </translation>
+        <translation type="vanished">You quoted in the month of </translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Preventivi</source>
-        <translation>Quotations</translation>
+        <translation type="vanished">Quotations</translation>
     </message>
     <message>
-        <location line="+27"/>
         <source>Hai ordinato per il mese di </source>
-        <translation>You ordered in the month of </translation>
+        <translation type="vanished">You ordered in the month of </translation>
     </message>
     <message>
-        <location line="+41"/>
         <source>Esporta PDF</source>
-        <translation>Export PDF</translation>
+        <translation type="vanished">Export PDF</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Pdf Files(*.pdf);;Tutti i file(*.*)</source>
-        <translation>Pdf Files(*.pdf);;All files(*.*)</translation>
+        <translation type="vanished">Pdf Files(*.pdf);;All files(*.*)</translation>
     </message>
 </context>
 <context>
@@ -8075,50 +8836,40 @@ according to the list to print</translation>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../esistenza_articoli.cpp" line="+55"/>
-        <location line="+3"/>
         <source>Esistenza prodotti</source>
-        <translation>Product stock</translation>
+        <translation type="vanished">Product stock</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Visualizzo anno</source>
-        <translation>Show year</translation>
+        <translation type="vanished">Show year</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Quantità prodotti</source>
-        <translation>Product quantities</translation>
+        <translation type="vanished">Product quantities</translation>
     </message>
     <message>
-        <location line="+39"/>
         <source>Ctrl+E</source>
-        <translation>Ctrl+E</translation>
+        <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Ctrl+P</source>
-        <translation>Ctrl+P</translation>
+        <translation type="vanished">Ctrl+P</translation>
     </message>
     <message>
-        <location line="+16"/>
         <source>L&apos;articolo &apos;</source>
-        <translation>The item &apos;</translation>
+        <translation type="vanished">The item &apos;</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>&apos; è prezzato: </source>
-        <translation>&apos; is priced: </translation>
+        <translation type="vanished">&apos; is priced: </translation>
     </message>
     <message>
-        <location line="+27"/>
         <source>Esporta PDF</source>
-        <translation>Export PDF</translation>
+        <translation type="vanished">Export PDF</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Pdf Files(*.pdf);;Tutti i file(*.*)</source>
-        <translation>Pdf Files(*.pdf);;All files(*.*)</translation>
+        <translation type="vanished">Pdf Files(*.pdf);;All files(*.*)</translation>
     </message>
 </context>
 <context>
@@ -8176,7 +8927,7 @@ according to the list to print</translation>
     </message>
     <message>
         <location line="+79"/>
-        <location filename="../fatt_acq.cpp" line="+222"/>
+        <location filename="../fatt_acq.cpp" line="+227"/>
         <source>Totale</source>
         <translation>Total</translation>
     </message>
@@ -8227,7 +8978,7 @@ according to the list to print</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../fatt_acq.cpp" line="-143"/>
+        <location filename="../fatt_acq.cpp" line="-147"/>
         <source>Ctrl+E</source>
         <translation>Ctrl+E</translation>
     </message>
@@ -8257,7 +9008,7 @@ according to the list to print</translation>
         <translation>Select a line to edit...</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+30"/>
         <source>Vuoi eliminare veramente 
  il record selezionato?....</source>
         <translation>Do you really want to delete 
@@ -8274,7 +9025,7 @@ according to the list to print</translation>
         <translation>Select a line to delete</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+32"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
@@ -8563,12 +9314,12 @@ according to the list to print</translation>
     </message>
     <message>
         <location line="-219"/>
-        <location filename="../fattura.cpp" line="+284"/>
+        <location filename="../fattura.cpp" line="+289"/>
         <source>Totale</source>
         <translation>Total</translation>
     </message>
     <message>
-        <location filename="../fattura.cpp" line="-197"/>
+        <location filename="../fattura.cpp" line="-201"/>
         <source>Esporta fattura elettronica PA</source>
         <translation>Export electronic invoice (PA)</translation>
     </message>
@@ -8633,12 +9384,12 @@ according to the list to print</translation>
         <translation>Ctrl+Shift+M</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+84"/>
         <source>Il magazzino viene aggiornato di conseguenza.</source>
         <translation>The warehouse is updated accordingly.</translation>
     </message>
     <message>
-        <location line="-61"/>
+        <location line="-63"/>
         <source>Anteprima di stampa.</source>
         <translation>Print preview.</translation>
     </message>
@@ -8648,14 +9399,14 @@ according to the list to print</translation>
         <translation>Select a line to edit...</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+40"/>
         <source>Vuoi eliminare veramente 
  il record selezionato?....</source>
         <translation>Do you really want to delete 
  the selected record?....</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
@@ -8717,7 +9468,7 @@ It is not provided for by current regulations...</translation>
         <translation>Set the configuration parameters for sending emails</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+55"/>
         <source>Il documento e&apos; aperto su un&apos;altra postazione.</source>
         <translation>The document is open on another workstation.</translation>
     </message>
@@ -9936,7 +10687,7 @@ Create the file anyway?</translation>
         <translation>Dialog</translation>
     </message>
     <message>
-        <location filename="../fornitori.cpp" line="+67"/>
+        <location filename="../fornitori.cpp" line="+68"/>
         <source>Anagrafica fornitori</source>
         <translation>Supplier records</translation>
     </message>
@@ -10195,7 +10946,7 @@ Create the file anyway?</translation>
         <translation>New supplier: %1</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+90"/>
         <source>Anteprima di stampa.</source>
         <translation>Print preview.</translation>
     </message>
@@ -10209,18 +10960,18 @@ Create the file anyway?</translation>
         <translation>Delete the supplier &quot;%1&quot;?</translation>
     </message>
     <message>
-        <location line="-63"/>
+        <location line="-65"/>
         <source>Inserisci correttamente i dati</source>
         <translation>Enter the data correctly</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+62"/>
         <source>Selezionare una riga da eliminare...</source>
         <translation>Select a line to delete...</translation>
     </message>
     <message>
         <location filename="../ui/fornitori.ui" line="-311"/>
-        <location filename="../fornitori.cpp" line="-188"/>
+        <location filename="../fornitori.cpp" line="-190"/>
         <source>Partita IVA</source>
         <translation>VAT number</translation>
     </message>
@@ -11293,7 +12044,7 @@ set, the document will be calculated using prices excluding VAT</translation>
 <context>
     <name>main</name>
     <message>
-        <location filename="../main.cpp" line="+148"/>
+        <location filename="../main.cpp" line="+149"/>
         <source>Avvio applicazione</source>
         <translation>Starting application</translation>
     </message>
@@ -11308,7 +12059,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Starting translation</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+57"/>
         <source>Preparazione del database</source>
         <translation>Preparing the database</translation>
     </message>
@@ -11343,7 +12094,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Reading the settings...</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Caricamento dei dati...</source>
         <translation>Loading data...</translation>
     </message>
@@ -11402,7 +12153,7 @@ set, the document will be calculated using prices excluding VAT</translation>
     </message>
     <message>
         <location line="+61"/>
-        <location filename="../misure.cpp" line="+303"/>
+        <location filename="../misure.cpp" line="+306"/>
         <source>Nuovo</source>
         <translation>New</translation>
     </message>
@@ -11425,7 +12176,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../misure.cpp" line="-236"/>
+        <location filename="../misure.cpp" line="-238"/>
         <source>Ctrl+E</source>
         <translation>Ctrl+E</translation>
     </message>
@@ -11450,7 +12201,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Enter the data correctly</translation>
     </message>
     <message>
-        <location line="+74"/>
+        <location line="+76"/>
         <source>Errore</source>
         <translation>Error</translation>
     </message>
@@ -11509,7 +12260,7 @@ set, the document will be calculated using prices excluding VAT</translation>
     </message>
     <message>
         <location line="+75"/>
-        <location filename="../ordine.cpp" line="+254"/>
+        <location filename="../ordine.cpp" line="+259"/>
         <source>Totale</source>
         <translation>Total</translation>
     </message>
@@ -11611,7 +12362,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../ordine.cpp" line="-169"/>
+        <location filename="../ordine.cpp" line="-173"/>
         <source>Invia ordine tramite email</source>
         <translation>Send order by email</translation>
     </message>
@@ -11656,7 +12407,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+208"/>
         <source>Selezionare una riga da trasformare</source>
         <translation>Select a line to convert</translation>
     </message>
@@ -11676,7 +12427,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Created %1 number %2</translation>
     </message>
     <message>
-        <location line="-214"/>
+        <location line="-220"/>
         <source>Anteprima di stampa.</source>
         <translation>Print preview.</translation>
     </message>
@@ -11686,14 +12437,14 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Select a line to edit...</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+36"/>
         <source>Vuoi eliminare veramente 
  il record selezionato?....</source>
         <translation>Do you really want to delete 
  the selected record?....</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+42"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
@@ -11743,7 +12494,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Select a line to export</translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+79"/>
         <source>Trasforma ordine in fattura immediata</source>
         <translation>Convert order into immediate invoice</translation>
     </message>
@@ -12354,7 +13105,7 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location line="+49"/>
-        <location filename="../categoria.cpp" line="+189"/>
+        <location filename="../categoria.cpp" line="+192"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
@@ -12391,7 +13142,7 @@ p, li { white-space: pre-wrap; }
         <translation>New</translation>
     </message>
     <message>
-        <location filename="../categoria.cpp" line="-206"/>
+        <location filename="../categoria.cpp" line="-208"/>
         <source>Ctrl+E</source>
         <translation>Ctrl+E</translation>
     </message>
@@ -12416,7 +13167,7 @@ p, li { white-space: pre-wrap; }
         <translation>Enter the data correctly</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+62"/>
         <source>Errore</source>
         <translation>Error</translation>
     </message>
@@ -12438,6 +13189,10 @@ p, li { white-space: pre-wrap; }
 </context>
 <context>
     <name>pref</name>
+    <message>
+        <source>Automatica (lingua del sistema)</source>
+        <translation>Automatic (system language)</translation>
+    </message>
     <message>
         <location filename="../ui/pref.ui" line="+17"/>
         <location line="+14"/>
@@ -12518,18 +13273,18 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location line="+8"/>
-        <source>Italian</source>
+        <source>Italiano</source>
         <translation>Italian</translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>English</source>
+        <source>Inglese</source>
         <translation>English</translation>
     </message>
     <message>
         <location line="+28"/>
         <location line="+52"/>
-        <location filename="../pref.cpp" line="+497"/>
+        <location filename="../pref.cpp" line="+505"/>
         <source>Database</source>
         <translation>Database</translation>
     </message>
@@ -12738,7 +13493,7 @@ p, li { white-space: pre-wrap; }
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../pref.cpp" line="-425"/>
+        <location filename="../pref.cpp" line="-432"/>
         <source>Ctrl</source>
         <translation>Ctrl</translation>
     </message>
@@ -12837,12 +13592,12 @@ Logo height     </translation>
         <translation>This is not a FabariaGest database, or it is empty. To create it use &quot;Run the database wizard again&quot;.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+53"/>
         <source>Collegamento riuscito. Il programma si riavvia.</source>
         <translation>Connection successful. The program restarts.</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+41"/>
         <source>Il database di questo computer non è utilizzabile: resta quello in rete.</source>
         <translation>The database on this computer cannot be used: the network one stays in use.</translation>
     </message>
@@ -12854,14 +13609,14 @@ Continuare?</source>
 Continue?</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+15"/>
         <source>Il programma si riavvia con la scelta del database. I dati non vengono cancellati.
 Continuare?</source>
         <translation>The program restarts with the database choice. No data is deleted.
 Continue?</translation>
     </message>
     <message>
-        <location line="-287"/>
+        <location line="-298"/>
         <location line="+55"/>
         <source>FabariaGest</source>
         <translation>FabariaGest</translation>
@@ -12906,9 +13661,125 @@ configuration data and you will not be able to go back...
 Are you sure you want to proceed?</translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+129"/>
         <source>Seleziona cartella</source>
         <translation>Select folder</translation>
+    </message>
+    <message>
+        <source>Valuta</source>
+        <translation>Currency</translation>
+    </message>
+    <message>
+        <source>Formato degli importi</source>
+        <translation>Amount format</translation>
+    </message>
+    <message>
+        <source>Euro, numeri come il computer</source>
+        <translation>Euro, numbers as on this computer</translation>
+    </message>
+    <message>
+        <source>Italia</source>
+        <translation>Italy</translation>
+    </message>
+    <message>
+        <source>Francia</source>
+        <translation>France</translation>
+    </message>
+    <message>
+        <source>Germania</source>
+        <translation>Germany</translation>
+    </message>
+    <message>
+        <source>Austria</source>
+        <translation>Austria</translation>
+    </message>
+    <message>
+        <source>Spagna</source>
+        <translation>Spain</translation>
+    </message>
+    <message>
+        <source>Portogallo</source>
+        <translation>Portugal</translation>
+    </message>
+    <message>
+        <source>Paesi Bassi</source>
+        <translation>Netherlands</translation>
+    </message>
+    <message>
+        <source>Belgio</source>
+        <translation>Belgium</translation>
+    </message>
+    <message>
+        <source>Irlanda</source>
+        <translation>Ireland</translation>
+    </message>
+    <message>
+        <source>Grecia</source>
+        <translation>Greece</translation>
+    </message>
+    <message>
+        <source>Regno Unito</source>
+        <translation>United Kingdom</translation>
+    </message>
+    <message>
+        <source>Svizzera (italiano)</source>
+        <translation>Switzerland (Italian)</translation>
+    </message>
+    <message>
+        <source>Svizzera (tedesco)</source>
+        <translation>Switzerland (German)</translation>
+    </message>
+    <message>
+        <source>Svizzera (francese)</source>
+        <translation>Switzerland (French)</translation>
+    </message>
+    <message>
+        <source>Stati Uniti</source>
+        <translation>United States</translation>
+    </message>
+    <message>
+        <source>Canada</source>
+        <translation>Canada</translation>
+    </message>
+    <message>
+        <source>Australia</source>
+        <translation>Australia</translation>
+    </message>
+    <message>
+        <source>Brasile</source>
+        <translation>Brazil</translation>
+    </message>
+    <message>
+        <source>Albania</source>
+        <translation>Albania</translation>
+    </message>
+    <message>
+        <source>Polonia</source>
+        <translation>Poland</translation>
+    </message>
+    <message>
+        <source>Romania</source>
+        <translation>Romania</translation>
+    </message>
+    <message>
+        <source>Repubblica Ceca</source>
+        <translation>Czech Republic</translation>
+    </message>
+    <message>
+        <source>Ungheria</source>
+        <translation>Hungary</translation>
+    </message>
+    <message>
+        <source>Svezia</source>
+        <translation>Sweden</translation>
+    </message>
+    <message>
+        <source>Norvegia</source>
+        <translation>Norway</translation>
+    </message>
+    <message>
+        <source>Danimarca</source>
+        <translation>Denmark</translation>
     </message>
 </context>
 <context>
@@ -13002,12 +13873,12 @@ Are you sure you want to proceed?</translation>
     </message>
     <message>
         <location line="-225"/>
-        <location filename="../preventivi.cpp" line="+262"/>
+        <location filename="../preventivi.cpp" line="+267"/>
         <source>Totale</source>
         <translation>Total</translation>
     </message>
     <message>
-        <location filename="../preventivi.cpp" line="-172"/>
+        <location filename="../preventivi.cpp" line="-176"/>
         <source>Invia preventivo tramite email</source>
         <translation>Send quotation by email</translation>
     </message>
@@ -13058,14 +13929,14 @@ Are you sure you want to proceed?</translation>
         <translation>Select a line to edit...</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+38"/>
         <source>Vuoi eliminare veramente 
  il record selezionato?....</source>
         <translation>Do you really want to delete 
  the selected record?....</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
@@ -13115,7 +13986,7 @@ Are you sure you want to proceed?</translation>
         <translation>Select a line to export</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <location line="+124"/>
         <source>Selezionare una riga da trasformare</source>
         <translation>Select a line to convert</translation>
@@ -13786,20 +14657,20 @@ Are you sure you want to proceed?</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Iva per acquisti: € </source>
-        <translation>VAT on purchases: € </translation>
+        <source>Iva per acquisti: </source>
+        <translation>VAT on purchases: </translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Iva a credito: € </source>
-        <translation>VAT credit: € </translation>
+        <source>Iva a credito: </source>
+        <translation>VAT credit: </translation>
     </message>
     <message>
         <location line="-2"/>
         <source>Iva a credito
-(Dal periodo precedente): € </source>
+(Dal periodo precedente): </source>
         <translation>VAT credit
-(From the previous period): € </translation>
+(From the previous period): </translation>
     </message>
     <message>
         <location line="-3"/>
@@ -13808,20 +14679,20 @@ Are you sure you want to proceed?</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Iva per vendita: € </source>
-        <translation>VAT on sales: € </translation>
+        <source>Iva per vendita: </source>
+        <translation>VAT on sales: </translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Iva a debito: € </source>
-        <translation>VAT due: € </translation>
+        <source>Iva a debito: </source>
+        <translation>VAT due: </translation>
     </message>
     <message>
         <location line="-2"/>
         <source>Iva a debito
-(Dal periodo precedente): € </source>
+(Dal periodo precedente): </source>
         <translation>VAT due
-(From the previous period): € </translation>
+(From the previous period): </translation>
     </message>
     <message>
         <location line="+12"/>
@@ -13887,7 +14758,7 @@ Are you sure you want to proceed?</translation>
 <context>
     <name>riep_agent</name>
     <message>
-        <location filename="../riep_agent.cpp" line="+166"/>
+        <location filename="../riep_agent.cpp" line="+167"/>
         <location line="+3"/>
         <source>Situazione agenti</source>
         <translation>Sales agent status</translation>
@@ -13898,7 +14769,7 @@ Are you sure you want to proceed?</translation>
         <translation>Paid</translation>
     </message>
     <message>
-        <location line="-237"/>
+        <location line="-238"/>
         <source>Fattura eliminata</source>
         <translation>Invoice deleted</translation>
     </message>
@@ -13919,31 +14790,31 @@ Are you sure you want to proceed?</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+95"/>
+        <location line="+96"/>
         <source>Documento</source>
         <translation>Document</translation>
     </message>
     <message>
-        <location line="-95"/>
-        <location line="+95"/>
+        <location line="-96"/>
+        <location line="+96"/>
         <source>Cliente</source>
         <translation>Customer</translation>
     </message>
     <message>
-        <location line="-95"/>
-        <location line="+95"/>
+        <location line="-96"/>
+        <location line="+96"/>
         <location line="+3"/>
         <source>Merce senza IVA</source>
         <translation>Goods without VAT</translation>
     </message>
     <message>
-        <location line="-97"/>
-        <location line="+95"/>
+        <location line="-98"/>
+        <location line="+96"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location line="-95"/>
+        <location line="-96"/>
         <source>Importo registrato</source>
         <translation>Recorded amount</translation>
     </message>
@@ -13968,7 +14839,7 @@ Are you sure you want to proceed?</translation>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+66"/>
         <source>Anno</source>
         <translation>Year</translation>
     </message>
@@ -14128,8 +14999,8 @@ Are you sure you want to proceed?</translation>
         <translation>Pdf Files(*.pdf);;All files(*.*)</translation>
     </message>
     <message>
-        <location line="-373"/>
-        <location line="+80"/>
+        <location line="-374"/>
+        <location line="+81"/>
         <location line="+15"/>
         <location line="+3"/>
         <source>Agente</source>
@@ -14524,6 +15395,10 @@ Are you sure you want to proceed?</translation>
         <source>File non salvato</source>
         <translation>File not saved</translation>
     </message>
+    <message>
+        <source>Da pagare</source>
+        <translation>To be paid</translation>
+    </message>
 </context>
 <context>
     <name>scarico_mag</name>
@@ -14838,7 +15713,7 @@ Are you sure you want to proceed?</translation>
     <message>
         <location filename="../ui/user.ui" line="+23"/>
         <location line="+17"/>
-        <location filename="../user.cpp" line="+127"/>
+        <location filename="../user.cpp" line="+128"/>
         <source>Clienti</source>
         <translation>Customers</translation>
     </message>
@@ -14932,7 +15807,7 @@ Are you sure you want to proceed?</translation>
     </message>
     <message>
         <location line="+23"/>
-        <location filename="../user.cpp" line="+279"/>
+        <location filename="../user.cpp" line="+281"/>
         <source>Denominazione</source>
         <translation>Company name</translation>
     </message>
@@ -14943,7 +15818,7 @@ Are you sure you want to proceed?</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../user.cpp" line="-277"/>
+        <location filename="../user.cpp" line="-279"/>
         <source>Partita IVA</source>
         <translation>VAT number</translation>
     </message>
@@ -15011,7 +15886,7 @@ Are you sure you want to proceed?</translation>
     <message>
         <location line="+180"/>
         <location line="+3"/>
-        <location filename="../user.cpp" line="+249"/>
+        <location filename="../user.cpp" line="+251"/>
         <source>Nuovo</source>
         <translation>New</translation>
     </message>
@@ -15054,7 +15929,7 @@ Are you sure you want to proceed?</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../user.cpp" line="-282"/>
+        <location filename="../user.cpp" line="-284"/>
         <source>Ctrl+D</source>
         <translation>Ctrl+D</translation>
     </message>
@@ -15158,7 +16033,7 @@ Are you sure you want to proceed?</translation>
         <translation type="vanished">Another workstation is saving: try again.</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+57"/>
         <source>Eliminare il cliente &quot;%1&quot;?</source>
         <translation>Delete the customer &quot;%1&quot;?</translation>
     </message>
@@ -15208,6 +16083,902 @@ Are you sure you want to proceed?</translation>
     <message>
         <source>File non salvato</source>
         <translation type="vanished">File not saved</translation>
+    </message>
+</context>
+<context>
+    <name>connessione</name>
+    <message>
+        <source>Connessione al database FabariaGest</source>
+        <translation>FabariaGest database connection</translation>
+    </message>
+    <message>
+        <source>Creazione del database</source>
+        <translation>Database creation</translation>
+    </message>
+    <message>
+        <source>Collegati al database remoto</source>
+        <translation>Connect to a remote database</translation>
+    </message>
+    <message>
+        <source>Crea database locale</source>
+        <translation>Create a local database</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;Gentilissimo utente, difronte a te hai il &lt;/p&gt;&lt;p align=&quot;center&quot;&gt;wizard per la crezione del database.&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;Devi scegliere una delle due opzioni che ti si presentano:&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;1) Crei il database in locale, ciò vuol dire che tutti i dati &lt;/p&gt;&lt;p align=&quot;center&quot;&gt;vengono memorizzati all&apos;interno del tuo computer;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;2) Inserisci i parametri per la connessione del database in remoto, &lt;/p&gt;&lt;p align=&quot;center&quot;&gt;quindi tutti i tuoi dati vengono memorizzati nell&apos;archivio in rete.&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;Adesso scegli saggiamente cosa fare.&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;Buona permanenza e buon lavoro&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;Dear user, in front of you is the &lt;/p&gt;&lt;p align=&quot;center&quot;&gt;database creation wizard.&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;You have to choose one of the two options offered:&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;1) Create the database locally, which means that all data &lt;/p&gt;&lt;p align=&quot;center&quot;&gt;is stored on your own computer;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;2) Enter the parameters to connect to a remote database, &lt;/p&gt;&lt;p align=&quot;center&quot;&gt;so all your data is stored in the network archive.&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;Now choose wisely what to do.&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;Enjoy your stay and your work&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <source>Processo in corso</source>
+        <translation>Process in progress</translation>
+    </message>
+    <message>
+        <source>Crea DB</source>
+        <translation>Create DB</translation>
+    </message>
+    <message>
+        <source>Creazione del Database Fabaria per la prima installazione</source>
+        <translation>Creation of the Fabaria database for the first installation</translation>
+    </message>
+    <message>
+        <source>Password mysql</source>
+        <translation>MySQL password</translation>
+    </message>
+    <message>
+        <source>Connetti database in rete</source>
+        <translation>Connect to a network database</translation>
+    </message>
+    <message>
+        <source>Indirizzo di rete</source>
+        <translation>Network address</translation>
+    </message>
+    <message>
+        <source>Porta</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Nome database in rete</source>
+        <translation>Network database name</translation>
+    </message>
+    <message>
+        <source>Nome utente</source>
+        <translation>User name</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>Connetti</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>Esci</source>
+        <translation>Quit</translation>
+    </message>
+    <message>
+        <source>Crea database</source>
+        <translation>Create database</translation>
+    </message>
+    <message>
+        <source>Elimina database</source>
+        <translation>Delete database</translation>
+    </message>
+    <message>
+        <source>Errore di connessione al DB</source>
+        <translation>Database connection error</translation>
+    </message>
+    <message>
+        <source>Controllare che MariaDB sia avviato e che utente e password siano corretti.</source>
+        <translation>Check that MariaDB is running and that user name and password are correct.</translation>
+    </message>
+    <message>
+        <source>Impossibile creare il database %1</source>
+        <translation>Unable to create the database %1</translation>
+    </message>
+    <message>
+        <source>Configurazione del database non riuscita</source>
+        <translation>Database configuration failed</translation>
+    </message>
+    <message>
+        <source>Il database %1 contiene già delle tabelle ma non è un database di FabariaGest completo</source>
+        <translation>The database %1 already contains tables but is not a complete FabariaGest database</translation>
+    </message>
+    <message>
+        <source>Svuotalo oppure ripristina una copia di sicurezza.</source>
+        <translation>Empty it or restore a backup copy.</translation>
+    </message>
+    <message>
+        <source>Database già presente: le tabelle non vengono modificate.</source>
+        <translation>The database already exists: its tables are not changed.</translation>
+    </message>
+    <message>
+        <source>Impossibile creare l&apos;utente fabaria del database</source>
+        <translation>Unable to create the fabaria database user</translation>
+    </message>
+    <message>
+        <source>Script di installazione non trovato</source>
+        <translation>Installation script not found</translation>
+    </message>
+    <message>
+        <source>Creazione delle tabelle in corso...</source>
+        <translation>Creating tables...</translation>
+    </message>
+    <message>
+        <source>Creazione delle tabelle non riuscita</source>
+        <translation>Table creation failed</translation>
+    </message>
+    <message>
+        <source>Creazione db strutturata con successo....</source>
+        <translation>Database structure created successfully....</translation>
+    </message>
+    <message>
+        <source>Database pronto. Il programma si riavvia.</source>
+        <translation>The database is ready. The program will restart.</translation>
+    </message>
+    <message>
+        <source>Verificare che i dati siano corretti</source>
+        <translation>Check that the data is correct</translation>
+    </message>
+</context>
+<context>
+    <name>Modelli</name>
+    <message>
+        <source>Lista agenti</source>
+        <translation>Sales agent list</translation>
+    </message>
+    <message>
+        <source>Nome</source>
+        <translation>First name</translation>
+    </message>
+    <message>
+        <source>Cognome</source>
+        <translation>Surname</translation>
+    </message>
+    <message>
+        <source>Indirizzo</source>
+        <translation>Address</translation>
+    </message>
+    <message>
+        <source>Telefono</source>
+        <translation>Phone</translation>
+    </message>
+    <message>
+        <source>Provvigione</source>
+        <translation>Commission</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Notes</translation>
+    </message>
+    <message>
+        <source>Lista prodotti</source>
+        <translation>Product list</translation>
+    </message>
+    <message>
+        <source>Codice</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>Codice a barre</source>
+        <translation>Barcode</translation>
+    </message>
+    <message>
+        <source>Prodotto</source>
+        <translation>Product</translation>
+    </message>
+    <message>
+        <source>Descrizione</source>
+        <translation>Description</translation>
+    </message>
+    <message>
+        <source>UM</source>
+        <translation>Unit</translation>
+    </message>
+    <message>
+        <source>Prezzo</source>
+        <translation>Price</translation>
+    </message>
+    <message>
+        <source>Prezzo con IVA</source>
+        <translation>Price with VAT</translation>
+    </message>
+    <message>
+        <source>Iva</source>
+        <translation>VAT</translation>
+    </message>
+    <message>
+        <source>Quantità</source>
+        <translation>Quantity</translation>
+    </message>
+    <message>
+        <source>Sconto</source>
+        <translation>Discount</translation>
+    </message>
+    <message>
+        <source>Totale</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>Categoria</source>
+        <translation>Category</translation>
+    </message>
+    <message>
+        <source>Lista banche</source>
+        <translation>Bank list</translation>
+    </message>
+    <message>
+        <source>Banca</source>
+        <translation>Bank</translation>
+    </message>
+    <message>
+        <source>Città</source>
+        <translation>Town</translation>
+    </message>
+    <message>
+        <source>Lista carico magazzino</source>
+        <translation>Warehouse loading list</translation>
+    </message>
+    <message>
+        <source>Elenco clienti</source>
+        <translation>Customer list</translation>
+    </message>
+    <message>
+        <source>Codice fiscale</source>
+        <translation>Tax code</translation>
+    </message>
+    <message>
+        <source>Partita IVA</source>
+        <translation>VAT number</translation>
+    </message>
+    <message>
+        <source>Distinta emissione RIBA</source>
+        <translation>Bank receipt list</translation>
+    </message>
+    <message>
+        <source>Data emissione:</source>
+        <translation>Issue date:</translation>
+    </message>
+    <message>
+        <source>Destinatario</source>
+        <translation>Addressee</translation>
+    </message>
+    <message>
+        <source>Banca domiciliata</source>
+        <translation>Domiciliation bank</translation>
+    </message>
+    <message>
+        <source>Causale</source>
+        <translation>Reason</translation>
+    </message>
+    <message>
+        <source>Scadenza</source>
+        <translation>Due date</translation>
+    </message>
+    <message>
+        <source>Importo</source>
+        <translation>Amount</translation>
+    </message>
+    <message>
+        <source>Data:</source>
+        <translation>Date:</translation>
+    </message>
+    <message>
+        <source>Riferimento</source>
+        <translation>Reference</translation>
+    </message>
+    <message>
+        <source>Cliente</source>
+        <translation>Customer</translation>
+    </message>
+    <message>
+        <source>C.IVA</source>
+        <translation>VAT code</translation>
+    </message>
+    <message>
+        <source>Imponibile</source>
+        <translation>Taxable amount</translation>
+    </message>
+    <message>
+        <source>Aliquota</source>
+        <translation>Rate</translation>
+    </message>
+    <message>
+        <source>Imposta</source>
+        <translation>Tax</translation>
+    </message>
+    <message>
+        <source>Pagamento</source>
+        <translation>Payment</translation>
+    </message>
+    <message>
+        <source>Causale trasporto</source>
+        <translation>Reason for transport</translation>
+    </message>
+    <message>
+        <source>Aspetto esteriore dei beni</source>
+        <translation>Appearance of goods</translation>
+    </message>
+    <message>
+        <source>Numero colli</source>
+        <translation>Number of packages</translation>
+    </message>
+    <message>
+        <source>Peso lordo</source>
+        <translation>Gross weight</translation>
+    </message>
+    <message>
+        <source>Peso netto</source>
+        <translation>Net weight</translation>
+    </message>
+    <message>
+        <source>Vettore</source>
+        <translation>Carrier</translation>
+    </message>
+    <message>
+        <source>Porto</source>
+        <translation>Carriage</translation>
+    </message>
+    <message>
+        <source>Consegna o inizio trasporto</source>
+        <translation>Delivery or start of transport</translation>
+    </message>
+    <message>
+        <source>Data e ora</source>
+        <translation>Date and time</translation>
+    </message>
+    <message>
+        <source>Annotazioni</source>
+        <translation>Remarks</translation>
+    </message>
+    <message>
+        <source>Spese di trasporto</source>
+        <translation>Shipping costs</translation>
+    </message>
+    <message>
+        <source>Spese di incasso</source>
+        <translation>Collection charges</translation>
+    </message>
+    <message>
+        <source>Scadenze</source>
+        <translation>Due dates</translation>
+    </message>
+    <message>
+        <source>Firma conducente</source>
+        <translation>Driver&apos;s signature</translation>
+    </message>
+    <message>
+        <source>Firma vettore</source>
+        <translation>Carrier&apos;s signature</translation>
+    </message>
+    <message>
+        <source>Firma destinatario</source>
+        <translation>Recipient&apos;s signature</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Elenco storico e-mail</source>
+        <translation>Email history</translation>
+    </message>
+    <message>
+        <source>Nome file</source>
+        <translation>File name</translation>
+    </message>
+    <message>
+        <source>Fornitore o cliente</source>
+        <translation>Supplier or customer</translation>
+    </message>
+    <message>
+        <source>Data invio</source>
+        <translation>Date sent</translation>
+    </message>
+    <message>
+        <source>Elenco fornitori</source>
+        <translation>Supplier list</translation>
+    </message>
+    <message>
+        <source>Ragione sociale</source>
+        <translation>Company name</translation>
+    </message>
+    <message>
+        <source>Inventario magazzino</source>
+        <translation>Warehouse inventory</translation>
+    </message>
+    <message>
+        <source>in data</source>
+        <translation>as of</translation>
+    </message>
+    <message>
+        <source>Prezzo unitario</source>
+        <translation>Unit price</translation>
+    </message>
+    <message>
+        <source>Registro IVA - Fatture di acquisto</source>
+        <translation>VAT register - Purchase invoices</translation>
+    </message>
+    <message>
+        <source>Registro IVA - Fatture di vendita</source>
+        <translation>VAT register - Sales invoices</translation>
+    </message>
+    <message>
+        <source>Periodo:</source>
+        <translation>Period:</translation>
+    </message>
+    <message>
+        <source>Data reg.</source>
+        <translation>Reg. date</translation>
+    </message>
+    <message>
+        <source>Data doc.</source>
+        <translation>Doc. date</translation>
+    </message>
+    <message>
+        <source>Num. prog.</source>
+        <translation>Seq. no.</translation>
+    </message>
+    <message>
+        <source>Num. fatt.</source>
+        <translation>Inv. no.</translation>
+    </message>
+    <message>
+        <source>Ragione sociale / Nome e cognome</source>
+        <translation>Company name / Full name</translation>
+    </message>
+    <message>
+        <source>Riepilogo per aliquota</source>
+        <translation>Summary by rate</translation>
+    </message>
+    <message>
+        <source>Iva per acquisti</source>
+        <translation>VAT on purchases</translation>
+    </message>
+    <message>
+        <source>Iva per le vendite</source>
+        <translation>VAT on sales</translation>
+    </message>
+    <message>
+        <source>Iva a credito (dal periodo precedente)</source>
+        <translation>VAT credit (from the previous period)</translation>
+    </message>
+    <message>
+        <source>Iva a debito (dal periodo precedente)</source>
+        <translation>VAT due (from the previous period)</translation>
+    </message>
+    <message>
+        <source>Iva a credito</source>
+        <translation>VAT credit</translation>
+    </message>
+    <message>
+        <source>Iva a debito</source>
+        <translation>VAT due</translation>
+    </message>
+    <message>
+        <source>* Le quote ricalcolate dalle righe non coincidono con gli importi salvati nella fattura: controllare con Strumenti, Ricalcola importi dei documenti. I totali in basso a destra sono quelli salvati.</source>
+        <translation>* The shares recalculated from the lines do not match the amounts saved in the invoice: check with Tools, Recalculate document amounts. The totals at the bottom right are the saved ones.</translation>
+    </message>
+    <message>
+        <source>Situazione agenti</source>
+        <translation>Sales agent status</translation>
+    </message>
+    <message>
+        <source>Destinatario:</source>
+        <translation>Addressee:</translation>
+    </message>
+    <message>
+        <source>Documento</source>
+        <translation>Document</translation>
+    </message>
+    <message>
+        <source>Merce senza IVA</source>
+        <translation>Goods without VAT</translation>
+    </message>
+    <message>
+        <source>Stato</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Pagate:</source>
+        <translation>Paid:</translation>
+    </message>
+    <message>
+        <source>Da pagare:</source>
+        <translation>To be paid:</translation>
+    </message>
+    <message>
+        <source>Totale agente:</source>
+        <translation>Agent total:</translation>
+    </message>
+    <message>
+        <source>Pagate</source>
+        <translation>Paid</translation>
+    </message>
+    <message>
+        <source>Da pagare</source>
+        <translation>To be paid</translation>
+    </message>
+    <message>
+        <source>Totale provvigioni</source>
+        <translation>Total commissions</translation>
+    </message>
+    <message>
+        <source>La provvigione si calcola sulla merce senza IVA, dopo gli sconti del documento e senza le spese di trasporto e incasso.</source>
+        <translation>The commission is calculated on the goods without VAT, after the document discounts and without shipping and collection charges.</translation>
+    </message>
+    <message>
+        <source>Lista scadenze</source>
+        <translation>Due date list</translation>
+    </message>
+    <message>
+        <source>Cliente o fornitore</source>
+        <translation>Customer or supplier</translation>
+    </message>
+    <message>
+        <source>Tipo documento</source>
+        <translation>Document type</translation>
+    </message>
+    <message>
+        <source>Numero documento</source>
+        <translation>Document number</translation>
+    </message>
+    <message>
+        <source>Scadenza documento</source>
+        <translation>Document due date</translation>
+    </message>
+    <message>
+        <source>Tipo di pagamento</source>
+        <translation>Payment type</translation>
+    </message>
+    <message>
+        <source>Pagata (P) o non pagata (N)</source>
+        <translation>Paid (P) or unpaid (N)</translation>
+    </message>
+    <message>
+        <source>Scarico magazzino</source>
+        <translation>Warehouse unloading</translation>
+    </message>
+    <message>
+        <source>Statistiche</source>
+        <translation>Statistics</translation>
+    </message>
+    <message>
+        <source>Importi:</source>
+        <translation>Amounts:</translation>
+    </message>
+    <message>
+        <source>Andamento mensile</source>
+        <translation>Monthly trend</translation>
+    </message>
+    <message>
+        <source>Mese</source>
+        <translation>Month</translation>
+    </message>
+    <message>
+        <source>Vendite</source>
+        <translation>Sales</translation>
+    </message>
+    <message>
+        <source>Acquisti</source>
+        <translation>Purchases</translation>
+    </message>
+    <message>
+        <source>Vendite meno acquisti</source>
+        <translation>Sales minus purchases</translation>
+    </message>
+    <message>
+        <source>Clienti principali</source>
+        <translation>Main customers</translation>
+    </message>
+    <message>
+        <source>Documenti</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Venduto</source>
+        <translation>Sold</translation>
+    </message>
+    <message>
+        <source>Articoli più venduti</source>
+        <translation>Best-selling items</translation>
+    </message>
+    <message>
+        <source>Articolo</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <source>Preventivi e ordini</source>
+        <translation>Quotations and orders</translation>
+    </message>
+    <message>
+        <source>Emessi</source>
+        <translation>Issued</translation>
+    </message>
+    <message>
+        <source>Conclusi</source>
+        <translation>Closed</translation>
+    </message>
+    <message>
+        <source>In corso</source>
+        <translation>In progress</translation>
+    </message>
+    <message>
+        <source>Aperti</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <source>Agenti</source>
+        <translation>Sales agents</translation>
+    </message>
+    <message>
+        <source>Agente</source>
+        <translation>Sales agent</translation>
+    </message>
+    <message>
+        <source>Provvigioni</source>
+        <translation>Commissions</translation>
+    </message>
+    <message>
+        <source>Le proforma sono escluse; le note di credito sono sottratte. Gli importi degli articoli sono quelli delle righe, prima degli sconti applicati all&apos;intero documento. Per clienti e articoli sono elencati i primi</source>
+        <translation>Pro forma invoices are excluded; credit notes are subtracted. Item amounts are those of the lines, before discounts applied to the whole document. For customers and items the list shows the first</translation>
+    </message>
+    <message>
+        <source>FAC SIMILE</source>
+        <translation>SPECIMEN</translation>
+    </message>
+    <message>
+        <source>Sesso</source>
+        <translation>Sex</translation>
+    </message>
+    <message>
+        <source>Comune o stato di nascita</source>
+        <translation>Municipality or country of birth</translation>
+    </message>
+    <message>
+        <source>Provincia</source>
+        <translation>Province</translation>
+    </message>
+    <message>
+        <source>Data di nascita</source>
+        <translation>Date of birth</translation>
+    </message>
+</context>
+<context>
+    <name>Voci</name>
+    <message>
+        <source>Rimessa diretta</source>
+        <translation>Direct remittance</translation>
+    </message>
+    <message>
+        <source>BONIFICO BANCARIO</source>
+        <translation>BANK TRANSFER</translation>
+    </message>
+    <message>
+        <source>BONIFICO BANCARIO GENERICO</source>
+        <translation>GENERIC BANK TRANSFER</translation>
+    </message>
+    <message>
+        <source>BONIFICO BANCARIO (A)</source>
+        <translation>BANK TRANSFER (A)</translation>
+    </message>
+    <message>
+        <source>BONIFICO BANCARIO (B)</source>
+        <translation>BANK TRANSFER (B)</translation>
+    </message>
+    <message>
+        <source>Coordinate Bancarie per effettuare bonif</source>
+        <translation>Bank details for the transfer</translation>
+    </message>
+    <message>
+        <source>C/LAVORAZIONE</source>
+        <translation>FOR PROCESSING</translation>
+    </message>
+    <message>
+        <source>C/RIPARAZIONE</source>
+        <translation>FOR REPAIR</translation>
+    </message>
+    <message>
+        <source>C/VISIONE</source>
+        <translation>ON APPROVAL</translation>
+    </message>
+    <message>
+        <source>CESSIONE</source>
+        <translation>TRANSFER OF GOODS</translation>
+    </message>
+    <message>
+        <source>CONSEGNA C/TERZI</source>
+        <translation>DELIVERY TO THIRD PARTIES</translation>
+    </message>
+    <message>
+        <source>LAVORAZIONE</source>
+        <translation>PROCESSING</translation>
+    </message>
+    <message>
+        <source>OMAGGIO</source>
+        <translation>FREE GIFT</translation>
+    </message>
+    <message>
+        <source>RESO</source>
+        <translation>RETURN</translation>
+    </message>
+    <message>
+        <source>RESO C/LAVORAZIONE</source>
+        <translation>RETURN FROM PROCESSING</translation>
+    </message>
+    <message>
+        <source>RESO C/RIPARAZIONE</source>
+        <translation>RETURN FROM REPAIR</translation>
+    </message>
+    <message>
+        <source>RESO C/VISIONE</source>
+        <translation>RETURN FROM APPROVAL</translation>
+    </message>
+    <message>
+        <source>RESO SCARTO INUTILIZZABILE</source>
+        <translation>RETURN OF UNUSABLE SCRAP</translation>
+    </message>
+    <message>
+        <source>RIPARAZIONE</source>
+        <translation>REPAIR</translation>
+    </message>
+    <message>
+        <source>TENTATA VENDITA</source>
+        <translation>VAN SALE</translation>
+    </message>
+    <message>
+        <source>VENDITA</source>
+        <translation>SALE</translation>
+    </message>
+    <message>
+        <source>A VISTA</source>
+        <translation>UNPACKED</translation>
+    </message>
+    <message>
+        <source>BUSTA</source>
+        <translation>ENVELOPE</translation>
+    </message>
+    <message>
+        <source>CARTONE</source>
+        <translation>CARTON</translation>
+    </message>
+    <message>
+        <source>SCATOLA</source>
+        <translation>BOX</translation>
+    </message>
+    <message>
+        <source>SCATOLA IN PANCALE</source>
+        <translation>BOX ON PALLET</translation>
+    </message>
+    <message>
+        <source>Porto franco</source>
+        <translation>Carriage paid</translation>
+    </message>
+    <message>
+        <source>Porto assegnato</source>
+        <translation>Carriage forward</translation>
+    </message>
+    <message>
+        <source>MITTENTE</source>
+        <translation>SENDER</translation>
+    </message>
+    <message>
+        <source>DESTINATARIO</source>
+        <translation>RECIPIENT</translation>
+    </message>
+    <message>
+        <source>VETTORE</source>
+        <translation>CARRIER</translation>
+    </message>
+    <message>
+        <source>Esente IVA art. 15</source>
+        <translation>VAT exempt art. 15</translation>
+    </message>
+    <message>
+        <source>Non imponibile art. 2</source>
+        <translation>Not taxable art. 2</translation>
+    </message>
+    <message>
+        <source>Non imponibile art.41 D.L 513</source>
+        <translation>Not taxable art. 41 D.L. 513</translation>
+    </message>
+    <message>
+        <source>Esente IVA Art. 1 Fin.2008</source>
+        <translation>VAT exempt art. 1 Fin. 2008</translation>
+    </message>
+    <message>
+        <source>Non imponibile art.8</source>
+        <translation>Not taxable art. 8</translation>
+    </message>
+    <message>
+        <source>Iva del %1%</source>
+        <translation>VAT %1%</translation>
+    </message>
+    <message>
+        <source>Ricevuta Bancaria %1 gg</source>
+        <translation>Bank receipt %1 days</translation>
+    </message>
+    <message>
+        <source>Ricevuta Bancaria %1 gg fine mese</source>
+        <translation>Bank receipt %1 days end of month</translation>
+    </message>
+    <message>
+        <source>BONIFICO</source>
+        <translation>BANK TRANSFER</translation>
+    </message>
+    <message>
+        <source>Bonifico</source>
+        <translation>Bank transfer</translation>
+    </message>
+    <message>
+        <source>CONTANTI</source>
+        <translation>CASH</translation>
+    </message>
+    <message>
+        <source>Contanti</source>
+        <translation>Cash</translation>
+    </message>
+    <message>
+        <source>ASSEGNO</source>
+        <translation>CHEQUE</translation>
+    </message>
+    <message>
+        <source>Assegno</source>
+        <translation>Cheque</translation>
+    </message>
+    <message>
+        <source>SCATOLE</source>
+        <translation>BOXES</translation>
+    </message>
+    <message>
+        <source>SCATOLONE</source>
+        <translation>LARGE BOX</translation>
+    </message>
+    <message>
+        <source>SCATOLONI</source>
+        <translation>LARGE BOXES</translation>
+    </message>
+    <message>
+        <source>CARTONI</source>
+        <translation>CARTONS</translation>
+    </message>
+    <message>
+        <source>BUSTE</source>
+        <translation>ENVELOPES</translation>
+    </message>
+    <message>
+        <source>SACCO</source>
+        <translation>SACK</translation>
+    </message>
+    <message>
+        <source>SACCHI</source>
+        <translation>SACKS</translation>
+    </message>
+    <message>
+        <source>BANCALE</source>
+        <translation>PALLET</translation>
+    </message>
+    <message>
+        <source>BANCALI</source>
+        <translation>PALLETS</translation>
+    </message>
+    <message>
+        <source>PANCALE</source>
+        <translation>PALLET</translation>
+    </message>
+    <message>
+        <source>PANCALI</source>
+        <translation>PALLETS</translation>
+    </message>
+</context>
+<context>
+    <name>CodiceQr</name>
+    <message>
+        <source>LOTTO %1</source>
+        <translation>BATCH %1</translation>
+    </message>
+    <message>
+        <source>SCAD %1</source>
+        <translation>EXP %1</translation>
     </message>
 </context>
 </TS>

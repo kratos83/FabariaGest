@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "agenti.h"
 #include "aggiornamento_elenchi.h"
 #include "ui_agenti.h"
@@ -258,6 +259,8 @@ void agenti::salva()
 
 void agenti::elimina()
 {
+    if(!Accesso::consenti(this, "elimina.agenti"))
+        return;
     if(!modifica){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("agenti","Selezionare una riga da eliminare..."));
         return;

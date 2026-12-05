@@ -38,7 +38,9 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "pref.h"
+#include "stampa_comune.h"
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QSettings>
@@ -159,11 +161,45 @@ void pref::readsettings(){
     spinApplicationFontSize->setValue(appfnt.pixelSize());
 
     //Lingua
-    //Senza una scelta salvata vale la lingua del sistema, come all'avvio
-    QString lingua = getPreferenzeSql("LinguaMadre").toString();
-    if(lingua.isEmpty())
-        lingua = QLocale::system().language() == QLocale::Italian ? "Italian" : "English";
-    comboBoxLingua->setCurrentText(lingua);
+    //Formato degli importi, con un esempio per ogni paese
+    if(combo_valuta->count() == 0){
+        const QList<QPair<QString,QString> > paesi{
+            {"it_IT", qApp->translate("pref","Italia")},
+            {"fr_FR", qApp->translate("pref","Francia")},
+            {"de_DE", qApp->translate("pref","Germania")},
+            {"de_AT", qApp->translate("pref","Austria")},
+            {"es_ES", qApp->translate("pref","Spagna")},
+            {"pt_PT", qApp->translate("pref","Portogallo")},
+            {"nl_NL", qApp->translate("pref","Paesi Bassi")},
+            {"fr_BE", qApp->translate("pref","Belgio")},
+            {"en_IE", qApp->translate("pref","Irlanda")},
+            {"el_GR", qApp->translate("pref","Grecia")},
+            {"en_GB", qApp->translate("pref","Regno Unito")},
+            {"it_CH", qApp->translate("pref","Svizzera (italiano)")},
+            {"de_CH", qApp->translate("pref","Svizzera (tedesco)")},
+            {"fr_CH", qApp->translate("pref","Svizzera (francese)")},
+            {"en_US", qApp->translate("pref","Stati Uniti")},
+            {"en_CA", qApp->translate("pref","Canada")},
+            {"en_AU", qApp->translate("pref","Australia")},
+            {"pt_BR", qApp->translate("pref","Brasile")},
+            {"sq_AL", qApp->translate("pref","Albania")},
+            {"pl_PL", qApp->translate("pref","Polonia")},
+            {"ro_RO", qApp->translate("pref","Romania")},
+            {"cs_CZ", qApp->translate("pref","Repubblica Ceca")},
+            {"hu_HU", qApp->translate("pref","Ungheria")},
+            {"sv_SE", qApp->translate("pref","Svezia")},
+            {"nb_NO", qApp->translate("pref","Norvegia")},
+            {"da_DK", qApp->translate("pref","Danimarca")},
+        };
+        combo_valuta->addItem(qApp->translate("pref","Euro, numeri come il computer"), QString());
+        for(const QPair<QString,QString> &paese : paesi)
+            combo_valuta->addItem(paese.second+":  "+StampaComune::importoInValuta(1234.5, 2, paese.first), paese.first);
+    }
+    combo_valuta->setCurrentIndex(qMax(0, combo_valuta->findData(getPreferenzeSql("Valuta").toString())));
+
+    //Le voci sono: automatica, italiano, inglese. Vale per questo computer
+    const QString lingua = settings->generalValue("Interfaccia/lingua_scelta").toString();
+    comboBoxLingua->setCurrentIndex(lingua == "Italian" ? 1 : lingua == "English" ? 2 : 0);
 
     QPixmap px = images.getPixmap();
     imagePixmapItem = imageScene->addPixmap(px);
@@ -221,6 +257,12 @@ void pref::applica(){
     if(spinFontSize->value() > 0)
         selFont.setPixelSize(spinFontSize->value());
 
+    //Lingua: senza una scelta il programma segue il sistema
+    const QString scelta = comboBoxLingua->currentIndex() == 1 ? "Italian"
+                         : comboBoxLingua->currentIndex() == 2 ? "English" : "";
+    settings->setGeneralValue("Interfaccia/lingua_scelta", scelta);
+    const QString valuta = combo_valuta->currentData().toString();
+    StampaComune::impostaValuta(valuta);
     //FONT APPLICATION
     QFont appfnt=cmbApplicationFontName->currentFont();
     if(spinApplicationFontSize->value() > 0)
@@ -233,7 +275,7 @@ void pref::applica(){
         QString(QString("EmailServerSmtp='")+testoSql(ser_smtp->text())+QString("'")) <<  QString(QString("EmailServerPortaSmtp='")+testoSql(porta_2->currentText())+QString("'")) << QString("EmailServerSSlSmtp='")+QVariant(prot_ssl->isChecked()).toString()+QString("'") << QString("EmailServerAuthSmtp='")+QVariant(use_auth->isChecked()).toString()+QString("'") <<
         QString(QString("EmailServerUserAuthSmtp='")+testoSql(user_smtp->text())+QString("'")) <<  QString(QString("EmailServerPwdAuthSmtp='")+pwd_smtp->text().toLatin1().toBase64()+QString("'")) << QString("EmailServerAllegatiFattura='")+QVariant(all_fatt->isChecked()).toString()+QString("'") << QString(QString("EmailServerMail='")+testoSql(email->text())+QString("'")) <<
         QString(QString("CartellaDestinazione='")+testoSql(dir_save->text())+QString("'")) << QString("ListaBancaCheck='")+QVariant(banca_imposta->isChecked()).toString()+QString("'") << QString(QString("ListaNomeBanca='")+testoSql(vis_banca_cmb->currentText())+QString("'")) << QString(QString("ListaSelectIva='")+testoSql(combo_iva->currentText())+QString("'")) <<
-        QString("ListaIvaCheck='")+QVariant(checkBox_iva->isChecked()).toString()+QString("'") << QString(QString("LinguaMadre='")+comboBoxLingua->currentText()+QString("'"));
+        QString("ListaIvaCheck='")+QVariant(checkBox_iva->isChecked()).toString()+QString("'") << QString(QString("LinguaMadre='")+linguaDelProgramma(scelta)+QString("'")) << QString("Valuta='")+valuta+QString("'");
         QString upd = m_list.join(",");
         updatePreferenze(upd);
     }
@@ -245,11 +287,11 @@ void pref::applica(){
         QString(QString("'")+testoSql(ser_smtp->text())+QString("'")) <<  QString(QString("'")+testoSql(porta_2->currentText())+QString("'")) << QString("'")+QVariant(prot_ssl->isChecked()).toString()+QString("'") << QString("'")+QVariant(use_auth->isChecked()).toString()+QString("'") <<
         QString(QString("'")+testoSql(user_smtp->text())+QString("'")) <<  QString(QString("'")+pwd_smtp->text().toLatin1().toBase64()+QString("'")) << QString("'")+QVariant(all_fatt->isChecked()).toString()+QString("'") << QString(QString("'")+testoSql(email->text())+QString("'")) <<
         QString(QString("'")+testoSql(dir_save->text())+QString("'")) << QString("'")+QVariant(banca_imposta->isChecked()).toString()+QString("'") << QString(QString("'")+testoSql(vis_banca_cmb->currentText())+QString("'")) << QString(QString("'")+testoSql(combo_iva->currentText())+QString("'")) <<
-        QString("'")+QVariant(checkBox_iva->isChecked()).toString()+QString("'") << QString(QString("'")+comboBoxLingua->currentText()+QString("'")) << QString("'")+QString("")+QString("'") << QString("'")+QString("")+QString("'") << QString("'")+QString("")+QString("'");
+        QString("'")+QVariant(checkBox_iva->isChecked()).toString()+QString("'") << QString(QString("'")+linguaDelProgramma(scelta)+QString("'")) << QString("'")+QString("")+QString("'") << QString("'")+QString("")+QString("'") << QString("'")+QString("")+QString("'")
+               << QString("'")+valuta+QString("'");
         QString ins = m_list.join(",");
         insertPreferenze(ins);
     }
-
     dir_server();
     readsettings();
     emit load_plugins();
@@ -476,7 +518,11 @@ void pref::connetti_database()
 
     const QString errore = prova_collegamento(ip->text().trimmed(), porta->value(), db_rete->text().trimmed(),
                                               utente->text().trimmed(), pwd->text(), false);
-    if(!errore.isEmpty()){
+    //Con un utente di FabariaGest le credenziali non si salvano: si chiedono a ogni avvio
+    const bool utente_programma = !errore.isEmpty()
+            && prova_collegamento(ip->text().trimmed(), porta->value(), db_rete->text().trimmed(),
+                                  Accesso::utenteDatabase(utente->text().trimmed().toLower()), pwd->text(), false).isEmpty();
+    if(!errore.isEmpty() && !utente_programma){
         QMessageBox::warning(this,"FabariaGest",errore);
         return;
     }
@@ -484,8 +530,11 @@ void pref::connetti_database()
     settings->setGeneralValue("DatabaseServer/indirizzoip", ip->text().trimmed());
     settings->setGeneralValue("DatabaseServer/portadb", porta->value());
     settings->setGeneralValue("DatabaseServer/nomedb", db_rete->text().trimmed());
-    settings->setGeneralValue("DatabaseServer/userdb", utente->text().trimmed());
-    settings->setGeneralValue("DatabaseServer/passdb", pwd->text().toLatin1().toBase64());
+    settings->setGeneralValue("DatabaseServer/userdb", utente_programma ? QString() : utente->text().trimmed());
+    settings->setGeneralValue("DatabaseServer/passdb", utente_programma ? QByteArray() : pwd->text().toLatin1().toBase64());
+    if(utente_programma)
+        settings->setGeneralValue("Accesso/ultimo_utente", utente->text().trimmed().toLower());
+    settings->setGeneralValue("Database/accesso_utenti", utente_programma);
     settings->setGeneralValue("Database/databaselocale", "server");
     messaggio();
 }
@@ -505,6 +554,7 @@ void pref::messaggio()
         //Il nuovo processo deve sopravvivere alla chiusura di quello corrente
         QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
          box->close();
+         Accesso::registraUscita();
          exit(0);
          break;
     }
@@ -543,7 +593,10 @@ void pref::usa_database_locale()
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
     settings->setGeneralValue("Database/databaselocale", "locale");
+    //Se quel database ha degli utenti lo si scopre all'avvio
+    settings->setGeneralValue("Database/accesso_utenti", false);
     QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
+    Accesso::registraUscita();
     exit(0);
 }
 
@@ -556,6 +609,7 @@ void pref::riesegui_procedura()
         return;
     settings->setGeneralValue("Database/procedura_guidata", true);
     QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
+    Accesso::registraUscita();
     exit(0);
 }
 

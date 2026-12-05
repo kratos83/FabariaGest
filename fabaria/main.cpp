@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QCalendarWidget>
 #include <QString>
 #include <QtSql>
 #include <QMessageBox>
@@ -13,6 +14,7 @@
 #include <QSysInfo>
 #include <QFrame>
 #include <time.h>
+#include "accesso.h"
 #include "mainwindow.h"
 #include "splashscreen.h"
 #include "settingsmanager.h"
@@ -32,6 +34,20 @@
 using namespace std;
 using namespace Defines;
 using namespace DatabaseSql;
+
+//I calendari seguono la lingua del programma, anche quando non e' quella del sistema
+class LinguaCalendari : public QObject
+{
+public:
+    using QObject::QObject;
+    bool eventFilter(QObject *oggetto, QEvent *evento) override
+    {
+        if(evento->type() == QEvent::Polish)
+            if(QCalendarWidget *calendario = qobject_cast<QCalendarWidget*>(oggetto))
+                calendario->setLocale(localeDeiNomi());
+        return false;
+    }
+};
 
 static void addTutorial()
 {
@@ -111,22 +127,19 @@ static void impostazioni()
     }
 }
 
-static void traduzione()
+//I testi del programma sono scritti in italiano: la traduzione si carica solo per l'inglese.
+//La lingua si decide prima di collegarsi, cosi' vale anche per le prime finestre
+static void traduzione(SettingsManager *settings)
 {
-    //La lingua scelta nelle preferenze; al primo avvio si segue quella del sistema
-    QString lingua = getPreferenzeSql("LinguaMadre").toString();
-    if(lingua != "Italian" && lingua != "English"){
-        lingua = QLocale::system().language() == QLocale::Italian ? "Italian" : "English";
-        updatePreferenze("LinguaMadre='"+lingua+"'");
-    }
-    //I testi del programma sono scritti in italiano: si carica solo la traduzione
-    if(lingua == "English"){
-        QTranslator *translator = new QTranslator(qApp);
-        if(translator->load(":/language/English"))
-            qApp->installTranslator(translator);
-        else
-            qWarning() << "Traduzione inglese non trovata";
-    }
+    const QString lingua = linguaDelProgramma(settings->generalValue("Interfaccia/lingua_scelta").toString());
+    qApp->setProperty("lingua", lingua);
+    if(lingua != "English")
+        return;
+    QTranslator *translator = new QTranslator(qApp);
+    if(translator->load(":/language/English"))
+        qApp->installTranslator(translator);
+    else
+        qWarning() << "Traduzione inglese non trovata";
 }
 
 int main(int argc, char *argv[])
@@ -140,6 +153,8 @@ int main(int argc, char *argv[])
     QPixmap image(":/images/splash.png");
     SplashScreen *splash = new SplashScreen(image,0);
     SettingsManager *settings = new SettingsManager;
+    traduzione(settings);
+    a.installEventFilter(new LinguaCalendari(&a));
     splash->show();
 
     time_t t;
@@ -181,7 +196,27 @@ int main(int argc, char *argv[])
          db.setUserName(settings->generalValue("DatabaseServer/userdb",QVariant()).toString());
          db.setPassword(Base64ToAscii(settings->generalValue("DatabaseServer/passdb",QVariant()).toString()));
      }
-     const bool aperto = db.open();
+     //Dove ci sono gli utenti ci si collega con il proprio, non con l'account comune
+     bool con_utenti = settings->generalValue("Database/accesso_utenti",false).toBool();
+     bool aperto = false;
+     if(!con_utenti){
+         aperto = db.open();
+         if(aperto && Accesso::richiesto(db)){
+             settings->setGeneralValue("Database/accesso_utenti",true);
+             db.close();
+             aperto = false;
+             con_utenti = true;
+         }
+     }
+     if(con_utenti){
+         splash->hide();
+         if(!Accesso::accedi(db, settings)){
+             delete splash;
+             return EXIT_SUCCESS;
+         }
+         aperto = true;
+         splash->show();
+     }
      if(aperto)
          connessione::regole_del_server(db);
      //Il database preparato dal programma di installazione e' ancora vuoto:
@@ -221,12 +256,13 @@ int main(int argc, char *argv[])
                 delete splash;
                 return EXIT_FAILURE;
             }
+            Accesso::allineaDiritti();
             splash->show();
             splash->avanzamento(qApp->translate("main","Lettura delle impostazioni..."), 40);
             //Visualizzo le impostazioni
             impostazioni();
-            //Traduzione
-            traduzione();
+             Accesso::registraAccesso(settings);
+             Accesso::proteggiSchermate();
              //La finestra compare quando i dati sono gia' letti
              splash->avanzamento(qApp->translate("main","Caricamento dei dati..."), 70);
              MainWindow *w = new MainWindow();

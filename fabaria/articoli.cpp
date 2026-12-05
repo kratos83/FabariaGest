@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "articoli.h"
 #include "aggiornamento_elenchi.h"
 #include "codice_qr.h"
@@ -618,6 +619,8 @@ void articoli::aggiungi()
 
 void articoli::delete_art()
 {
+    if(!Accesso::consenti(this, "elimina.articoli"))
+        return;
     if(!modifica){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("articoli","Selezionare una riga da eliminare..."));
         return;
@@ -832,6 +835,8 @@ void articoli::esporta_file_csv()
 
 void articoli::importa()
 {
+    if(!Accesso::consenti(this, "modifica.articoli"))
+        return;
     QString testo = qApp->translate("articoli","ID\nCodice a barre\nNome prodotto\nDescrizione\nUnità di misura\n"
                                     "Prezzo unitario\nPrezzo senza iva\nPrezzo con iva\nAliquota IVA\n"
                                     "Quantità\nSconto\nTotale\nAnno inserimento\nListino\nCategoria\n"

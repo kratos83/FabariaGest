@@ -77,7 +77,7 @@ struct TestiProvvigioni
 
 QString nome_mese(int mese)
 {
-    QString nome = QLocale(QLocale::Italian).standaloneMonthName(mese);
+    QString nome = Defines::localeDeiNomi().standaloneMonthName(mese);
     return nome.left(1).toUpper()+nome.mid(1);
 }
 
@@ -162,6 +162,7 @@ private:
 riep_agent::riep_agent(QWidget *parent) :
     QDialog(parent)
 {
+    setObjectName("riep_agent");
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowTitle(TestiProvvigioni::tr("Situazione agenti"));
     resize(1100, 700);

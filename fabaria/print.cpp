@@ -50,6 +50,7 @@
 #include "stampa_comune.h"
 
 #include <QApplication>
+#include <QHash>
 #include <QLocale>
 
 using DatabaseSql::selectQueryExec;
@@ -212,7 +213,7 @@ QVariantList riepilogoIva(const QList<QSqlRecord> &articoli, const QSqlRecord &t
         QSqlQuery aliquota = selectQueryExec("select descrizione from aliquota where iva = ?",
                                              QVariantList() << quota.aliquota);
         righe << QVariantMap{{"codice", numero(quota.aliquota, 0, 2)},
-                             {"descrizione", aliquota.next() ? aliquota.value(0).toString() : QString()},
+                             {"descrizione", aliquota.next() ? voceDiSerie(aliquota.value(0).toString()) : QString()},
                              {"imponibile", euro(unica ? valore("prezzo_s_iva") : quota.imponibile)},
                              {"aliquota", percento(quota.aliquota)},
                              {"imposta", euro(unica ? valore("iva") : quota.imposta)}};
@@ -299,18 +300,18 @@ void stampaDocumento(QPrinter *printer, QSqlQueryModel *dataset, const QModelInd
     //Pagamento, trasporto e note
     const bool trasporto = !campo("causale_trasporto").isEmpty() || !campo("vettore").isEmpty()
                            || !campo("porto").isEmpty() || !campo("asp_est").isEmpty();
-    dati["pagamento"] = unisci({campo("tipo_pagamento"), campo("note_pagamento")}, "\n");
+    dati["pagamento"] = unisci({voceDiSerie(campo("tipo_pagamento")), voceDiSerie(campo("note_pagamento"))}, "\n");
     dati["banca"] = campo("banca");
     dati["iban"] = campo("iban");
     if(!tipo.prezzi || trasporto){
-        dati["causale_trasporto"] = campo("causale_trasporto");
-        dati["aspetto"] = campo("asp_est");
+        dati["causale_trasporto"] = voceDiSerie(campo("causale_trasporto"));
+        dati["aspetto"] = voceDiSerie(campo("asp_est"));
         dati["colli"] = seNonZero("n_colli", false);
         dati["peso_lordo"] = seNonZero("peso_lordo", false);
         dati["peso_netto"] = seNonZero("peso_netto", false);
         dati["vettore"] = campo("vettore");
-        dati["porto"] = campo("porto");
-        dati["consegna"] = campo("cons_trasp");
+        dati["porto"] = voceDiSerie(campo("porto"));
+        dati["consegna"] = voceDiSerie(campo("cons_trasp"));
         dati["data_ora"] = data(t.value("data_ora"), "dd/MM/yyyy hh:mm");
     }
     dati["annotazioni"] = campo("annotazioni");
@@ -319,31 +320,97 @@ void stampaDocumento(QPrinter *printer, QSqlQueryModel *dataset, const QModelInd
     ModelloHtml::stampa(printer, ModelloHtml::componiDaRisorsa("documento.html", dati));
 }
 
-//Registro IVA di acquisti o vendite
+//Imponibili per aliquota delle fatture di un anno, letti in una volta sola
+QHash<int,QMap<double,double> > imponibiliDelRegistro(bool acquisti, const QString &anno)
+{
+    QSqlQuery query = selectQueryExec(QString("SELECT id,COALESCE(iva,0),COALESCE(SUM(prezzo_s_iva),0) FROM ")
+                                      +(acquisti ? "fatture_righe_acq_art" : "fatture_righe_vendita_art")
+                                      +" WHERE anno_ins=? GROUP BY id,COALESCE(iva,0)", QVariantList() << anno);
+    QHash<int,QMap<double,double> > imponibili;
+    while(query.next())
+        imponibili[query.value(0).toInt()][query.value(1).toDouble()] += query.value(2).toDouble();
+    return imponibili;
+}
+
+QString nomeAliquota(double aliquota)
+{
+    if(aliquota < 0)
+        return QString::fromUtf8("—");
+    return qFuzzyIsNull(aliquota) ? TestiStampe::tr("Esente/n.i.") : percento(aliquota);
+}
+
+//Registro IVA di acquisti o vendite: per ogni fattura una riga per aliquota
 void stampaRegistroIva(QPrinter *printer, QSqlQuery &query, bool acquisti, const QString &mese,
                        const QString &ivaPrecedente)
 {
     QVariantList righe;
     double imponibile = 0, iva = 0;
     QString anno;
+    QHash<int,QMap<double,double> > imponibili;
+    QMap<double,RigheDocumento::QuotaIva> perAliquota;
+    int fatture = 0;
+    bool qualcunaDiversa = false;
     //L'anteprima richiama la stampa piu' volte: si riparte sempre dall'inizio
     for(bool presente = query.first(); presente; presente = query.next()){
         const QSqlRecord r = query.record();
-        aggiungiRiga(righe, {
-            {"data", data(r.value("data"))},
-            {"data_fattura", acquisti ? data(r.value("data_fattura")) : QString()},
-            {"id", r.value("id").toString()},
-            {"numero_fattura", acquisti ? r.value("numero_fattura").toString() : QString()},
-            {"fornitore", r.value("fornitore").toString()}, {"totale", euro(r.value("totale"))},
-            {"imponibile", euro(r.value("prezzo_s_iva"))}, {"iva", euro(r.value("iva"))}});
-        imponibile += aNumero(r.value("prezzo_s_iva"));
-        iva += aNumero(r.value("iva"));
-        anno = r.value("anno_ins").toString();
+        if(anno != r.value("anno_ins").toString()){
+            anno = r.value("anno_ins").toString();
+            imponibili = imponibiliDelRegistro(acquisti, anno);
+        }
+        auto valore = [&](const char *nome){ return aNumero(r.value(nome)); };
+        const double suoImponibile = valore("prezzo_s_iva"), suaIva = valore("iva");
+        //Le spese di trasporto e incasso sono ripartite fra le aliquote della merce
+        const RigheDocumento::Totali totali = RigheDocumento::calcolaTotali(
+                    imponibili.value(r.value("id").toInt()), valore("sconto_1"), valore("sconto_2"),
+                    valore("sconto_3"), valore("spese_trasporto")+valore("spese_incasso"), valore("totale") < 0);
+        QList<RigheDocumento::QuotaIva> quote = totali.quote;
+        bool diversa = false;
+        if(quote.isEmpty()){
+            //Fattura senza righe: restano gli importi salvati
+            RigheDocumento::QuotaIva sola;
+            sola.aliquota = -1;
+            sola.imponibile = suoImponibile;
+            sola.imposta = suaIva;
+            quote << sola;
+        }
+        else
+            diversa = qAbs(totali.imponibile-suoImponibile) > 0.011 || qAbs(totali.iva-suaIva) > 0.011;
+        qualcunaDiversa = qualcunaDiversa || diversa;
+
+        const QString sfondo = fatture++ % 2 ? "#f4f6f9" : "#ffffff";
+        for(int i = 0; i < quote.size(); ++i){
+            const RigheDocumento::QuotaIva &quota = quote.at(i);
+            const bool prima = i == 0;
+            righe << QVariantMap{
+                {"sfondo", sfondo},
+                {"data", prima ? data(r.value("data")) : QString()},
+                {"data_fattura", prima && acquisti ? data(r.value("data_fattura")) : QString()},
+                {"id", prima ? r.value("id").toString() : QString()},
+                {"numero_fattura", prima && acquisti ? r.value("numero_fattura").toString() : QString()},
+                {"fornitore", prima ? r.value("fornitore").toString() : QString()},
+                {"totale", prima ? euro(r.value("totale")) : QString()},
+                {"aliquota", nomeAliquota(quota.aliquota) + (diversa ? " *" : "")},
+                {"imponibile", euro(quota.imponibile)}, {"iva", euro(quota.imposta)}};
+            RigheDocumento::QuotaIva &somma = perAliquota[quota.aliquota];
+            somma.imponibile += quota.imponibile;
+            somma.imposta += quota.imposta;
+        }
+        imponibile += suoImponibile;
+        iva += suaIva;
+    }
+
+    //Riepilogo dalle aliquote piu' alte
+    QVariantList aliquote;
+    for(auto it = perAliquota.constEnd(); it != perAliquota.constBegin(); ){
+        --it;
+        aggiungiRiga(aliquote, {{"nome", nomeAliquota(it.key())}, {"imponibile", euro(it.value().imponibile)},
+                                {"imposta", euro(it.value().imposta)}});
     }
 
     const double precedente = aNumero(ivaPrecedente);
     stampaElenco(printer, "registro_iva.html", {
         {"acquisti", acquisti}, {"vendite", !acquisti}, {"periodo", unisci({mese, anno})}, {"righe", righe},
+        {"aliquote", aliquote}, {"diverse", qualcunaDiversa}, {"somma", true},
         {"somma_imponibile", euro(imponibile)}, {"somma_iva", euro(iva)},
         {"iva_precedente", euro(precedente)}, {"iva_totale", euro(iva + precedente)}});
 }
@@ -451,6 +518,7 @@ void Stampe::stampa_lista_scadenze(QPrinter *printer, QSqlRelationalTableModel *
     for(const QSqlRecord &r : righeModello(model)){
         QVariantMap riga = campi(r, {"id","cliente","tipo_doc","num_doc","pag_fatt","flag_sc"});
         riga["tipo_doc"] = Tipi::nome(r.value("tipo_doc").toString());
+        riga["pag_fatt"] = voceDiSerie(r.value("pag_fatt").toString());
         riga["scadenza"] = data(r.value("data_scadenza"));
         riga["importo"] = euro(r.value("importo"));
         aggiungiRiga(righe, riga);
@@ -622,7 +690,7 @@ QString Stampe::html_statistiche(const Statistiche::Dati &dati)
 {
     const int primi = 15;
     auto nomeMese = [](int mese){
-        const QString nome = QLocale(QLocale::Italian).standaloneMonthName(mese);
+        const QString nome = Defines::localeDeiNomi().standaloneMonthName(mese);
         return nome.left(1).toUpper()+nome.mid(1);
     };
 

@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "scheda_comune.h"
 #include "categoria.h"
 #include "ui_categoria.h"
@@ -138,6 +139,8 @@ void porto::salva(){
 }
 
 void porto::elimina(){
+    if(!Accesso::consenti(this, "elimina.tabelle"))
+        return;
 
         if (ui->tableView->selectionModel()->currentIndex().isValid())
         {

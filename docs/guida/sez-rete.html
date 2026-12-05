@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uso in rete – Guida di FabariaGest</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Tema"><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></span><a class="lingua" href="../en/guida/sez-rete.html" hreflang="en">English</a></div>
+<input type="search" id="cerca" placeholder="Cerca nella guida..." aria-label="Cerca nella guida">
+<ol><li><a href="../documentazione.html">Indice</a></li><li><a href="../guida/sez-presentazione.html">Che cos'è FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installazione</a></li><li><a href="../guida/sez-primo-avvio.html">Primo avvio</a></li><li><a href="../guida/sez-interfaccia.html">La finestra principale</a></li><li><a href="../guida/sez-anagrafiche.html">Anagrafiche</a></li><li><a href="../guida/sez-documenti.html">Documenti</a></li><li><a href="../guida/sez-magazzino.html">Magazzino</a></li><li><a href="../guida/sez-scadenze.html">Scadenze e Ri.Ba.</a></li><li><a href="../guida/sez-iva.html">Registro IVA e chiusura dell'anno</a></li><li><a href="../guida/sez-agenti.html">Provvigioni e statistiche</a></li><li><a href="../guida/sez-fattura-elettronica.html">Fattura elettronica</a></li><li><a href="../guida/sez-email.html">Email, stampe ed esportazioni</a></li><li><a href="../guida/sez-rete.html" class="qui">Uso in rete</a><ol><li><a href="../guida/preferenze-generali.html">Preferenze: Impostazioni</a></li><li><a href="../guida/preferenze-database.html">Preferenze: Database</a></li><li><a href="../guida/preferenze-email.html">Preferenze: Invio email</a></li><li><a href="../guida/preferenze-banca-iva.html">Preferenze: Banca e IVA</a></li><li><a href="../guida/preferenze-fattura.html">Preferenze: Fattura</a></li><li><a href="../guida/preferenze-aggiornamento.html">Preferenze: Aggiornamento</a></li></ol></li><li><a href="../guida/sez-utenti.html">Utenti e permessi</a></li><li><a href="../guida/sez-plugin.html">Plugin e strumenti</a></li><li><a href="../guida/sez-sicurezza-dati.html">Copie di sicurezza e aggiornamenti</a></li><li><a href="../guida/sez-problemi.html">Problemi frequenti</a></li><li><a href="../guida/sez-licenza.html">Licenza e collegamenti</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Uso in rete</h1>
+<p>Più computer possono lavorare insieme sullo stesso database. <b>Tutte le postazioni devono avere la stessa versione di FabariaGest.</b></p>
+<h3>Il computer con il database</h3>
+<p><b>Windows e Mac:</b> durante l'installazione scegli il collegamento da altri computer. Viene creato l'utente <code>fabaria_rete</code>; la password è scritta nel file <i>collegamento da altri computer.txt</i> in <code>C:\ProgramData\FabariaGest</code> (Windows) o <code>/Library/FabariaGest</code> (Mac).</p>
+<p><b>Linux o server MariaDB già esistente:</b> il server deve accettare connessioni dalla rete (opzione <code>bind-address</code>), la porta (di norma 3306) deve essere aperta nel firewall e serve un utente autorizzato, per esempio, scegliendo una password robusta e adattando la rete:</p>
+<pre><code>CREATE USER 'fabaria_rete'@'192.168.1.%' IDENTIFIED BY 'scegli-una-password';
+GRANT ALL PRIVILEGES ON fabaria.* TO 'fabaria_rete'@'192.168.1.%';</code></pre>
+<div class="nota">Il database va tenuto nella rete locale o raggiunto tramite VPN: non esporre la porta di MariaDB su Internet.</div>
+<h3>Gli altri computer</h3>
+<p>Nella procedura iniziale, o in <span class="menu">Strumenti → Preferenze → Database</span>, indica indirizzo IP, porta, nome del database, utente e password, poi <b>Connetti</b>. Il collegamento viene provato prima di essere salvato. <b>Utilizza database locale</b> torna al database del computer; <b>Riesegui wizard database</b> riapre la scelta senza cancellare dati.</p>
+<h3>Lavorare insieme</h3>
+<ul>
+<li>Numeri dei documenti e codici delle anagrafiche vengono riservati all'apertura: due persone non ottengono lo stesso numero. Un numero abbandonato è ripreso dal documento successivo dello stesso tipo.</li>
+<li>Un documento si modifica da una postazione alla volta.</li>
+<li>Elenchi e scadenze si aggiornano da soli quando cambiano altrove.</li>
+</ul>
+<h3>Le finestre, una per una</h3><div class="schede"><a href="preferenze-generali.html"><b>Preferenze: Impostazioni</b><span>Impostazioni generali, caratteri, tema e lingua.</span></a><a href="preferenze-database.html"><b>Preferenze: Database</b><span>Collegamento in rete, procedura guidata e ritorno al database locale.</span></a><a href="preferenze-email.html"><b>Preferenze: Invio email</b><span>Server, autenticazione, SSL, mittente e allegati.</span></a><a href="preferenze-banca-iva.html"><b>Preferenze: Banca e IVA</b><span>Banca predefinita e IVA.</span></a><a href="preferenze-fattura.html"><b>Preferenze: Fattura</b><span>Testata e logo della fattura, con anteprima.</span></a><a href="preferenze-aggiornamento.html"><b>Preferenze: Aggiornamento</b><span>Si abilitano o disabilitano gli aggiornamenti.</span></a></div></section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. Tutti i diritti riservati.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Risultati";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

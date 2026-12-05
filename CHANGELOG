@@ -1,4 +1,32 @@
 /******************************************
+	FabariaGest 3.0.2
+
+	Nuove funzioni
+	Registro IVA: anche stampa e PDF dividono l'IVA per aliquota, con il riepilogo per aliquota in fondo
+	Nelle preferenze si sceglie il formato degli importi per paese: simbolo della valuta, posizione e separatori
+	Utenti con accesso all'avvio e ruoli (amministratore, operatore, consultazione); per ogni utente e sezione si sceglie cosa vede, modifica, elimina, stampa ed esporta
+	Si assegnano utente per utente anche codice fiscale, azienda, magazzini, anno di esercizio, chiusura dell'anno, invio delle email, ricalcolo e rientro in magazzino, preferenze e plugin; nel registro IVA stampa ed esportazione sono permessi separati. Utenti, aggiornamento e backup del database restano all'amministratore
+	Ogni utente si può disattivare e riattivare; registro degli accessi con ingressi, uscite e tentativi rifiutati
+	I permessi valgono anche sul database: chi si collega con il proprio utente senza passare dal programma ha, tabella per tabella, solo i diritti corrispondenti ai permessi assegnati. Gli utenti esistenti vengono aggiornati al primo accesso di un amministratore
+	Per trasformare un documento serve il permesso di inserire il documento che ne nasce
+
+	Risoluzione bug
+	Con la lingua inglese restavano in italiano la finestra di accesso, la procedura guidata e l'avviso di aggiornamento del database
+	La lingua segue quella del computer: italiano sui sistemi in italiano, inglese sugli altri; nelle preferenze si può imporre una lingua per il singolo computer
+	Con il programma in inglese sono in inglese anche i modelli di stampa, i PDF e l'oggetto delle e-mail dei documenti; nell'Excel delle scadenze compare il nome del tipo di documento invece della sigla
+	Con il programma in inglese anche la tessera del codice fiscale e le voci già pronte nel database (pagamenti, causali di trasporto, aspetto dei beni, porto, consegna, aliquote IVA) escono in inglese in stampe ed esportazioni; il database non cambia
+	Excel delle scadenze: tolte le colonne interne dei codici cliente e fornitore; "Pagata" o "Da pagare" invece della sigla, date in formato giorno/mese/anno e importi come numeri
+	Excel delle scadenze: annullando la scelta del file non compare più un errore
+	In inglese sono in inglese anche l'immagine della tessera nel calcolo del codice fiscale, "lotto" e "scadenza" nel testo del codice QR e le parole più comuni scritte a mano (bonifico, contanti, assegno, scatole, bancale...) in stampa
+	In inglese il pulsante in fondo al menu e due etichette del calcolo del codice fiscale non sono più tagliati
+	L'esportazione in immagine della tessera del codice fiscale ora salva il file scelto
+	Le voci non consentite all'utente si vedono in grigio nei menu e nel menu laterale; la finestra dell'utente sta anche negli schermi piccoli
+	Calcolo del codice fiscale: la scritta "FAC SIMILE" dell'anteprima usa il carattere del programma, così non esce più deformata sui computer con caratteri che si presentano come Arial e le etichette non sono più tagliate
+	Con una valuta scritta con la sigla (per esempio il franco svizzero) nelle stampe dei documenti il prezzo e l'importo non vanno più a capo
+	Con il programma in inglese nel riepilogo dell'Excel del registro IVA non compare più il simbolo dell'euro accanto alla valuta scelta
+	In inglese sono in inglese anche la data nel menu, i giorni nelle scadenze, i mesi nelle statistiche e i calendari
+
+/******************************************
 	FabariaGest 3.0.1
 
 	Nuove funzioni

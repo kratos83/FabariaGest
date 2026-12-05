@@ -56,6 +56,8 @@ QVariant DatabaseSql::getPreferenzeSql(QString m_value)
          sql_value = query.value("ListaSelectIva");
        else if(m_value == "ListaIvaCheck" )
          sql_value = query.value("ListaIvaCheck");
+       else if(m_value == "Valuta" )
+         sql_value = query.value("Valuta");
        else if(m_value == "LinguaMadre" )
          sql_value = query.value("LinguaMadre");
        else if(m_value == "ImageResizeDirImage" )
@@ -218,7 +220,8 @@ static QString tabella_scritta(const QString &testo)
                 "^\\s*(?:INSERT(?:\\s+IGNORE)?\\s+INTO|REPLACE\\s+INTO|UPDATE(?:\\s+IGNORE)?|DELETE\\s+FROM)"
                 "\\s+`?(\\w+)", QRegularExpression::CaseInsensitiveOption);
     const QString tabella = scrittura.match(testo).captured(1).toLower();
-    if(tabella == "fabarialog" || tabella == "revisioni" || tabella == "numeri_documento")
+    if(tabella == "fabarialog" || tabella == "revisioni" || tabella == "numeri_documento"
+            || tabella == "accessi_utenti")
         return QString();
     return tabella;
 }
@@ -477,6 +480,16 @@ QString DatabaseSql::impronta(const QStringList &tabelle)
     while(query.next())
         risultato += query.value(0).toString()+'='+query.value(1).toString()+';';
     return risultato;
+}
+
+bool DatabaseSql::comandoServer(const QSqlDatabase &db, const QString &comando, QString *errore)
+{
+    QSqlQuery query(db);
+    if(query.exec(comando))
+        return true;
+    if(errore)
+        *errore = query.lastError().text();
+    return false;
 }
 
 void DatabaseSql::segnaModifica(const QString &tabella)

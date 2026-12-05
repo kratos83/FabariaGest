@@ -41,6 +41,7 @@
 #include "modello_html.h"
 
 #include <QAbstractTextDocumentLayout>
+#include <QCoreApplication>
 #include <QBuffer>
 #include <QFile>
 #include <QFontMetrics>
@@ -113,6 +114,158 @@ QString riempi(const QString &modello, QList<QVariantMap> &contesti)
     return risultato;
 }
 
+//I testi fissi dei modelli, scritti [[cosi']] nei file di stampa/. L'elenco serve a
+//raccoglierli nei file di lingua: un testo nuovo in un modello va aggiunto anche qui
+Q_DECL_UNUSED const char *const testiDeiModelli[] = {
+    QT_TRANSLATE_NOOP("Modelli", "Lista agenti"),
+    QT_TRANSLATE_NOOP("Modelli", "Nome"),
+    QT_TRANSLATE_NOOP("Modelli", "Cognome"),
+    QT_TRANSLATE_NOOP("Modelli", "Indirizzo"),
+    QT_TRANSLATE_NOOP("Modelli", "Telefono"),
+    QT_TRANSLATE_NOOP("Modelli", "Provvigione"),
+    QT_TRANSLATE_NOOP("Modelli", "Note"),
+    QT_TRANSLATE_NOOP("Modelli", "Lista prodotti"),
+    QT_TRANSLATE_NOOP("Modelli", "Codice"),
+    QT_TRANSLATE_NOOP("Modelli", "Codice a barre"),
+    QT_TRANSLATE_NOOP("Modelli", "Prodotto"),
+    QT_TRANSLATE_NOOP("Modelli", "Descrizione"),
+    QT_TRANSLATE_NOOP("Modelli", "UM"),
+    QT_TRANSLATE_NOOP("Modelli", "Prezzo"),
+    QT_TRANSLATE_NOOP("Modelli", "Prezzo con IVA"),
+    QT_TRANSLATE_NOOP("Modelli", "Iva"),
+    QT_TRANSLATE_NOOP("Modelli", "Quantità"),
+    QT_TRANSLATE_NOOP("Modelli", "Sconto"),
+    QT_TRANSLATE_NOOP("Modelli", "Totale"),
+    QT_TRANSLATE_NOOP("Modelli", "Categoria"),
+    QT_TRANSLATE_NOOP("Modelli", "Lista banche"),
+    QT_TRANSLATE_NOOP("Modelli", "Banca"),
+    QT_TRANSLATE_NOOP("Modelli", "Città"),
+    QT_TRANSLATE_NOOP("Modelli", "Lista carico magazzino"),
+    QT_TRANSLATE_NOOP("Modelli", "Elenco clienti"),
+    QT_TRANSLATE_NOOP("Modelli", "Codice fiscale"),
+    QT_TRANSLATE_NOOP("Modelli", "Partita IVA"),
+    QT_TRANSLATE_NOOP("Modelli", "Distinta emissione RIBA"),
+    QT_TRANSLATE_NOOP("Modelli", "Data emissione:"),
+    QT_TRANSLATE_NOOP("Modelli", "Destinatario"),
+    QT_TRANSLATE_NOOP("Modelli", "Banca domiciliata"),
+    QT_TRANSLATE_NOOP("Modelli", "Causale"),
+    QT_TRANSLATE_NOOP("Modelli", "Scadenza"),
+    QT_TRANSLATE_NOOP("Modelli", "Importo"),
+    QT_TRANSLATE_NOOP("Modelli", "Data:"),
+    QT_TRANSLATE_NOOP("Modelli", "Riferimento"),
+    QT_TRANSLATE_NOOP("Modelli", "Cliente"),
+    QT_TRANSLATE_NOOP("Modelli", "C.IVA"),
+    QT_TRANSLATE_NOOP("Modelli", "Imponibile"),
+    QT_TRANSLATE_NOOP("Modelli", "Aliquota"),
+    QT_TRANSLATE_NOOP("Modelli", "Imposta"),
+    QT_TRANSLATE_NOOP("Modelli", "Pagamento"),
+    QT_TRANSLATE_NOOP("Modelli", "Causale trasporto"),
+    QT_TRANSLATE_NOOP("Modelli", "Aspetto esteriore dei beni"),
+    QT_TRANSLATE_NOOP("Modelli", "Numero colli"),
+    QT_TRANSLATE_NOOP("Modelli", "Peso lordo"),
+    QT_TRANSLATE_NOOP("Modelli", "Peso netto"),
+    QT_TRANSLATE_NOOP("Modelli", "Vettore"),
+    QT_TRANSLATE_NOOP("Modelli", "Porto"),
+    QT_TRANSLATE_NOOP("Modelli", "Consegna o inizio trasporto"),
+    QT_TRANSLATE_NOOP("Modelli", "Data e ora"),
+    QT_TRANSLATE_NOOP("Modelli", "Annotazioni"),
+    QT_TRANSLATE_NOOP("Modelli", "Spese di trasporto"),
+    QT_TRANSLATE_NOOP("Modelli", "Spese di incasso"),
+    QT_TRANSLATE_NOOP("Modelli", "Scadenze"),
+    QT_TRANSLATE_NOOP("Modelli", "Firma conducente"),
+    QT_TRANSLATE_NOOP("Modelli", "Firma vettore"),
+    QT_TRANSLATE_NOOP("Modelli", "Firma destinatario"),
+    QT_TRANSLATE_NOOP("Modelli", "Data"),
+    QT_TRANSLATE_NOOP("Modelli", "Elenco storico e-mail"),
+    QT_TRANSLATE_NOOP("Modelli", "Nome file"),
+    QT_TRANSLATE_NOOP("Modelli", "Fornitore o cliente"),
+    QT_TRANSLATE_NOOP("Modelli", "Data invio"),
+    QT_TRANSLATE_NOOP("Modelli", "Elenco fornitori"),
+    QT_TRANSLATE_NOOP("Modelli", "Ragione sociale"),
+    QT_TRANSLATE_NOOP("Modelli", "Inventario magazzino"),
+    QT_TRANSLATE_NOOP("Modelli", "in data"),
+    QT_TRANSLATE_NOOP("Modelli", "Prezzo unitario"),
+    QT_TRANSLATE_NOOP("Modelli", "Registro IVA - Fatture di acquisto"),
+    QT_TRANSLATE_NOOP("Modelli", "Registro IVA - Fatture di vendita"),
+    QT_TRANSLATE_NOOP("Modelli", "Periodo:"),
+    QT_TRANSLATE_NOOP("Modelli", "Data reg."),
+    QT_TRANSLATE_NOOP("Modelli", "Data doc."),
+    QT_TRANSLATE_NOOP("Modelli", "Num. prog."),
+    QT_TRANSLATE_NOOP("Modelli", "Num. fatt."),
+    QT_TRANSLATE_NOOP("Modelli", "Ragione sociale / Nome e cognome"),
+    QT_TRANSLATE_NOOP("Modelli", "Riepilogo per aliquota"),
+    QT_TRANSLATE_NOOP("Modelli", "Iva per acquisti"),
+    QT_TRANSLATE_NOOP("Modelli", "Iva per le vendite"),
+    QT_TRANSLATE_NOOP("Modelli", "Iva a credito (dal periodo precedente)"),
+    QT_TRANSLATE_NOOP("Modelli", "Iva a debito (dal periodo precedente)"),
+    QT_TRANSLATE_NOOP("Modelli", "Iva a credito"),
+    QT_TRANSLATE_NOOP("Modelli", "Iva a debito"),
+    QT_TRANSLATE_NOOP("Modelli", "* Le quote ricalcolate dalle righe non coincidono con gli importi salvati nella fattura: controllare con Strumenti, Ricalcola importi dei documenti. I totali in basso a destra sono quelli salvati."),
+    QT_TRANSLATE_NOOP("Modelli", "Situazione agenti"),
+    QT_TRANSLATE_NOOP("Modelli", "Destinatario:"),
+    QT_TRANSLATE_NOOP("Modelli", "Documento"),
+    QT_TRANSLATE_NOOP("Modelli", "Merce senza IVA"),
+    QT_TRANSLATE_NOOP("Modelli", "Stato"),
+    QT_TRANSLATE_NOOP("Modelli", "Pagate:"),
+    QT_TRANSLATE_NOOP("Modelli", "Da pagare:"),
+    QT_TRANSLATE_NOOP("Modelli", "Totale agente:"),
+    QT_TRANSLATE_NOOP("Modelli", "Pagate"),
+    QT_TRANSLATE_NOOP("Modelli", "Da pagare"),
+    QT_TRANSLATE_NOOP("Modelli", "Totale provvigioni"),
+    QT_TRANSLATE_NOOP("Modelli", "La provvigione si calcola sulla merce senza IVA, dopo gli sconti del documento e senza le spese di trasporto e incasso."),
+    QT_TRANSLATE_NOOP("Modelli", "Lista scadenze"),
+    QT_TRANSLATE_NOOP("Modelli", "Cliente o fornitore"),
+    QT_TRANSLATE_NOOP("Modelli", "Tipo documento"),
+    QT_TRANSLATE_NOOP("Modelli", "Numero documento"),
+    QT_TRANSLATE_NOOP("Modelli", "Scadenza documento"),
+    QT_TRANSLATE_NOOP("Modelli", "Tipo di pagamento"),
+    QT_TRANSLATE_NOOP("Modelli", "Pagata (P) o non pagata (N)"),
+    QT_TRANSLATE_NOOP("Modelli", "Scarico magazzino"),
+    QT_TRANSLATE_NOOP("Modelli", "Statistiche"),
+    QT_TRANSLATE_NOOP("Modelli", "Importi:"),
+    QT_TRANSLATE_NOOP("Modelli", "Andamento mensile"),
+    QT_TRANSLATE_NOOP("Modelli", "Mese"),
+    QT_TRANSLATE_NOOP("Modelli", "Vendite"),
+    QT_TRANSLATE_NOOP("Modelli", "Acquisti"),
+    QT_TRANSLATE_NOOP("Modelli", "Vendite meno acquisti"),
+    QT_TRANSLATE_NOOP("Modelli", "Clienti principali"),
+    QT_TRANSLATE_NOOP("Modelli", "Documenti"),
+    QT_TRANSLATE_NOOP("Modelli", "Venduto"),
+    QT_TRANSLATE_NOOP("Modelli", "Articoli più venduti"),
+    QT_TRANSLATE_NOOP("Modelli", "Articolo"),
+    QT_TRANSLATE_NOOP("Modelli", "Preventivi e ordini"),
+    QT_TRANSLATE_NOOP("Modelli", "Emessi"),
+    QT_TRANSLATE_NOOP("Modelli", "Conclusi"),
+    QT_TRANSLATE_NOOP("Modelli", "In corso"),
+    QT_TRANSLATE_NOOP("Modelli", "Aperti"),
+    QT_TRANSLATE_NOOP("Modelli", "Agenti"),
+    QT_TRANSLATE_NOOP("Modelli", "Agente"),
+    QT_TRANSLATE_NOOP("Modelli", "Provvigioni"),
+    QT_TRANSLATE_NOOP("Modelli", "Le proforma sono escluse; le note di credito sono sottratte. Gli importi degli articoli sono quelli delle righe, prima degli sconti applicati all'intero documento. Per clienti e articoli sono elencati i primi"),
+    QT_TRANSLATE_NOOP("Modelli", "FAC SIMILE"),
+    QT_TRANSLATE_NOOP("Modelli", "Sesso"),
+    QT_TRANSLATE_NOOP("Modelli", "Comune o stato di nascita"),
+    QT_TRANSLATE_NOOP("Modelli", "Provincia"),
+    QT_TRANSLATE_NOOP("Modelli", "Data di nascita"),
+};
+
+//Mette i testi fissi di un modello nella lingua del programma
+QString traduci(const QString &modello)
+{
+    static const QRegularExpression testo("\\[\\[(.+?)\\]\\]");
+    QString risultato;
+    int posizione = 0;
+    QRegularExpressionMatchIterator trovati = testo.globalMatch(modello);
+    while(trovati.hasNext()){
+        const QRegularExpressionMatch m = trovati.next();
+        risultato += modello.midRef(posizione, m.capturedStart()-posizione);
+        risultato += QCoreApplication::translate("Modelli", m.captured(1).toUtf8().constData()).toHtmlEscaped();
+        posizione = m.capturedEnd();
+    }
+    risultato += modello.midRef(posizione);
+    return risultato;
+}
+
 QString leggiRisorsa(const QString &nome)
 {
     QFile file(":/stampa/"+nome);
@@ -143,7 +296,7 @@ QString ModelloHtml::componi(const QString &modello, const QVariantMap &dati)
 QString ModelloHtml::componiDaRisorsa(const QString &nome, QVariantMap dati)
 {
     dati.insert("stile", leggiRisorsa("stile.css"));
-    return componi(leggiRisorsa(nome), dati);
+    return componi(traduci(leggiRisorsa(nome)), dati);
 }
 
 QString ModelloHtml::immagine(const QImage &img)

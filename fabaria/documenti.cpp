@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "documenti.h"
+#include "accesso.h"
 #include "numeri_riservati.h"
 #include "databasesql.h"
 #include "queryexception.h"
@@ -289,6 +290,14 @@ int Documenti::copia(const Famiglia &da, int numero, int anno, const Famiglia &a
     auto leggi = [&](const QString &tabella){
         return DatabaseSql::selectQueryExec("SELECT * FROM "+tabella+" WHERE id=? AND anno_ins=?", chiave);
     };
+
+    const QString sezione = a.testata == preventivi().testata ? "preventivi" : a.testata == ordini().testata ? "ordini"
+                          : a.testata == ddt().testata ? "ddt" : a.testata == fatture_vendita().testata ? "fatture"
+                          : "acquisti";
+    if(!Accesso::puo("modifica."+sezione))
+        throw InvalidQuery(QCoreApplication::translate("Documenti",
+                           "Il tuo utente non può inserire il documento che nascerebbe dalla trasformazione")
+                           .toUtf8().constData());
 
     //Nessun'altra postazione deve modificare o trasformare l'originale nel frattempo
     const DatabaseSql::Blocco riservato(blocco(da, numero, anno));

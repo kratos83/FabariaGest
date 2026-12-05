@@ -47,6 +47,7 @@
 #include <QApplication>
 #include <QImage>
 #include <QLocale>
+#include <QRegularExpression>
 #include <QSqlQuery>
 
 #include <cmath>
@@ -67,20 +68,100 @@ QString pieDiPagina()
     return TestiStampe::tr("FabariaGest - versione ") + FABARIA_VERSIONE;
 }
 
+//Testi con un numero all'interno
+struct TestiVoci
+{
+    Q_DECLARE_TR_FUNCTIONS(Voci)
+};
+
+//Le voci di install_db.sql e quelle piu' comuni, raccolte qui per i file di lingua
+Q_DECL_UNUSED const char *const vociDiSerie[] = {
+    QT_TRANSLATE_NOOP("Voci", "Rimessa diretta"),
+    QT_TRANSLATE_NOOP("Voci", "BONIFICO BANCARIO"),
+    QT_TRANSLATE_NOOP("Voci", "BONIFICO BANCARIO GENERICO"),
+    QT_TRANSLATE_NOOP("Voci", "BONIFICO BANCARIO (A)"),
+    QT_TRANSLATE_NOOP("Voci", "BONIFICO BANCARIO (B)"),
+    QT_TRANSLATE_NOOP("Voci", "Coordinate Bancarie per effettuare bonif"),
+    QT_TRANSLATE_NOOP("Voci", "C/LAVORAZIONE"),
+    QT_TRANSLATE_NOOP("Voci", "C/RIPARAZIONE"),
+    QT_TRANSLATE_NOOP("Voci", "C/VISIONE"),
+    QT_TRANSLATE_NOOP("Voci", "CESSIONE"),
+    QT_TRANSLATE_NOOP("Voci", "CONSEGNA C/TERZI"),
+    QT_TRANSLATE_NOOP("Voci", "LAVORAZIONE"),
+    QT_TRANSLATE_NOOP("Voci", "OMAGGIO"),
+    QT_TRANSLATE_NOOP("Voci", "RESO"),
+    QT_TRANSLATE_NOOP("Voci", "RESO C/LAVORAZIONE"),
+    QT_TRANSLATE_NOOP("Voci", "RESO C/RIPARAZIONE"),
+    QT_TRANSLATE_NOOP("Voci", "RESO C/VISIONE"),
+    QT_TRANSLATE_NOOP("Voci", "RESO SCARTO INUTILIZZABILE"),
+    QT_TRANSLATE_NOOP("Voci", "RIPARAZIONE"),
+    QT_TRANSLATE_NOOP("Voci", "TENTATA VENDITA"),
+    QT_TRANSLATE_NOOP("Voci", "VENDITA"),
+    QT_TRANSLATE_NOOP("Voci", "A VISTA"),
+    QT_TRANSLATE_NOOP("Voci", "BUSTA"),
+    QT_TRANSLATE_NOOP("Voci", "CARTONE"),
+    QT_TRANSLATE_NOOP("Voci", "SCATOLA"),
+    QT_TRANSLATE_NOOP("Voci", "SCATOLA IN PANCALE"),
+    QT_TRANSLATE_NOOP("Voci", "Porto franco"),
+    QT_TRANSLATE_NOOP("Voci", "Porto assegnato"),
+    QT_TRANSLATE_NOOP("Voci", "MITTENTE"),
+    QT_TRANSLATE_NOOP("Voci", "DESTINATARIO"),
+    QT_TRANSLATE_NOOP("Voci", "VETTORE"),
+    QT_TRANSLATE_NOOP("Voci", "Esente IVA art. 15"),
+    QT_TRANSLATE_NOOP("Voci", "Non imponibile art. 2"),
+    QT_TRANSLATE_NOOP("Voci", "Non imponibile art.41 D.L 513"),
+    QT_TRANSLATE_NOOP("Voci", "Esente IVA Art. 1 Fin.2008"),
+    QT_TRANSLATE_NOOP("Voci", "Non imponibile art.8"),
+    //Parole che si scrivono spesso a mano negli stessi campi
+    QT_TRANSLATE_NOOP("Voci", "BONIFICO"),
+    QT_TRANSLATE_NOOP("Voci", "Bonifico"),
+    QT_TRANSLATE_NOOP("Voci", "CONTANTI"),
+    QT_TRANSLATE_NOOP("Voci", "Contanti"),
+    QT_TRANSLATE_NOOP("Voci", "ASSEGNO"),
+    QT_TRANSLATE_NOOP("Voci", "Assegno"),
+    QT_TRANSLATE_NOOP("Voci", "SCATOLE"),
+    QT_TRANSLATE_NOOP("Voci", "SCATOLONE"),
+    QT_TRANSLATE_NOOP("Voci", "SCATOLONI"),
+    QT_TRANSLATE_NOOP("Voci", "CARTONI"),
+    QT_TRANSLATE_NOOP("Voci", "BUSTE"),
+    QT_TRANSLATE_NOOP("Voci", "SACCO"),
+    QT_TRANSLATE_NOOP("Voci", "SACCHI"),
+    QT_TRANSLATE_NOOP("Voci", "BANCALE"),
+    QT_TRANSLATE_NOOP("Voci", "BANCALI"),
+    QT_TRANSLATE_NOOP("Voci", "PANCALE"),
+    QT_TRANSLATE_NOOP("Voci", "PANCALI"),
+};
+
 }
 
 namespace StampaComune {
+
+QString voceDiSerie(const QString &testo)
+{
+    if(testo.isEmpty())
+        return testo;
+    static const QRegularExpression iva("^Iva del ([0-9]+)%$");
+    static const QRegularExpression ricevuta("^Ricevuta Bancaria ([0-9/]+) gg( fine mese)?$");
+    QRegularExpressionMatch trovato = iva.match(testo);
+    if(trovato.hasMatch())
+        return TestiVoci::tr("Iva del %1%").arg(trovato.captured(1));
+    trovato = ricevuta.match(testo);
+    if(trovato.hasMatch())
+        return (trovato.captured(2).isEmpty() ? TestiVoci::tr("Ricevuta Bancaria %1 gg")
+                                              : TestiVoci::tr("Ricevuta Bancaria %1 gg fine mese"))
+               .arg(trovato.captured(1));
+    //Un testo che non e' nell'elenco torna uguale
+    return QCoreApplication::translate("Voci", testo.toUtf8().constData());
+}
 
 double aNumero(const QVariant &valore)
 {
     return valore.toString().replace(',','.').toDouble();
 }
 
-//Numero con al massimo "massimo" decimali, almeno "minimo"
-QString numero(const QVariant &valore, int minimo, int massimo)
+//Quanti decimali servono davvero, tra "minimo" e "massimo"
+static int decimaliUtili(double n, int minimo, int massimo)
 {
-    const QLocale locale;
-    const double n = aNumero(valore);
     int decimali = massimo;
     while(decimali > minimo){
         const double scala = std::pow(10.0, decimali-1);
@@ -88,18 +169,57 @@ QString numero(const QVariant &valore, int minimo, int massimo)
             break;
         --decimali;
     }
-    return locale.toString(n, 'f', decimali);
+    return decimali;
+}
+
+//Numero con al massimo "massimo" decimali, almeno "minimo"
+QString numero(const QVariant &valore, int minimo, int massimo)
+{
+    const double n = aNumero(valore);
+    return QLocale().toString(n, 'f', decimaliUtili(n, minimo, massimo));
+}
+
+//La preferenza si legge una volta sola: gli elenchi formattano migliaia di importi
+static QString paeseValuta;
+static bool valutaLetta = false;
+
+QString valutaImpostata()
+{
+    if(!valutaLetta)
+        impostaValuta(DatabaseSql::getPreferenzeSql("Valuta").toString());
+    return paeseValuta;
+}
+
+void impostaValuta(const QString &paese)
+{
+    paeseValuta = paese;
+    valutaLetta = true;
+}
+
+QString importoInValuta(double valore, int decimali, const QString &paese)
+{
+    if(paese.isEmpty())
+        return QString::fromUtf8("€ ") + QLocale().toString(valore, 'f', decimali);
+    //Simbolo, sua posizione e separatori sono quelli del paese
+    return QLocale(paese).toCurrencyString(valore, QString(), decimali);
+}
+
+QString siglaValuta()
+{
+    const QString paese = valutaImpostata();
+    return paese.isEmpty() ? QString("EUR") : QLocale(paese).currencySymbol(QLocale::CurrencyIsoCode);
 }
 
 QString euro(const QVariant &valore)
 {
-    return QString::fromUtf8("€ ") + numero(valore, 2, 2);
+    return importoInValuta(aNumero(valore), 2, valutaImpostata());
 }
 
 //Prezzi unitari: si mostrano i decimali in piu' solo se presenti
 QString prezzo(const QVariant &valore)
 {
-    return QString::fromUtf8("€ ") + numero(valore, 2, 5);
+    const double n = aNumero(valore);
+    return importoInValuta(n, decimaliUtili(n, 2, 5), valutaImpostata());
 }
 
 QString percento(const QVariant &valore)

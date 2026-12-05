@@ -74,6 +74,8 @@
         <file>icone/chiaro/svg/tessera.svg</file>
         <file>icone/chiaro/svg/trasforma.svg</file>
         <file>icone/chiaro/svg/utenti.svg</file>
+        <file>icone/chiaro/svg/occhio.svg</file>
+        <file>icone/chiaro/svg/occhio_chiuso.svg</file>
         <file>icone/scuro/svg/agente.svg</file>
         <file>icone/scuro/svg/aggiorna.svg</file>
         <file>icone/scuro/svg/aggiornamento.svg</file>
@@ -145,6 +147,8 @@
         <file>icone/scuro/svg/tessera.svg</file>
         <file>icone/scuro/svg/trasforma.svg</file>
         <file>icone/scuro/svg/utenti.svg</file>
+        <file>icone/scuro/svg/occhio.svg</file>
+        <file>icone/scuro/svg/occhio_chiuso.svg</file>
         <file>images/dialog-ok-apply.png</file>
         <file>images/logo_p32.png</file>
         <file>images/exit.png</file>
@@ -157,7 +161,9 @@
         <file>images/icons32x32.png</file>
         <file>images/splash.png</file>
         <file>images/codicefiscale_800x600.png</file>
+        <file>images/codicefiscale_800x600_en.png</file>
         <file>images/codicefiscale_paint.png</file>
+        <file>images/codicefiscale_paint_en.png</file>
         <file>images/logo_pa.png</file>
         <file>images/mail.png</file>
         <file>qml/splash.qml</file>

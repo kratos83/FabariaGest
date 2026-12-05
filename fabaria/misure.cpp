@@ -38,6 +38,7 @@
 ** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
 **
 ****************************************************************************/
+#include "accesso.h"
 #include "scheda_comune.h"
 #include "misure.h"
 #include "ui_misure.h"
@@ -150,6 +151,8 @@ void misure::salva()
 
 void misure::elimina()
 {
+    if(!Accesso::consenti(this, "elimina.tabelle"))
+        return;
     if (ui->tableView->selectionModel()->currentIndex().isValid())
     {
 

@@ -55,6 +55,7 @@ class QPrinter;
  * riempito con i dati e impaginato da QTextDocument.
  *
  * Nei modelli:
+ *   [[testo]]             testo fisso, tradotto nella lingua del programma
  *   {{nome}}              valore, protetto per l'HTML
  *   {{{nome}}}            valore inserito cosi' com'e'
  *   {{#nome}}...{{/nome}} ripetuto per ogni elemento di un
