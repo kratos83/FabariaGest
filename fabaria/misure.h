@@ -41,6 +41,7 @@
 #ifndef MISURE_H
 #define MISURE_H
 
+#include "numeri_riservati.h"
 #include <QDialog>
 #include <QtGui>
 #include <QtSql/QSqlRelationalTableModel>
@@ -83,6 +84,12 @@ public slots:
     
 signals:
     void add_misure();
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"misura"};   //codice della scheda nuova
 };
 
 #endif // MISURE_H

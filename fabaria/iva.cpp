@@ -97,12 +97,8 @@ iva::~iva()
 void iva::nuovo(){
 
     clear_text();
-    QString id;
-    QSqlQuery query = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 from aliquota");
-    if(query.next()){
-         id = query.value(0).toString();
-    }
-    lineEdit->setText(id);
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(lineEdit);
 }
 
 void iva::lista(){
@@ -126,6 +122,7 @@ void iva::lista(){
 }
 
 void iva::clickgrid(){
+    riservato.lascia();
     QString id_new;
     int riga = list_view->currentIndex().row();
     QModelIndex elemento = mod_grid->index(riga,0,QModelIndex());
@@ -137,6 +134,8 @@ void iva::clickgrid(){
 }
 
 void iva::aggiungi_iva(){
+    if(!riservato.conferma(lineEdit))
+        return;
 
     if(lineEdit->text() == ""){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("iva","Inserisci correttamente i dati"));
@@ -195,6 +194,7 @@ void iva::inserisci(){
 
     try{
     DatabaseSql::insertQuery(Query, "aliquota");
+    riservato.concluso();
     clear_text();
     }
     catch(const FabariaException &e)
@@ -277,4 +277,10 @@ void iva::clear_text()
     lineEdit->clear();
     lineEdit_2->clear();
     textEdit->clear();
+}
+
+void iva::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

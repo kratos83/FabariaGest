@@ -81,6 +81,35 @@ private:
     Q_DISABLE_COPY(Transazione)
 };
 
+//Se c'e' una transazione aperta
+bool inTransazione();
+
+//Blocco con un nome, valido fra tutte le postazioni collegate allo stesso database.
+//Il server lo libera da solo se la postazione si scollega. "attesa" in secondi.
+//false se e' gia' preso, da un'altra postazione o da un'altra finestra di questa
+bool blocca(const QString &nome, int attesa = 0);
+void sblocca(const QString &nome);
+
+//Blocco che si libera uscendo dall'ambito
+class Blocco
+{
+public:
+    explicit Blocco(const QString &nome, int attesa = 0) : nome(nome), ottenuto(blocca(nome, attesa)) {}
+    ~Blocco() { if(ottenuto) sblocca(nome); }
+    bool preso() const { return ottenuto; }
+
+private:
+    const QString nome;
+    const bool ottenuto;
+    Q_DISABLE_COPY(Blocco)
+};
+
+//Cambia quando il programma, da una qualsiasi postazione, scrive nelle tabelle indicate;
+//vuota se non si puo' leggere
+QString impronta(const QStringList &tabelle);
+//Da chiamare per le scritture che non passano da queste funzioni, come quelle di un modello
+void segnaModifica(const QString &tabella);
+
 //Riga nella tabella del log (usata da Defines::LOG_FILE)
 void insertQueryLog(const QString &livello, const QString &linea);
 };

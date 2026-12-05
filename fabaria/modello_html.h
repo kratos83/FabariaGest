@@ -46,6 +46,8 @@
 #include <QString>
 #include <QVariantMap>
 
+#include <functional>
+
 class QPrinter;
 
 /**********************************************************
@@ -73,6 +75,12 @@ QString immagine(const QImage &img);
 //Impagina e stampa su carta, anteprima o PDF; i numeri di pagina sono automatici
 void stampa(QPrinter *printer, const QString &html,
             QPageLayout::Orientation orientamento = QPageLayout::Portrait);
+
+//Documento molto lungo, impaginato un blocco alla volta con i numeri di pagina che proseguono.
+//"avanti" riceve il blocco, la pagina e le pagine del blocco: se risponde false si smette
+bool stampaBlocchi(QPrinter *printer, int blocchi, const std::function<QString(int)> &html,
+                   QPageLayout::Orientation orientamento,
+                   const std::function<bool(int, int, int)> &avanti);
 
 }
 

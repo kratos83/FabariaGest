@@ -41,6 +41,7 @@
 #ifndef ARTICOLI_H
 #define ARTICOLI_H
 
+#include <QSqlRecord>
 #include <QDialog>
 #include <QtSql/QtSql>
 #include <QLocale>
@@ -65,6 +66,8 @@
 
 using namespace std;
 
+class ElencoLimitato;
+
 namespace Ui {
 class articoli;
 }
@@ -81,7 +84,6 @@ public slots:
     void lista();
     void aggiungi();
     void stampa();
-    void preview_new(QPrinter*);
     void nuovo();
     void combo_iva();
     void combo_um();
@@ -89,6 +91,7 @@ public slots:
     void Popup(const QPoint& pt);
     void ricalcola();
     void esporta_file_excel();
+    void esporta_file_csv();
     void importa();
     void importa_file_excel();
     void combo_categ();
@@ -106,6 +109,8 @@ public slots:
 private:
     void mostra_lotto(const QString &unita);
     void carica(int riga);
+    void mostra(const QSqlRecord &elencata);
+    void seleziona_corrente();
     void somma();
     void scegli_trovato();
     void aggiorna_titolo();
@@ -115,7 +120,7 @@ private:
     QString testo_qr_scheda() const;
     double prezzo_con_iva() const;
 
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
     QMenu *menu;
     iva *mIva;
     misure *mMisure;
@@ -124,6 +129,12 @@ private:
     listino *mListino;
     QLabel *numero_articoli, *pezzi, *valore, *in_elenco;
     QString codice_caricato;
+    QTimer *attesa;             //ricerca in partenza mentre si scrive
+    QString impronta_totali;    //articoli contati l'ultima volta
+    bool totali_letti = false;
+    QString barre_riservate;    //codice a barre generato e non ancora salvato
+    void rilascia_barre();
+    QSqlRecord letta;       //la riga del database quando la scheda si e' aperta
     bool modifica;          //la scheda mostra un articolo gia' registrato
 
 signals:

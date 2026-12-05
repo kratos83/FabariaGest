@@ -62,6 +62,8 @@ namespace Ui {
 class scarico_mag;
 }
 
+class ElencoLimitato;
+
 class scarico_mag : public QDialog, public Ui::scarico_mag
 {
     Q_OBJECT
@@ -71,7 +73,7 @@ public:
     ~scarico_mag();
     
 private:
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
 public slots:
     void lista_prodotti();
     void clickgrid();
@@ -83,7 +85,6 @@ public slots:
     void elimina_record_prodotti();
     void elimina_riga_prodotti();
     void stampa_scarico();
-    void print_carico(QPrinter *printer);
     void totale_venduto();
     void esporta_excel_scarico();
 };

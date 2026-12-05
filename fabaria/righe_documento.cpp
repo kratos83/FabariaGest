@@ -66,6 +66,12 @@ QString tr(const char *testo)
     return qApp->translate("RigheDocumento", testo);
 }
 
+//Testi da tradurre, nel contesto "RigheDocumento"
+struct TestiRighe
+{
+    Q_DECLARE_TR_FUNCTIONS(RigheDocumento)
+};
+
 QVariant valoreData(const QDate &data)
 {
     return data.isValid() ? QVariant(data.toString("yyyy-MM-dd")) : QVariant(QVariant::String);
@@ -107,12 +113,13 @@ Variazione variazione(const RigheDocumento::Riga &nuova, const RigheDocumento::R
     return v;
 }
 
-//Legge quantita' e importi di un articolo da una tabella di magazzino
+//Legge quantita' e importi di un articolo da una tabella di magazzino. Dentro una transazione
+//le righe lette restano riservate fino alla conferma, cosi' due postazioni non si sovrascrivono
 bool leggiGiacenza(const QString &tabella, const QString &codice, Variazione *giacenza)
 {
-    //Il confronto avviene tra stringhe: "AB1" non deve corrispondere al codice numerico 0
+    //Il codice e' testo in tutte le tabelle: il confronto usa l'indice e riserva solo questa riga
     QSqlQuery query = DatabaseSql::selectQueryExec("SELECT quantita,prezzo_s_iva,prezzo_c_iva,totale FROM "+tabella+
-                      " WHERE CAST(cod_articolo AS CHAR) = ?", QVariantList() << codice);
+                      " WHERE cod_articolo = ? FOR UPDATE", QVariantList() << codice);
     if(!query.next())
         return false;
     giacenza->quantita = query.value(0).toDouble();
@@ -128,7 +135,7 @@ bool esegui(const QString &sql, const QString &tabella, const QVariantList &valo
     QString errore;
     if(DatabaseSql::eseguiQuery(sql, tabella, valori, &errore))
         return true;
-    const QString messaggio = tr("%1 (articolo %2): %3").arg(operazione, codice, errore);
+    const QString messaggio = TestiRighe::tr("%1 (articolo %2): %3").arg(operazione, codice, errore);
     LOG_FILE(messaggio, LOG_ERROR_ALL, QIODevice::Append);
     avvisi->append(messaggio);
     return false;
@@ -156,7 +163,7 @@ bool aggiornaGiacenza(const QString &tabella, const RigheDocumento::Riga &r,
                   "categoria=COALESCE(NULLIF(?,''),categoria),"
                   "data_insert=?,numero_lotto=?,data_lotto=?"
                   +QString(conMagazzino ? ",addMagazzino=?" : "")+
-                  " WHERE CAST(cod_articolo AS CHAR) = ?");
+                  " WHERE cod_articolo = ?");
     QVariantList valori;
     valori << r.codBarre << r.nome << r.descrizione << r.unita << r.prezzoUnit << g.prezzoSIva
            << g.prezzoCIva << r.iva << g.quantita << r.sconto << g.totale << QDate::currentDate().year()
@@ -165,7 +172,7 @@ bool aggiornaGiacenza(const QString &tabella, const RigheDocumento::Riga &r,
     if(conMagazzino)
         valori << r.magazzino;
     valori << r.codArt;
-    return esegui(sql, tabella, valori, tr("Aggiornamento di %1 non riuscito").arg(tabella), r.codArt, avvisi);
+    return esegui(sql, tabella, valori, TestiRighe::tr("Aggiornamento di %1 non riuscito").arg(tabella), r.codArt, avvisi);
 }
 
 bool inserisciGiacenza(const QString &tabella, const RigheDocumento::Riga &r,
@@ -184,7 +191,7 @@ bool inserisciGiacenza(const QString &tabella, const RigheDocumento::Riga &r,
            << valoreData(QDate::currentDate()) << r.numeroLotto << valoreData(r.dataLotto);
     if(conMagazzino)
         valori << r.magazzino;
-    return esegui(sql, tabella, valori, tr("Inserimento in %1 non riuscito").arg(tabella), r.codArt, avvisi);
+    return esegui(sql, tabella, valori, TestiRighe::tr("Inserimento in %1 non riuscito").arg(tabella), r.codArt, avvisi);
 }
 
 //false se una delle giacenze non si e' potuta scrivere
@@ -216,7 +223,7 @@ bool muovi(RigheDocumento::Movimento movimento, const RigheDocumento::Riga &r,
 
     if(!presente){
         //Non e' un errore di scrittura: il documento si salva comunque
-        avvisi->append(tr("Articolo %1 non presente nel carico: magazzino non aggiornato").arg(r.codArt));
+        avvisi->append(TestiRighe::tr("Articolo %1 non presente nel carico: magazzino non aggiornato").arg(r.codArt));
         return true;
     }
 
@@ -257,7 +264,7 @@ const char *const colonneRiga[] = {
 };
 
 const char *const condizioneRiga =
-    " WHERE id = ? AND IFNULL(CAST(cod_art AS CHAR),'') = ? AND anno_ins = ? AND IFNULL(numero_lotto,'') = ?";
+    " WHERE id = ? AND IFNULL(cod_art,'') = ? AND anno_ins = ? AND IFNULL(numero_lotto,'') = ?";
 
 //Valori da associare a condizioneRiga
 QVariantList chiaveRiga(const RigheDocumento::Documento &d, const RigheDocumento::Riga &r)
@@ -303,7 +310,7 @@ bool segna_mossa(const RigheDocumento::Documento &d, const RigheDocumento::Riga 
 {
     return esegui("UPDATE "+d.tabella+" SET qta_magazzino=?"+condizioneRiga+quellaRiga, d.tabella,
                   (QVariantList() << mossa) + chiaveEsatta(d, riga),
-                  tr("Aggiornamento della riga non riuscito"), riga.codArt, avvisi);
+                  TestiRighe::tr("Aggiornamento della riga non riuscito"), riga.codArt, avvisi);
 }
 
 //Cambia la parte mossa da una riga, nella tabella del documento e in magazzino
@@ -358,12 +365,12 @@ void riepilogo(QWidget *parent, int inserite, int aggiornate, const QStringList 
 {
     QMessageBox box(parent);
     box.setWindowTitle("FabariaGest");
-    box.setText(tr("Importazione terminata: %1 righe inserite, %2 aggiornate.").arg(inserite).arg(aggiornate));
+    box.setText(TestiRighe::tr("Importazione terminata: %1 righe inserite, %2 aggiornate.").arg(inserite).arg(aggiornate));
     if(avvisi.isEmpty())
         box.setIcon(QMessageBox::Information);
     else{
         box.setIcon(QMessageBox::Warning);
-        box.setInformativeText(tr("Ci sono %1 segnalazioni.").arg(avvisi.size()));
+        box.setInformativeText(TestiRighe::tr("Ci sono %1 segnalazioni.").arg(avvisi.size()));
         box.setDetailedText(avvisi.join('\n'));
     }
     box.exec();

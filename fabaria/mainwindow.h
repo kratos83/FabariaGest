@@ -257,6 +257,19 @@ Q_SIGNALS:
         void pluginLoaded(const QString&, bool);
 
 private:
+    //Ogni schermata si apre una volta sola: se e' gia' nell'area di lavoro la porta davanti,
+    //con un avviso se richiesto, e la restituisce
+    template<class Schermata> Schermata *gia_aperta(bool avvisa = true)
+    {
+        for(QWidget *finestra : schermate_aperte())
+            if(Schermata *schermata = dynamic_cast<Schermata*>(finestra)){
+                porta_davanti(schermata, avvisa);
+                return schermata;
+            }
+        return nullptr;
+    }
+    QList<QWidget*> schermate_aperte() const;
+    void porta_davanti(QWidget *schermata, bool avvisa);
     void programma_salvataggio_posizione();
     class QTimer *timer_posizione = nullptr;
 };

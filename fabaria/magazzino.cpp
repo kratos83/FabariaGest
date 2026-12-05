@@ -124,6 +124,8 @@ void Magazzino::cerca_query()
 
 void Magazzino::clicca()
 {
+    if(!riservato.conferma(ui->id))
+        return;
      if(ui->id->text() == ""){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("Magazzino","Inserisci correttamente i dati"));
     }
@@ -152,6 +154,7 @@ void Magazzino::clicca()
 
 void Magazzino::clickgrid()
 {
+    riservato.lascia();
      QString id_new;
     int riga = ui->tableView->selectionModel()->currentIndex().row();
     QModelIndex elemento = mod_grid->index(riga,0,QModelIndex());
@@ -211,6 +214,7 @@ void Magazzino::inserisci()
 
     try{
         DatabaseSql::insertQuery(query, "magazzino");
+        riservato.concluso();
         messaggioMagazzino();
     }
     catch(const FabariaException &e)
@@ -299,11 +303,12 @@ void Magazzino::messaggioMagazzino()
 void Magazzino::nuovo()
 {
     clearText();
-     QSqlQuery Qctrl = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 FROM magazzino");
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(ui->id);
+}
 
-
-    if (Qctrl.next()) //Se esiste già
-    {
-        ui->id->setText(Qctrl.value(0).toString());
-    }
+void Magazzino::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

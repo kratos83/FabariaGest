@@ -41,6 +41,7 @@
 #ifndef IVA_H
 #define IVA_H
 
+#include "numeri_riservati.h"
 #include <QDialog>
 #include <QtSql>
 #include <QtPrintSupport/QPrinter>
@@ -78,6 +79,12 @@ private:
 
 signals:
     void add_iva();
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"aliquota"};   //codice della scheda nuova
 };
 
 #endif // IVA_H

@@ -41,6 +41,8 @@
 #ifndef USER_H
 #define USER_H
 
+#include "numeri_riservati.h"
+#include <QSqlRecord>
 #include <QDialog>
 #include <QtSql/QtSql>
 #include <QtPrintSupport/QPrinter>
@@ -58,6 +60,7 @@ namespace Ui {
     class user;
 }
 
+class ElencoLimitato;
 class PannelloSituazione;
 
 class user : public QDialog {
@@ -72,7 +75,6 @@ public slots:
     void lista();
     void nuovo();
     void anteprima();
-    void preview_new(QPrinter*);
     void stampa_pdf();
     void esporta_cvs();
     void Popup(const QPoint& pt);
@@ -84,6 +86,7 @@ public slots:
 
 private:
     void carica(int riga);
+    void mostra(const QSqlRecord &elencata);
     void clear_text();
     void somma();
     void mostra_campi();
@@ -92,10 +95,12 @@ private:
     QString titolo_esportato(int colonna) const;
 
     Ui::user *ui;
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
     QMenu *menu;
     QLabel *totale, *aziende, *privati, *in_elenco;
     PannelloSituazione *situazione;
+    CodiceAnagrafica riservato;   //codice della scheda nuova
+    QSqlRecord letta;       //la riga del database quando la scheda si e' aperta
     bool modifica;          //la scheda mostra un cliente gia' registrato
 
 signals:

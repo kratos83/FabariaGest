@@ -69,10 +69,11 @@ using StampaComune::percento;
 
 namespace {
 
-QString tr_(const char *testo)
+//Testi da tradurre, nel contesto "riep_agent"
+struct TestiProvvigioni
 {
-    return QApplication::translate("riep_agent", testo);
-}
+    Q_DECLARE_TR_FUNCTIONS(riep_agent)
+};
 
 QString nome_mese(int mese)
 {
@@ -82,8 +83,8 @@ QString nome_mese(int mese)
 
 QString documento(const Provvigioni::Voce &v)
 {
-    const QString tipo = v.conDocumento ? Tipi::nome(v.tipo) : tr_("Fattura eliminata");
-    return tipo+" "+tr_("n. %1").arg(v.numero)+"/"+QString::number(v.anno);
+    const QString tipo = v.conDocumento ? Tipi::nome(v.tipo) : TestiProvvigioni::tr("Fattura eliminata");
+    return tipo+" "+TestiProvvigioni::tr("n. %1").arg(v.numero)+"/"+QString::number(v.anno);
 }
 
 //Anteprima delle provvigioni da ricalcolare: cambiano solo quelle selezionate
@@ -94,17 +95,17 @@ public:
         QDialog(parent),
         differenze(differenze)
     {
-        setWindowTitle(tr_("Ricalcola provvigioni"));
+        setWindowTitle(TestiProvvigioni::tr("Ricalcola provvigioni"));
         resize(1150, 500);
 
-        QLabel *avviso = new QLabel(tr_(
+        QLabel *avviso = new QLabel(TestiProvvigioni::tr(
             "Sono elencate le provvigioni da pagare con un importo diverso da quello calcolato sulla merce "
             "senza IVA e senza spese di trasporto e incasso. Cambiano solo quelle che selezioni; "
             "quelle pagate non vengono toccate."), this);
         avviso->setWordWrap(true);
 
-        tabella = Tabelle::crea({tr_("Agente"), tr_("Documento"), tr_("Cliente"), tr_("Merce senza IVA"),
-                                 tr_("%"), tr_("Importo registrato"), tr_("Importo ricalcolato")}, 2, this);
+        tabella = Tabelle::crea({TestiProvvigioni::tr("Agente"), TestiProvvigioni::tr("Documento"), TestiProvvigioni::tr("Cliente"), TestiProvvigioni::tr("Merce senza IVA"),
+                                 TestiProvvigioni::tr("%"), TestiProvvigioni::tr("Importo registrato"), TestiProvvigioni::tr("Importo ricalcolato")}, 2, this);
         tabella->setSelectionMode(QAbstractItemView::NoSelection);
         for(const Provvigioni::Differenza &d : differenze){
             const Provvigioni::Voce &v = d.voce;
@@ -115,10 +116,10 @@ public:
                 Tabelle::numero(euro(v.importo), v.importo), Tabelle::numero(euro(d.nuovo), d.nuovo)});
         }
 
-        QPushButton *tutte = new QPushButton(tr_("Seleziona tutte"), this);
+        QPushButton *tutte = new QPushButton(TestiProvvigioni::tr("Seleziona tutte"), this);
         QDialogButtonBox *pulsanti = new QDialogButtonBox(this);
-        QPushButton *esegui = pulsanti->addButton(tr_("Ricalcola selezionate"), QDialogButtonBox::AcceptRole);
-        pulsanti->addButton(tr_("Annulla"), QDialogButtonBox::RejectRole);
+        QPushButton *esegui = pulsanti->addButton(TestiProvvigioni::tr("Ricalcola selezionate"), QDialogButtonBox::AcceptRole);
+        pulsanti->addButton(TestiProvvigioni::tr("Annulla"), QDialogButtonBox::RejectRole);
         esegui->setEnabled(false);
 
         QHBoxLayout *sotto = new QHBoxLayout;
@@ -162,10 +163,10 @@ riep_agent::riep_agent(QWidget *parent) :
     QDialog(parent)
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowTitle(tr_("Situazione agenti"));
+    setWindowTitle(TestiProvvigioni::tr("Situazione agenti"));
     resize(1100, 700);
 
-    QLabel *titolo = new QLabel(tr_("Situazione agenti"), this);
+    QLabel *titolo = new QLabel(TestiProvvigioni::tr("Situazione agenti"), this);
     QFont carattere = titolo->font();
     carattere.setPointSize(14);
     carattere.setBold(true);
@@ -183,8 +184,8 @@ riep_agent::riep_agent(QWidget *parent) :
     QHBoxLayout *filtri = new QHBoxLayout;
     filtri->addWidget(titolo);
     filtri->addStretch();
-    const QList<QPair<QString,QComboBox*> > campi{{tr_("Agente"), agente}, {tr_("Anno"), anno},
-                                                  {tr_("Mese"), mese}, {tr_("Stato"), stato}};
+    const QList<QPair<QString,QComboBox*> > campi{{TestiProvvigioni::tr("Agente"), agente}, {TestiProvvigioni::tr("Anno"), anno},
+                                                  {TestiProvvigioni::tr("Mese"), mese}, {TestiProvvigioni::tr("Stato"), stato}};
     for(const QPair<QString,QComboBox*> &campo : campi){
         filtri->addWidget(new QLabel(campo.first, this));
         campo.second->setSizeAdjustPolicy(QComboBox::AdjustToContents);
@@ -192,24 +193,24 @@ riep_agent::riep_agent(QWidget *parent) :
     }
 
     QHBoxLayout *riquadri = new QHBoxLayout;
-    totale = Tabelle::riquadro(riquadri, tr_("Provvigioni"));
-    daPagare = Tabelle::riquadro(riquadri, tr_("Da pagare"));
-    pagate = Tabelle::riquadro(riquadri, tr_("Pagate"));
-    scelte = Tabelle::riquadro(riquadri, tr_("Selezionate"));
+    totale = Tabelle::riquadro(riquadri, TestiProvvigioni::tr("Provvigioni"));
+    daPagare = Tabelle::riquadro(riquadri, TestiProvvigioni::tr("Da pagare"));
+    pagate = Tabelle::riquadro(riquadri, TestiProvvigioni::tr("Pagate"));
+    scelte = Tabelle::riquadro(riquadri, TestiProvvigioni::tr("Selezionate"));
 
     schede = new QTabWidget(this);
-    elenco = Tabelle::crea({tr_("Agente"), tr_("Documento"), tr_("Data"), tr_("Cliente"), tr_("Merce senza IVA"),
-                            tr_("%"), tr_("Provvigione"), tr_("Stato")}, 3, schede);
+    elenco = Tabelle::crea({TestiProvvigioni::tr("Agente"), TestiProvvigioni::tr("Documento"), TestiProvvigioni::tr("Data"), TestiProvvigioni::tr("Cliente"), TestiProvvigioni::tr("Merce senza IVA"),
+                            TestiProvvigioni::tr("%"), TestiProvvigioni::tr("Provvigione"), TestiProvvigioni::tr("Stato")}, 3, schede);
     elenco->setObjectName("elenco");
-    perAgente = Tabelle::crea({tr_("Agente"), tr_("Documenti"), tr_("Merce senza IVA"), tr_("Provvigioni"),
-                               tr_("Pagate"), tr_("Da pagare")}, 0, schede);
+    perAgente = Tabelle::crea({TestiProvvigioni::tr("Agente"), TestiProvvigioni::tr("Documenti"), TestiProvvigioni::tr("Merce senza IVA"), TestiProvvigioni::tr("Provvigioni"),
+                               TestiProvvigioni::tr("Pagate"), TestiProvvigioni::tr("Da pagare")}, 0, schede);
     perAgente->setObjectName("perAgente");
     perAgente->setSelectionMode(QAbstractItemView::SingleSelection);
-    perAgente->setToolTip(tr_("Doppio clic per vedere i documenti dell'agente"));
+    perAgente->setToolTip(TestiProvvigioni::tr("Doppio clic per vedere i documenti dell'agente"));
     elenco->horizontalHeader()->setSortIndicator(2, Qt::DescendingOrder);
     perAgente->horizontalHeader()->setSortIndicator(0, Qt::AscendingOrder);
-    schede->addTab(elenco, tr_("Documenti"));
-    schede->addTab(perAgente, tr_("Per agente"));
+    schede->addTab(elenco, TestiProvvigioni::tr("Documenti"));
+    schede->addTab(perAgente, TestiProvvigioni::tr("Per agente"));
 
     auto pulsante = [this](const QString &testo, const char *icona, const QString &scorciatoia){
         QPushButton *p = new QPushButton(QIcon::fromTheme(icona), testo, this);
@@ -218,21 +219,21 @@ riep_agent::riep_agent(QWidget *parent) :
             p->setShortcut(QKeySequence(scorciatoia));
         return p;
     };
-    segnaPagate = pulsante(tr_("Segna pagate"), "pagato", QString());
+    segnaPagate = pulsante(TestiProvvigioni::tr("Segna pagate"), "pagato", QString());
     segnaPagate->setObjectName("segnaPagate");
-    segnaDaPagare = pulsante(tr_("Segna da pagare"), "nonpagato", QString());
+    segnaDaPagare = pulsante(TestiProvvigioni::tr("Segna da pagare"), "nonpagato", QString());
     segnaDaPagare->setObjectName("segnaDaPagare");
-    QPushButton *ricalcoli = pulsante(tr_("Ricalcola..."), "aggiorna", QString());
+    QPushButton *ricalcoli = pulsante(TestiProvvigioni::tr("Ricalcola..."), "aggiorna", QString());
     ricalcoli->setObjectName("ricalcola");
-    ricalcoli->setToolTip(tr_("Ricalcola le provvigioni da pagare, con anteprima"));
-    soloSelezionate = new QCheckBox(tr_("Solo selezionate"), this);
+    ricalcoli->setToolTip(TestiProvvigioni::tr("Ricalcola le provvigioni da pagare, con anteprima"));
+    soloSelezionate = new QCheckBox(TestiProvvigioni::tr("Solo selezionate"), this);
     soloSelezionate->setObjectName("soloSelezionate");
-    soloSelezionate->setToolTip(tr_("Anteprima e PDF con le sole righe selezionate"));
-    QPushButton *vedi = pulsante(tr_("Anteprima"), "stampa", "Ctrl+P");
+    soloSelezionate->setToolTip(TestiProvvigioni::tr("Anteprima e PDF con le sole righe selezionate"));
+    QPushButton *vedi = pulsante(TestiProvvigioni::tr("Anteprima"), "stampa", "Ctrl+P");
     vedi->setObjectName("anteprima");
-    QPushButton *pdf = pulsante(tr_("Esporta PDF"), "pdf", "Ctrl+D");
+    QPushButton *pdf = pulsante(TestiProvvigioni::tr("Esporta PDF"), "pdf", "Ctrl+D");
     pdf->setObjectName("pdf");
-    QPushButton *esci = pulsante(tr_("Chiudi"), "esci", "Ctrl+E");
+    QPushButton *esci = pulsante(TestiProvvigioni::tr("Chiudi"), "esci", "Ctrl+E");
 
     QHBoxLayout *pulsanti = new QHBoxLayout;
     pulsanti->addWidget(segnaPagate);
@@ -268,7 +269,7 @@ riep_agent::riep_agent(QWidget *parent) :
 
 void riep_agent::riempi_filtri()
 {
-    agente->addItem(tr_("Tutti gli agenti"), QString());
+    agente->addItem(TestiProvvigioni::tr("Tutti gli agenti"), QString());
     for(const QString &nome : Provvigioni::agenti())
         agente->addItem(nome, nome);
 
@@ -277,18 +278,18 @@ void riep_agent::riempi_filtri()
     if(!anni.contains(esercizio))
         anni << esercizio;
     std::sort(anni.begin(), anni.end(), std::greater<int>());
-    anno->addItem(tr_("Tutti gli anni"), 0);
+    anno->addItem(TestiProvvigioni::tr("Tutti gli anni"), 0);
     for(int a : anni)
         anno->addItem(QString::number(a), a);
     anno->setCurrentIndex(anno->findData(esercizio));
 
-    mese->addItem(tr_("Tutti i mesi"), 0);
+    mese->addItem(TestiProvvigioni::tr("Tutti i mesi"), 0);
     for(int m = 1; m <= 12; ++m)
         mese->addItem(nome_mese(m), m);
 
-    stato->addItem(tr_("Tutte"), Provvigioni::Tutte);
-    stato->addItem(tr_("Da pagare"), Provvigioni::DaPagare);
-    stato->addItem(tr_("Pagate"), Provvigioni::Pagate);
+    stato->addItem(TestiProvvigioni::tr("Tutte"), Provvigioni::Tutte);
+    stato->addItem(TestiProvvigioni::tr("Da pagare"), Provvigioni::DaPagare);
+    stato->addItem(TestiProvvigioni::tr("Pagate"), Provvigioni::Pagate);
 }
 
 Provvigioni::Filtro riep_agent::filtro() const
@@ -319,7 +320,7 @@ void riep_agent::lista()
             Tabelle::numero(v.conDocumento ? euro(v.merce) : QString(), v.merce),
             Tabelle::numero(percento(v.percentuale), v.percentuale),
             Tabelle::numero(euro(v.importo), v.importo),
-            new Tabelle::Cella(v.pagata ? tr_("Pagata") : tr_("Da pagare"))});
+            new Tabelle::Cella(v.pagata ? TestiProvvigioni::tr("Pagata") : TestiProvvigioni::tr("Da pagare"))});
     }
     elenco->setSortingEnabled(true);
 
@@ -387,8 +388,8 @@ void riep_agent::segna(bool pagare)
     if(cambiano.isEmpty())
         return;
 
-    const QString domanda = (pagare ? tr_("Segnare come pagate %1 provvigioni, per un totale di %2?")
-                                    : tr_("Riportare da pagare %1 provvigioni, per un totale di %2?"))
+    const QString domanda = (pagare ? TestiProvvigioni::tr("Segnare come pagate %1 provvigioni, per un totale di %2?")
+                                    : TestiProvvigioni::tr("Riportare da pagare %1 provvigioni, per un totale di %2?"))
             .arg(cambiano.size()).arg(euro(Provvigioni::totali(cambiano).totale));
     if(QMessageBox::question(this, "FabariaGest", domanda, QMessageBox::Yes | QMessageBox::No,
                              QMessageBox::No) != QMessageBox::Yes)
@@ -412,7 +413,7 @@ void riep_agent::ricalcola()
     const QList<Provvigioni::Differenza> differenze = Provvigioni::da_ricalcolare();
     if(differenze.isEmpty()){
         QMessageBox::information(this, "FabariaGest",
-                                 tr_("Tutte le provvigioni da pagare hanno l'importo corretto."));
+                                 TestiProvvigioni::tr("Tutte le provvigioni da pagare hanno l'importo corretto."));
         return;
     }
     Ricalcolo finestra(differenze, this);
@@ -433,14 +434,14 @@ QList<Provvigioni::Voce> riep_agent::da_stampare()
     const QList<Provvigioni::Voce> scelte = soloSelezionate->isChecked() ? selezionate() : voci;
     if(scelte.isEmpty())
         QMessageBox::warning(this, "FabariaGest", soloSelezionate->isChecked()
-                             ? tr_("Seleziona le righe da stampare.") : tr_("Non ci sono provvigioni da stampare."));
+                             ? TestiProvvigioni::tr("Seleziona le righe da stampare.") : TestiProvvigioni::tr("Non ci sono provvigioni da stampare."));
     return scelte;
 }
 
 QString riep_agent::periodo() const
 {
     const Provvigioni::Filtro f = filtro();
-    QString testo = f.anno ? QString::number(f.anno) : tr_("Tutti gli anni");
+    QString testo = f.anno ? QString::number(f.anno) : TestiProvvigioni::tr("Tutti gli anni");
     if(f.mese)
         testo = nome_mese(f.mese)+" - "+testo;
     if(f.stato != Provvigioni::Tutte)
@@ -463,7 +464,7 @@ void riep_agent::anteprima()
     printer.setPageOrientation(QPageLayout::Landscape);
     QPrintPreviewDialog preview(&printer, this);
     preview.setWindowFlags(Qt::Window);
-    preview.setWindowTitle(tr_("Anteprima di stampa"));
+    preview.setWindowTitle(TestiProvvigioni::tr("Anteprima di stampa"));
     preview.setWindowIcon(QIcon::fromTheme("anteprima"));
     connect(&preview, &QPrintPreviewDialog::paintRequested, this,
             [this, scelte](QPrinter *p){ stampa(p, scelte); });
@@ -475,8 +476,8 @@ void riep_agent::stampa_pdf()
     const QList<Provvigioni::Voce> scelte = da_stampare();
     if(scelte.isEmpty())
         return;
-    QString file = QFileDialog::getSaveFileName(this, tr_("Esporta PDF"), "situazione_agenti.pdf",
-                                                tr_("Pdf Files(*.pdf);;Tutti i file(*.*)"));
+    QString file = QFileDialog::getSaveFileName(this, TestiProvvigioni::tr("Esporta PDF"), "situazione_agenti.pdf",
+                                                TestiProvvigioni::tr("Pdf Files(*.pdf);;Tutti i file(*.*)"));
     //Annullando non si stampa nulla: senza nome del file la stampa andrebbe su carta
     if(file.isEmpty())
         return;

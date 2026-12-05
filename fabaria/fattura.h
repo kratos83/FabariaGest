@@ -58,6 +58,7 @@
 
 
 class ElencoDocumento;
+class ElencoLimitato;
 
 namespace Ui {
 class fattura;
@@ -79,7 +80,6 @@ public slots:
     void nuova_fattura_vendita_prodotti();
     void lista_prodotti();
     void stampa_fat();
-    void preview_view(QPrinter *);
     void elimina_fattura();
     void elimina_riga();
     void vis_dati_fattura_prodotti();
@@ -96,7 +96,7 @@ public slots:
     void update_all_email(double id, QString fileName);
 
 private:
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
     ElencoDocumento *elenco_documento;
     dialog_fattura *dg;
     QAction *esporta_fattura,*esporta_pdf,*send_mail;

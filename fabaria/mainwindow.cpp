@@ -307,6 +307,8 @@ void MainWindow::reload_all()
 
 void MainWindow::gest_scadenze()
 {
+    if(gia_aperta<scadenze>())
+        return;
     sc_fatt = new scadenze(this);
     sc_fatt->setWindowModality(Qt::WindowModal);
 
@@ -332,7 +334,11 @@ void MainWindow::gest_ricalcolo()
 
 void MainWindow::apri_scadenza(int id)
 {
-    gest_scadenze();
+    //Dalla pagina iniziale si va alla gestione, gia' aperta o no, senza avvisi
+    if(scadenze *aperta = gia_aperta<scadenze>(false))
+        sc_fatt = aperta;
+    else
+        gest_scadenze();
     sc_fatt->mostra(id);
 }
 
@@ -550,6 +556,8 @@ void MainWindow::vis_scarico_magazzino()
 }
 
 void MainWindow::gest_fattura_v(){
+    if(gia_aperta<fattura>())
+        return;
     fattura *fatt_v = new fattura(this);
     QMdiSubWindow *ws_fa = new QMdiSubWindow(this,Qt::FramelessWindowHint);
     ws_fa->setWidget(fatt_v);
@@ -707,6 +715,8 @@ void MainWindow::gest_iva(){
 }
 
 void MainWindow::gest_fatt_acq(){
+    if(gia_aperta<fatt_acq>())
+        return;
 
     fatt = new fatt_acq(this);
     fatt->setWindowModality(Qt::WindowModal);
@@ -721,6 +731,8 @@ void MainWindow::gest_fatt_acq(){
 }
 
 void MainWindow::gest_fornitori(){
+    if(gia_aperta<fornitori>())
+        return;
 
     forn = new fornitori(this);
     apri_riepilogo(forn);
@@ -729,6 +741,8 @@ void MainWindow::gest_fornitori(){
 
 void MainWindow::onclienti()
 {
+    if(gia_aperta<user>())
+        return;
     apri_riepilogo(new user(this));
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura utenti...."));
 }
@@ -737,6 +751,8 @@ void MainWindow::onclienti()
 
 void MainWindow::onarticoli()
 {
+    if(gia_aperta<articoli>())
+        return;
     art = new articoli(this);
     apri_riepilogo(art);
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura anagrafica prodotti...."));
@@ -772,6 +788,8 @@ void MainWindow::gest_misure()
 
 void MainWindow::gest_dist_riba()
 {
+    if(gia_aperta<distinta_riba>())
+        return;
     riba = new distinta_riba(this);
     riba->setWindowModality(Qt::WindowModal);
     QMdiSubWindow *sub_riba = new QMdiSubWindow(this,Qt::FramelessWindowHint);
@@ -804,6 +822,8 @@ void MainWindow::gest_sel_anno()
 
 void MainWindow::gest_preventivi()
 {
+    if(gia_aperta<preventivi>())
+        return;
     prev = new preventivi(this);
     prev->setWindowModality(Qt::WindowModal);
     QMdiSubWindow *sub_prev = new QMdiSubWindow(this,Qt::FramelessWindowHint);
@@ -823,6 +843,8 @@ void MainWindow::gest_listini()
 
 void MainWindow::gest_ordini()
 {
+    if(gia_aperta<ordine>())
+        return;
     ord_acq_ven = new ordine(this);
     ord_acq_ven->setWindowModality(Qt::WindowModal);
     QMdiSubWindow *sub_ordini = new QMdiSubWindow(this,Qt::FramelessWindowHint);
@@ -836,6 +858,8 @@ void MainWindow::gest_ordini()
 
 void MainWindow::gest_ddt()
 {
+    if(gia_aperta<ddt>())
+        return;
     m_ddt = new ddt(this);
     m_ddt->setWindowModality(Qt::WindowModal);
     QMdiSubWindow *sub_ddt = new QMdiSubWindow(this,Qt::FramelessWindowHint);
@@ -849,6 +873,8 @@ void MainWindow::gest_ddt()
 
 void MainWindow::vis_storico_mail()
 {
+    if(gia_aperta<lista_invio_mail>())
+        return;
     lista_email = new lista_invio_mail(this);
     lista_email->setWindowModality(Qt::WindowModal);
     QMdiSubWindow *sub_email = new QMdiSubWindow(this,Qt::FramelessWindowHint);
@@ -862,8 +888,32 @@ void MainWindow::vis_storico_mail()
 
 void MainWindow::gest_statistiche()
 {
+    if(gia_aperta<statistiche>())
+        return;
     apri_riepilogo(new statistiche(this));
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura statistiche"));
+}
+
+QList<QWidget*> MainWindow::schermate_aperte() const
+{
+    QList<QWidget*> aperte;
+    for(QMdiSubWindow *sub : mdiArea->subWindowList())
+        //Una schermata appena chiusa puo' esserci ancora, nascosta
+        if(sub->widget() && !sub->widget()->isHidden())
+            aperte << sub->widget();
+    return aperte;
+}
+
+void MainWindow::porta_davanti(QWidget *schermata, bool avvisa)
+{
+    QMdiSubWindow *sub = qobject_cast<QMdiSubWindow*>(schermata->parentWidget());
+    if(!sub)
+        return;
+    mdiArea->setActiveSubWindow(sub);
+    sub->showMaximized();
+    if(avvisa)
+        QMessageBox::information(this,"FabariaGest",qApp->translate("MainWindow",
+                "Questa schermata è già aperta: si continua in quella, senza aprirne un'altra."));
 }
 
 //Le schermate di riepilogo occupano l'area di lavoro
@@ -891,6 +941,8 @@ void MainWindow::gest_registro_iva()
 
 void MainWindow::gest_agenti()
 {
+    if(gia_aperta<agenti>())
+        return;
     prov_agent = new agenti(this);
     apri_riepilogo(prov_agent);
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura anagrafica agenti"));
@@ -898,6 +950,8 @@ void MainWindow::gest_agenti()
 
 void MainWindow::gest_riep_agenti()
 {
+    if(gia_aperta<riep_agent>())
+        return;
     apri_riepilogo(new riep_agent(this));
     QMainWindow::statusBar()->showMessage(qApp->translate("MainWindow","Apertura situazione agenti"));
 }

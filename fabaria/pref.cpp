@@ -154,7 +154,11 @@ void pref::readsettings(){
     spinApplicationFontSize->setValue(appfnt.pixelSize());
 
     //Lingua
-    comboBoxLingua->setCurrentText(getPreferenzeSql("LinguaMadre").toString());
+    //Senza una scelta salvata vale la lingua del sistema, come all'avvio
+    QString lingua = getPreferenzeSql("LinguaMadre").toString();
+    if(lingua.isEmpty())
+        lingua = QLocale::system().language() == QLocale::Italian ? "Italian" : "English";
+    comboBoxLingua->setCurrentText(lingua);
 
     QPixmap px = images.getPixmap();
     imagePixmapItem = imageScene->addPixmap(px);

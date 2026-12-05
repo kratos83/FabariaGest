@@ -39,19 +39,21 @@
 **
 ****************************************************************************/
 #include "elenco_documento.h"
+#include "aggiornamento_elenchi.h"
 
 #include "databasesql.h"
 #include "defines.h"
+#include "elenco_limitato.h"
 #include "scheda_comune.h"
 #include "stampa_comune.h"
 #include "tabelle.h"
 #include "tipi_documento.h"
 
 #include <QComboBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QShortcut>
 #include <QSqlRecord>
-#include <QSqlTableModel>
 #include <QStyledItemDelegate>
 #include <QTableView>
 #include <QVBoxLayout>
@@ -95,7 +97,7 @@ QString condizione_tipo(const QString &colonna, const QString &testo)
 // Ricerca
 //-------------------------------------------------------------------------
 
-ElencoDocumento::ElencoDocumento(const Documenti::Famiglia &famiglia, const Parti &parti, QSqlTableModel *modello,
+ElencoDocumento::ElencoDocumento(const Documenti::Famiglia &famiglia, const Parti &parti, ElencoLimitato *modello,
                                  QWidget *schermata)
     : QObject(schermata), famiglia(famiglia), parti(parti), modello(modello),
       pannello(new PannelloDocumento(famiglia, schermata))
@@ -105,11 +107,21 @@ ElencoDocumento::ElencoDocumento(const Documenti::Famiglia &famiglia, const Part
     parti.ambito->clear();
     parti.ambito->addItems({tr("Tutti i campi"), tr("Numero"), tr("Cliente o fornitore"), tr("Tipo")});
 
-    auto cerca = [this](){ this->modello->setFilter(condizione()); };
-    connect(parti.cerca, &QLineEdit::textChanged, this, cerca);
-    connect(parti.ambito, QOverload<int>::of(&QComboBox::currentIndexChanged), this, cerca);
+    avviso = new QLabel(schermata);
+    avviso->setWordWrap(true);
+    avviso->hide();
+    parti.dettaglio->addWidget(avviso);
+    //Prima che la tabella abbia il modello, per non leggere l'elenco due volte
+    parti.tabella->horizontalHeader()->setSortIndicator(0, Qt::DescendingOrder);
+    parti.tabella->setSortingEnabled(true);
+
+    SchedaComune::quandoSiSmette(parti.cerca, [this](){ this->modello->filtra(condizione()); });
+    connect(parti.ambito, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [this](){ this->modello->filtra(condizione()); });
     //Cambiando l'elenco non resta scelto un documento che non si vede
     connect(modello, &QAbstractItemModel::modelReset, this, [this](){ deseleziona(); });
+    connect(modello, &QAbstractItemModel::modelReset, this, [this](){ aggiorna_avviso(); },
+            Qt::QueuedConnection);
 
     auto *scorciatoia = new QShortcut(QKeySequence(tr("Ctrl+F")), schermata);
     connect(scorciatoia, &QShortcut::activated, this, [parti](){
@@ -150,6 +162,22 @@ QString ElencoDocumento::condizione() const
     return anno+" AND "+ricerca;
 }
 
+void ElencoDocumento::rileggi()
+{
+    const QHeaderView *testata = parti.tabella->horizontalHeader();
+    modello->setSort(testata->sortIndicatorSection(), testata->sortIndicatorOrder());
+    modello->filtra(condizione());
+}
+
+void ElencoDocumento::aggiorna_avviso()
+{
+    const bool tagliato = modello->rowCount() >= ElencoLimitato::Massimo;
+    if(tagliato)
+        avviso->setText(tr("Documenti in elenco: %1. Gli altri si trovano con la ricerca.")
+                        .arg(modello->inElenco(!parti.cerca->text().trimmed().isEmpty())));
+    avviso->setVisible(tagliato);
+}
+
 void ElencoDocumento::collega()
 {
     //Testata delle colonne e importi
@@ -165,12 +193,27 @@ void ElencoDocumento::collega()
     if(collegato)
         return;
     collegato = true;
-    connect(parti.tabella->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
-            [this](const QModelIndex &corrente){
-        if(corrente.isValid())
-            scegli(corrente.row());
-        else
+    //Conta la riga selezionata, non quella che la tabella rende "corrente" prendendo il fuoco
+    connect(parti.tabella->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this](){
+        const QModelIndexList scelte = parti.tabella->selectionModel()->selectedIndexes();
+        if(scelte.isEmpty())
             deseleziona();
+        else
+            scegli(scelte.first().row());
+    });
+}
+
+void ElencoDocumento::sorveglia(std::function<void()> totali)
+{
+    AggiornamentoElenchi::elenco(parti.tabella, {famiglia.testata, famiglia.dettaglio, famiglia.articoli},
+                                 [this, totali](){
+        const QString numero = parti.numero->text();
+        deseleziona();
+        modello->select();
+        SchedaComune::leggiTutto(modello);
+        totali();
+        if(!numero.isEmpty())
+            SchedaComune::seleziona(parti.tabella, 0, numero);
     });
 }
 

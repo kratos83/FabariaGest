@@ -39,6 +39,9 @@
 **
 ****************************************************************************/
 #include "scheda_comune.h"
+#include "elenco_limitato.h"
+#include "stampa_comune.h"
+#include "esportazione.h"
 #include "carico_mag.h"
 #include "itdelegato.h"
 #include "print.h"
@@ -57,7 +60,19 @@ carico_mag::carico_mag(QWidget *parent) :
     setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowTitle(qApp->translate("carico_mag","Carico magazzino"));
-    mod_grid = new QSqlRelationalTableModel();
+    mod_grid = new ElencoLimitato(this);
+    //Prima che la tabella abbia il modello, per non leggere l'elenco due volte
+    tab_view->horizontalHeader()->setSortIndicator(0, Qt::AscendingOrder);
+    tab_view->setSortingEnabled(true);
+    tab_view->horizontalHeader()->setResizeContentsPrecision(50);
+    mod_grid->collegaRicerca(ricerca_rapida, conteggio,
+            {"cod_articolo","codbarre","nome_articolo","descrizione","categoria"},
+            {"cod_articolo","codbarre","nome_articolo","descrizione","categoria","unita","codice_listino",
+             "numero_lotto","addMagazzino"});
+    connect(new QShortcut(QKeySequence(tr("Ctrl+F")), this), &QShortcut::activated, this, [this](){
+        ricerca_rapida->setFocus();
+        ricerca_rapida->selectAll();
+    });
     connect(tab_view,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
     //Esco dalla finestra di dialogo
     connect(pushButton,SIGNAL(clicked()),this,SLOT(close()));
@@ -83,14 +98,12 @@ carico_mag::carico_mag(QWidget *parent) :
     quan_art();
     lista_prodotti();
     totale_magazzino();
-    SchedaComune::ricercaRapida(this,tab_view);
 }
 
 
 void carico_mag::lista_prodotti()
 {
     mod_grid->setTable("carico_magazzino");
-    mod_grid->select();
     mod_grid->setHeaderData(0, Qt::Horizontal, qApp->translate("carico_mag","ID"));
     mod_grid->setHeaderData(1, Qt::Horizontal, qApp->translate("carico_mag","Codice a barre."));
     mod_grid->setHeaderData(2, Qt::Horizontal, qApp->translate("carico_mag","Prodotto."));
@@ -110,11 +123,13 @@ void carico_mag::lista_prodotti()
     mod_grid->setHeaderData(18,Qt::Horizontal,qApp->translate("carico_mag","Magazzino"));
     tab_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_view->setSortingEnabled(true);
     tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tab_view->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tab_view->verticalHeader()->hide();
     tab_view->setModel(mod_grid);
+    mod_grid->setSort(tab_view->horizontalHeader()->sortIndicatorSection(),
+                      tab_view->horizontalHeader()->sortIndicatorOrder());
+    mod_grid->rileggi();
     tab_view->setColumnHidden(12,true);
     tab_view->setColumnHidden(15,true);
     tab_view->setAlternatingRowColors(true);
@@ -157,8 +172,7 @@ void carico_mag::quan_art()
     QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(quantita) from carico_magazzino");
 
     if(query.next()){
-        double text = query.value(0).toInt();
-        quan->setText(QString::fromUtf8("N°  ")+QString::number(text));
+        quan->setText(QString::fromUtf8("N°  ")+StampaComune::numero(query.value(0)));
     }
     else{
         QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("carico_mag","Impossibile instanziare la quantità di articoli non presenti in magazzino...").toStdString().c_str()));
@@ -170,8 +184,7 @@ void carico_mag::totale_magazzino()
     QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(totale) from carico_magazzino");
 
     if(query.next()){
-        double prezzo = query.value(0).toDouble();
-        tot_car->setText(QString::fromUtf8("\u20AC")+" "+QString::number(prezzo,'f',2));
+        tot_car->setText(StampaComune::euro(query.value(0)));
     }
     else{
         QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("carico_mag","Impossibile instanziare il prezzo totale degli articoli non presenti in magazzino...").toStdString().c_str()));
@@ -180,30 +193,19 @@ void carico_mag::totale_magazzino()
 
 void carico_mag::esporta_csv()
 {
-    if(tab_view->selectionModel()->currentIndex().isValid()){
-        esportaCSV("carico_mag",tab_view,mod_grid);     
-    }
-    else{
-    QMessageBox::warning(this,"FabariaGest",qApp->translate("carico_mag","Selezionare una riga da esportare in csv..."));
-    }
+    QList<int> colonne;
+    for(int c = 0; c < mod_grid->columnCount(); ++c)
+        if(!tab_view->isColumnHidden(c))
+            colonne << c;
+    Esportazione::csv(this, mod_grid, colonne, Esportazione::titoli(mod_grid));
 }
 
 void carico_mag::esporta_pdf()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("carico_mag","Esporta PDF"),
-                                                    "*.pdf", qApp->translate("carico_mag","Pdf Files(*.pdf);;Tutti i file(*.*)"));
-
-    if (fileName.length() != 0) {
-            // Aggiunge estensione alla fine del file se non c'è
-            if (fileName.indexOf(".pdf") < 0) {
-                fileName += ".pdf";
-            }
-    }
-    if(!fileName.isEmpty()){
-       QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setOutputFileName(fileName);
-       print_carico(printer);
-    }
+    Esportazione::pdf(this, mod_grid, [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.stampa_carico(p, righe);
+    });
 }
 
 void carico_mag::elimina()
@@ -249,27 +251,16 @@ void carico_mag::elimina_riga_prodotti()
 
 void carico_mag::stampa_carico()
 {
-    //Aggiornamento query
-   QPrinter printer(QPrinter::HighResolution);
-   QPrintPreviewDialog preview(&printer);
-   preview.setWindowFlags(Qt::Window);
-   preview.setWindowTitle(qApp->translate("carico_mag","Anteprima di stampa."));
-   QIcon icon;
-   icon = QIcon::fromTheme("anteprima");
-   preview.setWindowIcon(icon);
-   connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(print_carico(QPrinter*)));
-   preview.exec();
-}
-
-void carico_mag::print_carico(QPrinter *printer)
-{
-    Stampe stampe;
-    stampe.stampa_carico(printer, mod_grid);
+    Esportazione::anteprima(this, mod_grid, qApp->translate("carico_mag","Anteprima di stampa."),
+                            [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.stampa_carico(p, righe);
+    });
 }
 
 void carico_mag::esporta_excel()
 {
-    esportaExcelDefine("carico_mag",mod_grid);
+    Esportazione::excel(this, mod_grid, Esportazione::titoli(mod_grid));
 }
 
 carico_mag::~carico_mag()

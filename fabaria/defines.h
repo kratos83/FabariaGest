@@ -241,9 +241,7 @@ static QScreen *screenFromWidget(const QWidget *widget)
     return QGuiApplication::primaryScreen();
 }
 
-void esportaCSV(QString m_tarns, QTableView *table, QSqlQueryModel *model);
 
-void esportaExcelDefine(QString m_trans, QSqlQueryModel *model);
 };
 
 

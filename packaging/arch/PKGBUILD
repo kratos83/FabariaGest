@@ -8,7 +8,7 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/kratos83/FabariaGest"
 license=('LGPL-3.0-only' 'MIT')
 depends=('qt5-base' 'qt5-declarative' 'qt5-svg' 'mariadb-libs' 'mariadb-clients' 'unzip')
-makedepends=('cmake')
+makedepends=('cmake' 'qt5-tools')
 optdepends=('mariadb: database su questo computer')
 # Le librerie del programma stanno nella sua cartella
 options=('!debug')

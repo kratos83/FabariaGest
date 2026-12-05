@@ -42,6 +42,7 @@
 #ifndef MAGAZZINO_H
 #define MAGAZZINO_H
 
+#include "numeri_riservati.h"
 #include <QDialog>
 #include <QtWidgets>
 #include <QtSql>
@@ -79,6 +80,12 @@ private:
 
 signals:
     void add_magazzino();
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"magazzino"};   //codice della scheda nuova
 };
 
 #endif // MAGAZZINO_H

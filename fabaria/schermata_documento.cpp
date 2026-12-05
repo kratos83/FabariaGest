@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "schermata_documento.h"
+#include "aggiornamento_elenchi.h"
 #include "databasesql.h"
 #include "defines.h"
 #include "fornitori.h"
@@ -47,6 +48,7 @@
 #include "LineEditDelegate.h"
 #include "magazzino.h"
 #include "queryexception.h"
+#include "scheda_comune.h"
 #include "settingsmanager.h"
 #include "tema.h"
 #include "tipi_documento.h"
@@ -68,6 +70,9 @@
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QSignalBlocker>
+#include <QStandardItemModel>
+#include <QTimer>
 #include <QSqlRelationalTableModel>
 #include <QTableView>
 #include <QTextEdit>
@@ -91,8 +96,28 @@ SchermataDocumento::SchermataDocumento(QWidget *parent) :
     QDialog(parent),
     mod_grid(nullptr),
     notaDiCredito(false),
-    annoDocumento(0)
+    annoDocumento(0),
+    numeroPrenotato(0)
 {
+}
+
+SchermataDocumento::~SchermataDocumento()
+{
+    rilascia();
+}
+
+void SchermataDocumento::rilascia()
+{
+    if(!bloccoPreso.isEmpty())
+        DatabaseSql::sblocca(bloccoPreso);
+    bloccoPreso.clear();
+    numeroPrenotato = 0;
+}
+
+void SchermataDocumento::done(int esito)
+{
+    rilascia();
+    QDialog::done(esito);
 }
 
 void SchermataDocumento::prepara(const Documenti::Famiglia &famigliaSchermata, const Campi &campiSchermata)
@@ -170,6 +195,7 @@ void SchermataDocumento::prepara(const Documenti::Famiglia &famigliaSchermata, c
         campi.nuovoFornitore->setToolTip(tr("Inserisci fornitore"));
         connect(campi.nuovoFornitore, &QAbstractButton::clicked, this, &SchermataDocumento::nuovo_fornitore);
     }
+    prepara_ricerca_intestatario();
     connect(campi.intestatario, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &SchermataDocumento::mostra_intestatario);
     if(campi.tipoIntestatario){
@@ -178,6 +204,10 @@ void SchermataDocumento::prepara(const Documenti::Famiglia &famigliaSchermata, c
                 this, &SchermataDocumento::filtra_intestatari);
     }
     filtra_intestatari();
+    //Clienti e fornitori inseriti da altre postazioni compaiono senza riaprire il documento
+    new AggiornamentoElenchi(campi.intestatario, {"clienti", "fornitori"},
+                             [this](){ return ricarica_intestatari(); });
+    connect(campi.numero, &QLineEdit::editingFinished, this, &SchermataDocumento::numero_confermato);
 
     lista_prodotti();
 }
@@ -206,10 +236,21 @@ int SchermataDocumento::numero() const
 // Apertura di un documento
 //-------------------------------------------------------------------------
 
-void SchermataDocumento::nuovo()
+bool SchermataDocumento::nuovo()
 {
+    rilascia();
     annoDocumento = Documenti::esercizio();
-    campi.numero->setText(QString::number(Documenti::prossimo_numero(famiglia, annoDocumento)));
+    try{
+        numeroPrenotato = Documenti::riserva_numero(famiglia, annoDocumento);
+    }
+    catch(const FabariaException &e)
+    {
+        Defines::segnalaErrore(e.what());
+        return false;
+    }
+    bloccoPreso = Documenti::blocco(famiglia, numeroPrenotato, annoDocumento);
+    campi.numero->setReadOnly(false);
+    campi.numero->setText(QString::number(numeroPrenotato));
 
     righeIniziali.clear();
     for(const Riga &riga : righe_presenti())
@@ -218,6 +259,83 @@ void SchermataDocumento::nuovo()
     lista_prodotti();
     formatta_num();
     documento_cambiato();
+    //Righe rimaste da una finestra chiusa senza avvisare, per esempio per un blocco del computer
+    if(!righeIniziali.isEmpty())
+        QMessageBox::information(this, "FabariaGest",
+                tr("Il numero %1 era rimasto in sospeso e ha gia' delle righe: controllarle.").arg(numero()));
+    return true;
+}
+
+bool SchermataDocumento::prendi(int numeroDocumento)
+{
+    rilascia();
+    const int anno = Documenti::esercizio();
+    const QString nome = Documenti::blocco(famiglia, numeroDocumento, anno);
+    if(!DatabaseSql::blocca(nome)){
+        QMessageBox::warning(parentWidget(), "FabariaGest",
+                tr("Il documento n. %1 e' aperto su un'altra postazione: si potra' modificare "
+                   "quando sara' chiuso.").arg(numeroDocumento));
+        return false;
+    }
+    if(!Documenti::esiste(famiglia.testata, numeroDocumento, anno)
+            && !Documenti::esiste(famiglia.dettaglio, numeroDocumento, anno)){
+        DatabaseSql::sblocca(nome);
+        QMessageBox::warning(parentWidget(), "FabariaGest",
+                tr("Il documento n. %1 non esiste piu': e' stato eliminato.").arg(numeroDocumento));
+        return false;
+    }
+    bloccoPreso = nome;
+    campi.numero->setReadOnly(true);
+    return true;
+}
+
+bool SchermataDocumento::numero_confermato()
+{
+    if(numeroPrenotato <= 0 || numero() == numeroPrenotato)
+        return true;
+
+    const int scelto = numero();
+    const QString nome = Documenti::blocco(famiglia, scelto, annoDocumento);
+    QString motivo;
+    if(scelto <= 0)
+        motivo = tr("Il numero del documento non e' valido.");
+    else if(DatabaseSql::selectQueryExec("select id from "+famiglia.articoli+" where id=? and anno_ins=?",
+                                         QVariantList() << numeroPrenotato << annoDocumento).next())
+        motivo = tr("Il numero non si puo' piu' cambiare: il documento ha gia' delle righe.");
+    else if(Documenti::esiste(famiglia.testata, scelto, annoDocumento)
+            || Documenti::esiste(famiglia.dettaglio, scelto, annoDocumento))
+        motivo = tr("Il numero %1 e' gia' usato.").arg(scelto);
+    else if(!DatabaseSql::blocca(nome))
+        motivo = tr("Il numero %1 e' in uso su un'altra postazione.").arg(scelto);
+
+    if(motivo.isEmpty()){
+        try{
+            DatabaseSql::Transazione transazione;
+            Documenti::togli_sospeso(famiglia, numeroPrenotato, annoDocumento);
+            Documenti::segna_sospeso(famiglia, scelto, annoDocumento);
+            transazione.conferma();
+        }
+        catch(const FabariaException &e)
+        {
+            DatabaseSql::sblocca(nome);
+            motivo = QString::fromUtf8(e.what());
+        }
+    }
+    if(!motivo.isEmpty()){
+        campi.numero->setText(QString::number(numeroPrenotato));
+        QMessageBox::warning(this, "FabariaGest", motivo);
+        return false;
+    }
+
+    DatabaseSql::sblocca(bloccoPreso);
+    bloccoPreso = nome;
+    numeroPrenotato = scelto;
+    righeIniziali.clear();
+    for(const Riga &riga : righe_presenti())
+        righeIniziali << chiave(riga);
+    lista_prodotti();
+    documento_cambiato();
+    return true;
 }
 
 bool SchermataDocumento::carica(int numeroDocumento)
@@ -312,14 +430,14 @@ void SchermataDocumento::filtra_intestatari()
 }
 
 //Ogni voce porta con se' l'ID in anagrafica
-void SchermataDocumento::elenco_intestatari()
+QList<QPair<QVariant,QString> > SchermataDocumento::intestatari(const QString &condizione, int quanti) const
 {
-    QComboBox *casella = campi.intestatario;
-    casella->clear();
-
-    QSqlQuery query = DatabaseSql::selectQueryExec(a_fornitore()
-            ? "select id,ragione_sociale from fornitori order by id"
-            : "select id,nome,cognome,denominazione from clienti order by id");
+    const QString dove = condizione.isEmpty() ? QString() : " where "+condizione;
+    QSqlQuery query = DatabaseSql::selectQueryExec((a_fornitore()
+            ? "select id,ragione_sociale from fornitori"+dove
+            : "select id,nome,cognome,denominazione from clienti"+dove)
+            +" order by id limit "+QString::number(quanti));
+    QList<QPair<QVariant,QString> > trovati;
     while(query.next()){
         QString nome = query.value(1).toString();
         if(!a_fornitore()){
@@ -327,14 +445,84 @@ void SchermataDocumento::elenco_intestatari()
             if(nome.trimmed().isEmpty())
                 nome = query.value(3).toString();
         }
-        casella->addItem(nome, query.value(0));
+        trovati << qMakePair(query.value(0), nome);
     }
+    return trovati;
+}
 
-    if(casella->isEditable()){
-        QCompleter *suggerimenti = new QCompleter(casella->model(), casella);
-        suggerimenti->setCaseSensitivity(Qt::CaseInsensitive);
-        suggerimenti->setCompletionMode(QCompleter::PopupCompletion);
-        casella->setCompleter(suggerimenti);
+//Nella tendina stanno le prime voci; le altre si trovano scrivendo
+void SchermataDocumento::elenco_intestatari()
+{
+    QComboBox *casella = campi.intestatario;
+    casella->clear();
+    for(const QPair<QVariant,QString> &voce : intestatari(QString(), 200))
+        casella->addItem(voce.second, voce.first);
+}
+
+void SchermataDocumento::prepara_ricerca_intestatario()
+{
+    QComboBox *casella = campi.intestatario;
+    if(!casella->isEditable())
+        return;
+    //Un nome scritto a mano non diventa una voce senza codice
+    casella->setInsertPolicy(QComboBox::NoInsert);
+    casella->setCompleter(nullptr);
+    casella->lineEdit()->setPlaceholderText(tr("Scrivi per cercare"));
+
+    suggerimentiNomi = new QStandardItemModel(casella);
+    completatoreNomi = new QCompleter(suggerimentiNomi, casella);
+    completatoreNomi->setCaseSensitivity(Qt::CaseInsensitive);
+    //Le voci sono gia' quelle trovate dalla ricerca
+    completatoreNomi->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
+    casella->lineEdit()->setCompleter(completatoreNomi);
+    connect(completatoreNomi, QOverload<const QModelIndex &>::of(&QCompleter::activated), this,
+            [this](const QModelIndex &scelta){
+        scegli_intestatario(scelta.data(Qt::UserRole), scelta.data(Qt::DisplayRole).toString());
+    });
+
+    QTimer *attesa = new QTimer(casella);
+    attesa->setSingleShot(true);
+    attesa->setInterval(300);
+    connect(casella->lineEdit(), &QLineEdit::textEdited, attesa, QOverload<>::of(&QTimer::start));
+    connect(attesa, &QTimer::timeout, this, &SchermataDocumento::suggerisci_intestatari);
+    connect(casella->lineEdit(), &QLineEdit::editingFinished, this, &SchermataDocumento::conferma_intestatario);
+}
+
+void SchermataDocumento::suggerisci_intestatari()
+{
+    QComboBox *casella = campi.intestatario;
+    const QString scritto = casella->currentText();
+    suggerimentiNomi->clear();
+    if(!casella->hasFocus() || scritto.trimmed().isEmpty())
+        return;
+    const QStringList colonne = a_fornitore() ? QStringList{"ragione_sociale","part_iva","cod_fiscale"}
+                                              : QStringList{"nome","cognome","denominazione","part_iva","cod_fisc"};
+    for(const QPair<QVariant,QString> &voce : intestatari(SchedaComune::condizioneRicerca(colonne, scritto), 50)){
+        QStandardItem *riga = new QStandardItem(voce.second);
+        riga->setData(voce.first, Qt::UserRole);
+        suggerimentiNomi->appendRow(riga);
+    }
+    if(suggerimentiNomi->rowCount() > 0)
+        completatoreNomi->complete();
+}
+
+//Un nome scritto per intero vale come scelto; uno che non c'e' resta senza codice
+void SchermataDocumento::conferma_intestatario()
+{
+    QComboBox *casella = campi.intestatario;
+    const QString scritto = casella->currentText();
+    if(scritto == casella->itemText(casella->currentIndex()))
+        return;
+    const QString nome = Defines::testoSql(scritto.trimmed());
+    const QList<QPair<QVariant,QString> > uguali = scritto.trimmed().isEmpty()
+            ? QList<QPair<QVariant,QString> >()
+            : intestatari(a_fornitore() ? "ragione_sociale='"+nome+"'"
+                                        : "(denominazione='"+nome+"' or trim(concat_ws(' ',nome,cognome))='"+nome+"')", 1);
+    if(!uguali.isEmpty())
+        scegli_intestatario(uguali.first().first, uguali.first().second);
+    else{
+        casella->setCurrentIndex(-1);
+        casella->setEditText(scritto);
     }
 }
 
@@ -395,6 +583,29 @@ QVariant SchermataDocumento::id_cliente() const
 QVariant SchermataDocumento::id_fornitore() const
 {
     return a_fornitore() ? campi.intestatario->currentData() : QVariant();
+}
+
+bool SchermataDocumento::ricarica_intestatari()
+{
+    QComboBox *casella = campi.intestatario;
+    //Mentre si sta scegliendo si rimanda
+    if(casella->hasFocus())
+        return false;
+    const QSignalBlocker blocco(casella);
+    const int voce = casella->currentIndex();
+    const QVariant id = casella->currentData();
+    const QString nome = casella->currentText();
+    elenco_intestatari();
+    if(voce < 0){
+        casella->setCurrentIndex(-1);
+        if(casella->isEditable())
+            casella->setEditText(nome);
+    }
+    else if(id.isValid())
+        scegli_intestatario(id, nome);
+    else
+        scegli(casella, nome);
+    return true;
 }
 
 void SchermataDocumento::nuovo_cliente()
@@ -540,6 +751,8 @@ void SchermataDocumento::formatta_num()
 
 void SchermataDocumento::apri_articolo(const QSqlRecord &riga)
 {
+    if(!numero_confermato())
+        return;
     InserisciArticolo *finestra = new InserisciArticolo(documento(), this);
     finestra->setAttribute(Qt::WA_DeleteOnClose);
     finestra->setWindowTitle(finestra->windowTitle()+" - "+Tipi::nome(codiceTipo));
@@ -591,6 +804,8 @@ void SchermataDocumento::elimina_riga()
 
 void SchermataDocumento::importa()
 {
+    if(!numero_confermato())
+        return;
     const QString colonne = tr("ID\nCodice articolo\nCodice a barre\nNome prodotto\nDescrizione\nUnità di misura\n"
                                "Prezzo unitario\nPrezzo senza iva\nPrezzo con iva\nAliquota IVA\n"
                                "Quantità\nSconto\nTotale\nAnno inserimento\nListino\nCategoria\n"
@@ -617,6 +832,8 @@ void SchermataDocumento::importa()
 
 void SchermataDocumento::addRow()
 {
+    if(!numero_confermato())
+        return;
     if(settingsManager->generalValue("Magazzino/nome",QVariant()).toString().isEmpty()){
         QMessageBox::warning(this,"FabariaGest",tr("Devi creare almeno un deposito magazzino"));
         Magazzino *magazzino = new Magazzino(this);
@@ -707,11 +924,14 @@ void SchermataDocumento::salva_riga_griglia()
 bool SchermataDocumento::invia_griglia(const std::function<bool()> &seguito)
 {
     bool salvato = false;
+    QString errore;
     try{
         DatabaseSql::Transazione transazione;
         if(!mod_grid->submitAll())
-            QMessageBox::warning(this,"FabariaGest",tr("Errore nel database: %1").arg(mod_grid->lastError().text()));
+            errore = tr("Errore nel database: %1").arg(mod_grid->lastError().text());
         else if(!seguito || seguito()){
+            //Le righe le scrive il modello: le altre postazioni vanno avvisate da qui
+            DatabaseSql::segnaModifica(famiglia.articoli);
             transazione.conferma();
             salvato = true;
         }
@@ -720,6 +940,9 @@ bool SchermataDocumento::invia_griglia(const std::function<bool()> &seguito)
     {
         Defines::segnalaErrore(e.what());
     }
+    //L'avviso a transazione chiusa: le altre postazioni non aspettano che venga letto
+    if(!errore.isEmpty())
+        QMessageBox::warning(this,"FabariaGest",errore);
     tot_imp_iva();
     return salvato;
 }
@@ -798,6 +1021,11 @@ void SchermataDocumento::aggiorna()
 
 void SchermataDocumento::salva(bool nuovoDocumento)
 {
+    //Con la scorciatoia da tastiera il nome scritto non e' ancora stato confermato
+    if(suggerimentiNomi)
+        conferma_intestatario();
+    if(!numero_confermato())
+        return;
     const QList<QWidget*> mancanti = campi_mancanti();
     if(!mancanti.isEmpty()){
         QMessageBox box(QMessageBox::Warning, "FabariaGest", tr("Errore"), QMessageBox::Ok, this);
@@ -832,6 +1060,8 @@ void SchermataDocumento::salva(bool nuovoDocumento)
         Documenti::scrivi(famiglia.dettaglio, dettaglio, numero(), annoDocumento, nuovoDettaglio);
         Documenti::scrivi(famiglia.testata, elenco, numero(), annoDocumento, nuovoElenco);
         dopo_salvataggio(precedente, &avvisi);
+        if(numeroPrenotato > 0)
+            Documenti::togli_sospeso(famiglia, numeroPrenotato, annoDocumento);
         transazione.conferma();
     }
     catch(const FabariaException &e)
@@ -873,6 +1103,7 @@ void SchermataDocumento::chiudi()
                              QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Ok) != QMessageBox::Ok)
         return;
 
+    numero_confermato();
     if(numero() > 0 && !esiste_salvato()){
         scarta_righe();
         scarta_dati();

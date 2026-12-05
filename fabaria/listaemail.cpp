@@ -110,6 +110,7 @@ void ListaEmail::cerca()
 
 void ListaEmail::clickgrid()
 {
+    riservato.lascia();
     QString id_new;
     int riga = ui->tableView->selectionModel()->currentIndex().row();
     QModelIndex index = mod_grid->index(riga,0,QModelIndex());
@@ -167,6 +168,7 @@ void ListaEmail::inserisci()
 
     try{
     DatabaseSql::insertQuery(query, "email");
+    riservato.concluso();
     ui->id->setText("");;
     ui->email->setPlainText("");
     }
@@ -213,22 +215,15 @@ void ListaEmail::lista()
 
 void ListaEmail::nuovo()
 {
-    QSqlQuery query = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 from email");
-    QString id_cl;
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-            ui->id->setText("1");
-        }
-        else{
-           id_cl = (query.value(0).toString());
-           ui->id->setText(id_cl);
-        }
-    }
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(ui->id);
     ui->email->setText("");
 }
 
 void ListaEmail::salva()
 {
+    if(!riservato.conferma(ui->id))
+        return;
     if(!ui->id->text().isEmpty())
     {
         QSqlQuery qctrl = DatabaseSql::selectQueryExec("select * from email WHERE id='"+Defines::testoSql(ui->id->text())+"'");
@@ -253,4 +248,10 @@ void ListaEmail::salva()
 ListaEmail::~ListaEmail()
 {
     delete ui;
+}
+
+void ListaEmail::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

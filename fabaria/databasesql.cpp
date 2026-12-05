@@ -1,4 +1,5 @@
 #include "databasesql.h"
+#include <QRegularExpression>
 #include "defines.h"
 #include "queryexception.h"
 
@@ -210,20 +211,42 @@ void DatabaseSql::updateConfigurazione(QString m_configurazione)
     }
 }
 
+//La tabella modificata da un'istruzione; vuota se non scrive o se non interessa alle altre postazioni
+static QString tabella_scritta(const QString &testo)
+{
+    static const QRegularExpression scrittura(
+                "^\\s*(?:INSERT(?:\\s+IGNORE)?\\s+INTO|REPLACE\\s+INTO|UPDATE(?:\\s+IGNORE)?|DELETE\\s+FROM)"
+                "\\s+`?(\\w+)", QRegularExpression::CaseInsensitiveOption);
+    const QString tabella = scrittura.match(testo).captured(1).toLower();
+    if(tabella == "fabarialog" || tabella == "revisioni" || tabella == "numeri_documento")
+        return QString();
+    return tabella;
+}
+
 //Esegue la query, associando gli eventuali valori ai segnaposto
 static bool esegui(QSqlQuery &query, const QString &testo, const DatabaseSql::Valori &valori)
 {
+    bool riuscito;
     //Senza valori l'esecuzione e' diretta: un solo scambio con il server e
     //sono ammesse piu' istruzioni separate da ";"
     if(valori.inOrdine.isEmpty() && valori.perNome.isEmpty())
-        return query.exec(testo);
-    if(!query.prepare(testo))
-        return false;
-    for(const QVariant &valore : valori.inOrdine)
-        query.addBindValue(valore);
-    for(auto it = valori.perNome.constBegin(); it != valori.perNome.constEnd(); ++it)
-        query.bindValue(it.key(), it.value());
-    return query.exec();
+        riuscito = query.exec(testo);
+    else{
+        if(!query.prepare(testo))
+            return false;
+        for(const QVariant &valore : valori.inOrdine)
+            query.addBindValue(valore);
+        for(auto it = valori.perNome.constBegin(); it != valori.perNome.constEnd(); ++it)
+            query.bindValue(it.key(), it.value());
+        riuscito = query.exec();
+    }
+    const QString tabella = riuscito ? tabella_scritta(testo) : QString();
+    if(!tabella.isEmpty()){
+        //Con piu' istruzioni vanno letti tutti i risultati prima di un'altra query
+        while(query.nextResult()){}
+        DatabaseSql::segnaModifica(tabella);
+    }
+    return riuscito;
 }
 
 //Registra l'errore e lo restituisce come eccezione
@@ -339,9 +362,32 @@ void scrivi_log_in_attesa()
         DatabaseSql::insertQueryLog(riga.first, riga.second);
 }
 
+//Tabelle scritte nella transazione in corso
+QStringList modificheInAttesa;
+
+void conta_modifica(const QString &tabella)
+{
+    //Prima dell'aggiornamento del database il contatore non c'e': l'errore si ignora
+    QSqlQuery query;
+    if(query.prepare("INSERT INTO revisioni(tabella,numero) VALUES(?,1) ON DUPLICATE KEY UPDATE numero=numero+1")){
+        query.addBindValue(tabella);
+        query.exec();
+    }
+}
+
+//Il contatore avanza a transazione conclusa: la sua riga non resta bloccata mentre si lavora
+void scrivi_modifiche_in_attesa()
+{
+    const QStringList tabelle = modificheInAttesa;
+    modificheInAttesa.clear();
+    for(const QString &tabella : tabelle)
+        conta_modifica(tabella);
+}
+
 //Chiude la transazione piu' esterna annullando le scritture
 void annulla()
 {
+    modificheInAttesa.clear();
     QSqlDatabase::database().rollback();
     scrivi_log_in_attesa();
 }
@@ -389,6 +435,56 @@ void DatabaseSql::Transazione::conferma()
     annidamento = 0;
     confermata = true;
     scrivi_log_in_attesa();
+    scrivi_modifiche_in_attesa();
+}
+
+bool DatabaseSql::inTransazione()
+{
+    return annidamento > 0;
+}
+
+//Blocchi tenuti da questo programma: il server concederebbe di nuovo lo stesso blocco
+//alla stessa connessione
+static QStringList blocchiTenuti;
+
+bool DatabaseSql::blocca(const QString &nome, int attesa)
+{
+    if(blocchiTenuti.contains(nome))
+        return false;
+    QSqlQuery query = selectQueryExec("SELECT GET_LOCK(CONCAT('fg.',DATABASE(),'.',?),?)",
+                                      QVariantList() << nome << attesa);
+    if(!query.next() || query.value(0).toInt() != 1)
+        return false;
+    blocchiTenuti << nome;
+    return true;
+}
+
+void DatabaseSql::sblocca(const QString &nome)
+{
+    if(!blocchiTenuti.removeOne(nome))
+        return;
+    selectQueryExec("SELECT RELEASE_LOCK(CONCAT('fg.',DATABASE(),'.',?))", QVariantList() << nome);
+}
+
+QString DatabaseSql::impronta(const QStringList &tabelle)
+{
+    QVariantList nomi;
+    for(const QString &tabella : tabelle)
+        nomi << tabella;
+    QSqlQuery query = selectQueryExec("SELECT tabella,numero FROM revisioni WHERE tabella IN (?"
+                                      +QString(",?").repeated(nomi.size()-1)+") ORDER BY tabella", nomi);
+    QString risultato;
+    while(query.next())
+        risultato += query.value(0).toString()+'='+query.value(1).toString()+';';
+    return risultato;
+}
+
+void DatabaseSql::segnaModifica(const QString &tabella)
+{
+    if(annidamento == 0)
+        conta_modifica(tabella);
+    else if(!modificheInAttesa.contains(tabella))
+        modificheInAttesa << tabella;
 }
 
 void DatabaseSql::insertQueryLog(const QString &livello, const QString &linea)

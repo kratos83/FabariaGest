@@ -57,6 +57,7 @@
 
 
 class ElencoDocumento;
+class ElencoLimitato;
 
 namespace Ui {
     class fatt_acq;
@@ -79,9 +80,8 @@ public slots:
     void elimina_fatt();
     void stampa_fatt();
     void elimina_riga();
-    void preview_view(QPrinter *);
 private:
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
     ElencoDocumento *elenco_documento;
     dialog_fattura_acq *dg_acq;
 

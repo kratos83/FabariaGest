@@ -782,6 +782,12 @@ bool fattura_elettronica::creaFile(const QString &cartella, QString *percorso, Q
         *errore = esito.errori.join("\n");
         return false;
     }
+    //Due postazioni non devono prendere lo stesso progressivo di invio
+    const DatabaseSql::Blocco invii("fattura_elettronica.invio",10);
+    if(!invii.preso()){
+        *errore = tr("Un'altra postazione sta creando un file: riprovare.");
+        return false;
+    }
     try{
         //L'invio resta registrato soltanto se il file viene scritto
         DatabaseSql::Transazione transazione;

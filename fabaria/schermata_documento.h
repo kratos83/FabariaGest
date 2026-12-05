@@ -50,6 +50,8 @@
 
 #include <functional>
 
+class QCompleter;
+class QStandardItemModel;
 class QAbstractButton;
 class QComboBox;
 class QDateEdit;
@@ -73,8 +75,13 @@ class SchermataDocumento : public QDialog
     Q_OBJECT
 
 public:
-    //Prepara un documento nuovo, con il primo numero libero dell'esercizio
-    void nuovo();
+    ~SchermataDocumento() override;
+
+    //Prepara un documento nuovo con un numero riservato a questa postazione; false se non riesce
+    bool nuovo();
+    //Riserva un documento salvato prima di modificarlo; false, con un avviso, se e' aperto
+    //altrove o non esiste piu'
+    bool prendi(int numeroDocumento);
     //Mostra un documento salvato; false se non esiste
     bool carica(int numeroDocumento);
 
@@ -108,6 +115,7 @@ public slots:
     //Chiede conferma; di un documento mai salvato elimina le righe inserite
     void chiudi();
     void reject() override;
+    void done(int esito) override;
 
 protected:
     //I campi della finestra; a zero quelli che una schermata non ha
@@ -185,12 +193,20 @@ private slots:
     void nuovo_fornitore();
     void ricalcola_griglia();
     void aggiorna_intestazione();
+    //Applica il numero scritto a mano in un documento nuovo; false se non si puo' usare
+    bool numero_confermato();
 
 private:
     RigheDocumento::Documento documento() const;
     bool a_fornitore() const;
     //L'intestatario salvato nel documento: l'ID prevale, il nome resta quello scritto
     void scegli_intestatario(const QVariant &id, const QString &nome);
+    //Clienti o fornitori che soddisfano la condizione, col nome che portano nei documenti
+    QList<QPair<QVariant,QString> > intestatari(const QString &condizione, int quanti) const;
+    //La casella dell'intestatario cerca in tutta l'anagrafica mentre si scrive
+    void prepara_ricerca_intestatario();
+    void suggerisci_intestatari();
+    void conferma_intestatario();
     bool esiste_salvato() const;
     QSqlRecord dettaglio_salvato() const;
     void salva(bool nuovoDocumento);
@@ -202,9 +218,17 @@ private:
 
     Documenti::Famiglia famiglia;
     Campi campi;
+    QStandardItemModel *suggerimentiNomi = nullptr;
+    QCompleter *completatoreNomi = nullptr;
     QString codiceTipo;
     bool notaDiCredito;
     int annoDocumento;
+    //Blocco del documento e numero assegnato a un documento nuovo (zero se salvato)
+    QString bloccoPreso;
+    int numeroPrenotato;
+    void rilascia();
+    //Ricarica l'elenco degli intestatari senza cambiare quello scelto
+    bool ricarica_intestatari();
     //Righe che c'erano gia' quando la finestra si e' aperta sul documento
     QStringList righeIniziali;
 };

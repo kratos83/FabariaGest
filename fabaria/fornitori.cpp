@@ -40,8 +40,11 @@
 ****************************************************************************/
 #include "ui_fornitori.h"
 #include "fornitori.h"
+#include "aggiornamento_elenchi.h"
 #include "databasesql.h"
 #include "defines.h"
+#include "elenco_limitato.h"
+#include "esportazione.h"
 #include "print.h"
 #include "queryexception.h"
 #include "scheda_comune.h"
@@ -56,6 +59,7 @@ using namespace QXlsx;
 
 fornitori::fornitori(QWidget *parent) :
     QDialog(parent),
+    riservato("fornitori"),
     modifica(false)
 {
     setupUi(this);
@@ -79,7 +83,11 @@ fornitori::fornitori(QWidget *parent) :
         cerca->setFocus();
         cerca->selectAll();
     });
-    connect(export_excel,&QPushButton::clicked,this,&fornitori::esporta_excel);
+    //Menu del pulsante esporta
+    QMenu *esporta = new QMenu(this);
+    esporta->addAction(QIcon::fromTheme("excel"),tr("Esporta in excel"),this,&fornitori::esporta_excel);
+    esporta->addAction(QIcon::fromTheme("excel"),tr("Esporta in csv"),this,&fornitori::esporta_csv);
+    export_excel->setMenu(esporta);
     export_excel->setShortcut(tr("Ctrl+X"));
 
     totale = Tabelle::riquadro(riquadri,tr("Fornitori"));
@@ -92,7 +100,7 @@ fornitori::fornitori(QWidget *parent) :
     fe_nazione->setPlaceholderText("IT");
     fe_codice->setPlaceholderText(tr("7 caratteri (6 per la pubblica amministrazione)"));
 
-    mod_grid = new QSqlRelationalTableModel(this);
+    mod_grid = new ElencoLimitato(this);
     mod_grid->setTable("fornitori");
     const QStringList titoli{tr("Codice"),tr("Ragione sociale"),tr("Partita IVA"),tr("Codice fiscale"),tr("Indirizzo"),
                              tr("CAP"),tr("Località"),tr("Prov."),tr("Telefono"),tr("Fax"),tr("E-mail"),tr("Sito web"),
@@ -105,7 +113,7 @@ fornitori::fornitori(QWidget *parent) :
     tableView->setSortingEnabled(true);
     SchedaComune::quandoScelta(tableView,[this](int riga){ carica(riga); });
     SchedaComune::proporzioni(divisore,3,2);
-    connect(cerca,&QLineEdit::textChanged,this,&fornitori::lista);
+    SchedaComune::quandoSiSmette(cerca,[this](){ lista(); });
     connect(cap->lineEdit(),&QLineEdit::textEdited,this,&fornitori::inst_cap);
     connect(localita->lineEdit(),&QLineEdit::textEdited,this,&fornitori::inst_paese);
     connect(cod_fisc,&QLineEdit::textChanged,this,&fornitori::leggi_codFis);
@@ -114,6 +122,8 @@ fornitori::fornitori(QWidget *parent) :
 
     lista();
     nuovo();
+    //I fornitori inseriti da altre postazioni compaiono da soli
+    AggiornamentoElenchi::elenco(tableView,{"fornitori"},[this](){ lista(); });
 }
 
 fornitori::~fornitori()
@@ -123,33 +133,36 @@ fornitori::~fornitori()
 void fornitori::lista()
 {
     //La scheda aperta resta quella, anche se l'elenco cambia
-    mod_grid->setFilter(SchedaComune::condizioneRicerca({"id","ragione_sociale","part_iva","cod_fiscale","localita","prov","telefono","email"},cerca->text()));
-    mod_grid->select();
-    SchedaComune::leggiTutto(mod_grid);
+    mod_grid->filtra(SchedaComune::condizioneRicerca({"id","ragione_sociale","part_iva","cod_fiscale","localita","prov","telefono","email"},cerca->text()));
     somma();
-    if(modifica){
-        const QSignalBlocker blocco(tableView->selectionModel());
-        SchedaComune::seleziona(tableView,0,id->text());
-        tableView->viewport()->update();
-    }
+    if(modifica)
+        seleziona_corrente();
+}
+
+void fornitori::seleziona_corrente()
+{
+    const QSignalBlocker blocco(tableView->selectionModel());
+    SchedaComune::seleziona(tableView,0,id->text());
+    tableView->viewport()->update();
 }
 
 void fornitori::somma()
 {
     totale->setText(DatabaseSql::selectQuery("select count(*) from fornitori",0).toString());
-    in_elenco->setText(QString::number(mod_grid->rowCount()));
-}
-
-static QString prossimo_codice()
-{
-    return DatabaseSql::selectQuery("select coalesce(max(id),0)+1 from fornitori",0).toString();
+    in_elenco->setText(mod_grid->inElenco(!cerca->text().trimmed().isEmpty()));
 }
 
 void fornitori::nuovo()
 {
     modifica = false;
     clear_text();
-    id->setText(prossimo_codice());
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    try{
+        id->setText(QString::number(riservato.prendi()));
+    }
+    catch(const FabariaException &e){
+        Defines::segnalaErrore(e.what());
+    }
     situazione->pulisci();
     tabWidget->setCurrentIndex(0);
     tableView->selectionModel()->clear();
@@ -170,9 +183,17 @@ void fornitori::clear_text()
 
 void fornitori::carica(int riga)
 {
-    const QSqlRecord r = mod_grid->record(riga);
+    mostra(mod_grid->record(riga));
+}
+
+void fornitori::mostra(const QSqlRecord &elencata)
+{
+    //Si rilegge dal database: l'elenco puo' essere di qualche secondo prima
+    letta = SchedaComune::rigaSalvata("fornitori","id",elencata.value("id"));
+    const QSqlRecord r = letta.isEmpty() ? elencata : letta;
     auto testo = [&](const char *colonna){ return r.value(colonna).toString(); };
     modifica = true;
+    riservato.lascia();
     id->setText(testo("id"));
     rag_soc->setText(testo("ragione_sociale"));
     part_iva->setText(testo("part_iva"));
@@ -212,9 +233,8 @@ void fornitori::salva()
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("fornitori","Inserisci correttamente i dati"));
         return;
     }
-    //Un nuovo fornitore prende il primo codice libero al momento del salvataggio
-    if(!modifica)
-        id->setText(prossimo_codice());
+    if(modifica && !SchedaComune::puoSalvare(this,"fornitori","id",id->text(),letta))
+        return;
     QVariantList dati{rag_soc->text(),
                             part_iva->text(),
                             cod_fisc->text(),
@@ -236,10 +256,17 @@ void fornitori::salva()
                                      "prov=?,telefono=?,fax=?,email=?,sito=?,nazione=?,tipo_destinatario=?,"
                                      "codice_destinatario=?,pec=? "
                                      "WHERE id=?","fornitori",QVariantList(dati) << id->text());
-        else
+        else{
+            //Il codice riservato all'apertura della scheda
+            id->setText(QString::number(riservato.prendi()));
+            DatabaseSql::Transazione transazione;
             DatabaseSql::insertQuery("INSERT INTO fornitori(ragione_sociale,part_iva,cod_fiscale,indirizzo,cap,localita,prov,"
                                      "telefono,fax,email,sito,nazione,tipo_destinatario,codice_destinatario,pec,id) "
                                      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)","fornitori",QVariantList(dati) << id->text());
+            riservato.salvato();
+            transazione.conferma();
+            riservato.lascia();
+        }
     }
     catch(const FabariaException &e){
         //Messaggio all'utente; i dati restano nella scheda
@@ -249,10 +276,14 @@ void fornitori::salva()
     const QString salvato = id->text();
     modifica = false;
     lista();
-    //La scheda salvata resta aperta
-    SchedaComune::seleziona(tableView,0,salvato);
-    if(!modifica)
+    //La scheda salvata resta aperta, anche se non e' fra le righe mostrate
+    const QSqlRecord registrata = SchedaComune::rigaSalvata("fornitori","id",salvato);
+    if(registrata.isEmpty())
         nuovo();
+    else{
+        mostra(registrata);
+        seleziona_corrente();
+    }
     emit vis_forn();
 }
 
@@ -278,53 +309,26 @@ void fornitori::elimina()
     emit vis_forn();
 }
 
-void fornitori::stampa(){
-
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintPreviewDialog preview(&printer);
-    preview.setWindowFlags(Qt::Window);
-    connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(anteprima(QPrinter*)));
-    preview.exec();
-}
-
-void fornitori::anteprima(QPrinter *printer){
-
-    Q_UNUSED(printer);
-    Stampe *report = new Stampe();
-    report->stampaforn(printer,mod_grid);
+void fornitori::stampa()
+{
+    Esportazione::anteprima(this, mod_grid, qApp->translate("fornitori","Anteprima di stampa."),
+                            [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.stampaforn(p, righe);
+    });
 }
 
 void fornitori::esporta_excel()
 {
-  QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("fornitori","Esporta Excel"),
-                                                            "*.xlsx", qApp->translate("fornitori","XLSX(*.xlsx);;Tutti i file(*.*)"));
+    Esportazione::excel(this, mod_grid, Esportazione::titoli(mod_grid));
+}
 
-
-            if(fileName.isEmpty())
-                return;
-            // Aggiunge estensione alla fine del file se non c'è
-            if(!fileName.endsWith(".xlsx",Qt::CaseInsensitive))
-                fileName += ".xlsx";
-
-            Document excel;
-            for(int i= 0; i < mod_grid->columnCount();++i){
-                    //Imposto header label per la descrizione
-		    Format fm;
-		    fm.setFontName("OpenSans");
-		    fm.setFontBold(true);
-		    fm.setFontSize(14);
-		    excel.setRowHeight(1,30.0);
-                    excel.write(1,1+i,mod_grid->headerData(i,Qt::Horizontal,Qt::DisplayRole).toString(),fm);
-                for(int row = 0; row < mod_grid->rowCount(); row++){
-                    //Imposto le righe
-                    excel.write(2+row,1+i,mod_grid->data(mod_grid->index(row,i),Qt::DisplayRole).toString());
-                }
-            }
-
-    if(excel.saveAs(fileName))
-        QMessageBox::information(this,"FabariaGest",qApp->translate("fornitori","File salvato correttamente"));
-    else
-        Defines::segnalaErrore(qApp->translate("fornitori","File non salvato"));
+void fornitori::esporta_csv()
+{
+    QList<int> colonne;
+    for(int c = 0; c < mod_grid->columnCount(); ++c)
+        colonne << c;
+    Esportazione::csv(this, mod_grid, colonne, Esportazione::titoli(mod_grid));
 }
 
 void fornitori::inst_cap()

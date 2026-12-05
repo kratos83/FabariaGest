@@ -87,12 +87,8 @@ banche::banche(QWidget *parent) :
 }
 
 void banche::nuovo(){
-    if(selectQuery("select coalesce(max(id),0)+1 from banca",0).toString() == "0"){
-              id->setText("1");
-    }
-    else{
-        id->setText(selectQuery("select coalesce(max(id),0)+1 from banca",0).toString());
-    }
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(id);
     iban->clear();
     banca->clear();
     cap->clear();
@@ -126,12 +122,22 @@ void banche::clicca(){
 }
 
 void banche::inserisci(){
+    if(!riservato.conferma(id))
+        return;
 
     if(id->text() == ""){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("banche","Inserisci correttamente i dati"));
     }
     else{
-        insertQuery("INSERT INTO banca VALUES('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(iban->text())+"','"+Defines::testoSql(banca->text())+"', '"+Defines::testoSql(cap->text())+"','"+Defines::testoSql(indirizzo->text())+"','"+Defines::testoSql(citta->text())+"')","banca");
+        try{
+            insertQuery("INSERT INTO banca VALUES('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(iban->text())+"','"+Defines::testoSql(banca->text())+"', '"+Defines::testoSql(cap->text())+"','"+Defines::testoSql(indirizzo->text())+"','"+Defines::testoSql(citta->text())+"')","banca");
+        }
+        catch(const FabariaException &e)
+        {
+            Defines::segnalaErrore(e.what());
+            return;
+        }
+        riservato.concluso();
         
         lista();
         emit banca_add();
@@ -151,6 +157,7 @@ void banche::elimina(){
 }
 
 void banche::clickgrid(){
+    riservato.lascia();
 
     QString id_new;
     int riga = tableView->selectionModel()->currentIndex().row();
@@ -240,4 +247,10 @@ void banche::inst_paese(QString m_com, QString m_pr, QString m_cp)
 
 banche::~banche()
 {
+}
+
+void banche::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

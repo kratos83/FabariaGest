@@ -29,11 +29,27 @@ void SplashScreen::interfaccia()
     labelMessage = new QLabel(this);
     gridLayout->addWidget(labelMessage, 1, 0, 1, 1);
     labelSplash->setPixmap(img);
+    barra = new QProgressBar(this);
+    barra->setRange(0, 100);
+    barra->setValue(0);
+    barra->setTextVisible(false);
+    barra->setFixedHeight(8);
+    gridLayout->addWidget(barra, 2, 0, 1, 1);
 }
 
 void SplashScreen::showMessages(QString message)
 {
     labelMessage->setText(message);
+}
+
+void SplashScreen::avanzamento(const QString &message, int percento)
+{
+    showMessages(message);
+    barra->setValue(percento);
+    //Il lavoro che segue occupa il programma: la finestra va disegnata ora
+    QApplication::processEvents();
+    repaint();
+    QApplication::processEvents();
 }
 
 void SplashScreen::finish(QWidget* window)

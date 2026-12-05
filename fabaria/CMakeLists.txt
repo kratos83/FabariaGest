@@ -179,6 +179,10 @@ set(FabariaGest_srcs
 	grafico_mensile.cpp
 	scheda_comune.cpp
 	elenco_documento.cpp
+	elenco_limitato.cpp
+	esportazione.cpp
+	aggiornamento_elenchi.cpp
+	numeri_riservati.cpp
 	codice_qr.cpp
 	qrcodegen.cpp
 	provvigioni.cpp
@@ -273,6 +277,14 @@ set(FabariaGest_srcs
 )
 
 qt5_add_resources(RESOURCE_FILES fabaria.qrc) 
+
+# La traduzione inglese si genera da English.ts durante la compilazione e finisce nel programma
+find_package(Qt5 REQUIRED COMPONENTS LinguistTools)
+set_source_files_properties(language/English.ts PROPERTIES OUTPUT_LOCATION ${CMAKE_CURRENT_BINARY_DIR})
+qt5_add_translation(TRADUZIONI_QM language/English.ts)
+configure_file(language/traduzioni.qrc ${CMAKE_CURRENT_BINARY_DIR}/traduzioni.qrc COPYONLY)
+qt5_add_resources(RISORSE_TRADUZIONI ${CMAKE_CURRENT_BINARY_DIR}/traduzioni.qrc)
+list(APPEND RESOURCE_FILES ${RISORSE_TRADUZIONI})
 
 
 IF(WIN32)

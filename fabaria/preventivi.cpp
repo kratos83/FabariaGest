@@ -39,6 +39,8 @@
 **
 ****************************************************************************/
 #include "elenco_documento.h"
+#include "elenco_limitato.h"
+#include "esportazione.h"
 #include "scheda_comune.h"
 #include "stampa_comune.h"
 #include "preventivi.h"
@@ -136,15 +138,15 @@ preventivi::preventivi(QWidget *parent) :
     /**************************************************
      * Impostazione tabellare di dati sql
      ***************************************************/
-    mod_grid = new QSqlRelationalTableModel(this);
+    mod_grid = new ElencoLimitato(this);
     mod_grid->setTable("preventivi");
     elenco_documento = new ElencoDocumento(Documenti::preventivi(),
             {tab_view, cerca1_2, cerca_txt_2, id_2, posto_dettaglio}, mod_grid, this);
+    elenco_documento->sorveglia([this](){ vis_dati_prev_prodotti(); });
     SchedaComune::proporzioni(divisore,6,5);
     tab_view->setItemDelegateForColumn(mod_grid->fieldIndex("tipo_preventivo"), new DelegatoTipo(tab_view));
     tab_view->setItemDelegateForColumn(mod_grid->fieldIndex("evaso"),
                                        new DelegatoTipo(tab_view, DelegatoTipo::Evaso));
-    tab_view->horizontalHeader()->setSortIndicator(0, Qt::AscendingOrder);
 
     lista_prev();
     vis_dati_prev_prodotti();
@@ -152,25 +154,17 @@ preventivi::preventivi(QWidget *parent) :
 
 void preventivi::stampa_prev()
 {
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintPreviewDialog ft(&printer,this);
-    ft.setWindowFlags(Qt::Window);
-    ft.setWindowTitle(qApp->translate("preventivi","Anteprima di stampa."));
-    connect(&ft,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_view(QPrinter*)));
-    ft.exec();
-}
-
-void preventivi::preview_view(QPrinter *printer){
-    Q_UNUSED(printer);
-    Stampe *ft1 = new Stampe();
-    ft1->stampa_preventivi(printer,mod_grid);
+    Esportazione::anteprima(this, mod_grid, qApp->translate("preventivi","Anteprima di stampa."), [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.stampa_preventivi(p, righe);
+    });
 }
 
 void preventivi::nuovo_prev_prodotti()
 {
     preventivi_rg schermata(this, SchermataDocumento::StatoDocumento::Inserimento);
-    schermata.nuovo();
-    schermata.exec();
+    if(schermata.nuovo())
+        schermata.exec();
 }
 
 void preventivi::aggiorna_prev_prodotti()
@@ -192,8 +186,11 @@ void preventivi::agg_prev_prodotti(QModelIndex index)
 {
     if(index.row() < mod_grid->rowCount()){
         preventivi_rg schermata(this, SchermataDocumento::StatoDocumento::Modifica);
-        schermata.carica(mod_grid->record(index.row()).value("id").toInt());
-        schermata.exec();
+        const int numero = mod_grid->record(index.row()).value("id").toInt();
+        if(schermata.prendi(numero)){
+            schermata.carica(numero);
+            schermata.exec();
+        }
     }
 }
 
@@ -257,7 +254,6 @@ void preventivi::elimina_riga()
 void preventivi::lista_prev()
 {
     mod_grid->setTable("preventivi");
-    mod_grid->setFilter(elenco_documento->condizione());
 
     mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("preventivi","ID"));
     mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("preventivi","Data"));
@@ -268,12 +264,10 @@ void preventivi::lista_prev()
 
     tab_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_view->setSortingEnabled(true);
     tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tab_view->verticalHeader()->hide();
     tab_view->setModel(mod_grid);
-    mod_grid->select();
-    SchedaComune::leggiTutto(mod_grid);
+    elenco_documento->rileggi();
     elenco_documento->collega();
     tab_view->setColumnHidden(5,true);
     tab_view->setColumnHidden(6,true);

@@ -63,10 +63,11 @@ using StampaComune::numero;
 
 namespace {
 
-QString tr_(const char *testo)
+//Testi da tradurre, nel contesto "Statistiche"
+struct TestiStatistiche
 {
-    return QApplication::translate("Statistiche", testo);
-}
+    Q_DECLARE_TR_FUNCTIONS(Statistiche)
+};
 
 QString nome_mese(int mese)
 {
@@ -108,10 +109,10 @@ statistiche::statistiche(QWidget *parent) :
     QDialog(parent)
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowTitle(tr_("Statistiche"));
+    setWindowTitle(TestiStatistiche::tr("Statistiche"));
     resize(1100, 720);
 
-    QLabel *titolo = new QLabel(tr_("Statistiche"), this);
+    QLabel *titolo = new QLabel(TestiStatistiche::tr("Statistiche"), this);
     QFont carattere = titolo->font();
     carattere.setPointSize(14);
     carattere.setBold(true);
@@ -126,11 +127,11 @@ statistiche::statistiche(QWidget *parent) :
     for(int a : Statistiche::anni())
         anno->addItem(QString::number(a), a);
     anno->setCurrentIndex(anno->findData(Documenti::esercizio()));
-    mese->addItem(tr_("Tutto l'anno"), 0);
+    mese->addItem(TestiStatistiche::tr("Tutto l'anno"), 0);
     for(int m = 1; m <= 12; ++m)
         mese->addItem(nome_mese(m), m);
-    importi->addItem(tr_("Senza IVA"), false);
-    importi->addItem(tr_("Con IVA"), true);
+    importi->addItem(TestiStatistiche::tr("Senza IVA"), false);
+    importi->addItem(TestiStatistiche::tr("Con IVA"), true);
 
     auto pulsante = [this](const QString &testo, const char *icona, const QString &scorciatoia){
         QPushButton *p = new QPushButton(QIcon::fromTheme(icona), testo, this);
@@ -138,16 +139,16 @@ statistiche::statistiche(QWidget *parent) :
         p->setShortcut(QKeySequence(scorciatoia));
         return p;
     };
-    QPushButton *vedi = pulsante(tr_("Anteprima di stampa"), "stampa", "Ctrl+P");
-    QPushButton *pdf = pulsante(tr_("Esporta PDF"), "pdf", "Ctrl+D");
+    QPushButton *vedi = pulsante(TestiStatistiche::tr("Anteprima di stampa"), "stampa", "Ctrl+P");
+    QPushButton *pdf = pulsante(TestiStatistiche::tr("Esporta PDF"), "pdf", "Ctrl+D");
     pdf->setObjectName("pdf");
-    QPushButton *esci = pulsante(tr_("Chiudi"), "esci", "Ctrl+E");
+    QPushButton *esci = pulsante(TestiStatistiche::tr("Chiudi"), "esci", "Ctrl+E");
 
     QHBoxLayout *filtri = new QHBoxLayout;
     filtri->addWidget(titolo);
     filtri->addStretch();
-    const QList<QPair<QString,QComboBox*> > campi{{tr_("Anno"), anno}, {tr_("Periodo"), mese},
-                                                  {tr_("Importi"), importi}};
+    const QList<QPair<QString,QComboBox*> > campi{{TestiStatistiche::tr("Anno"), anno}, {TestiStatistiche::tr("Periodo"), mese},
+                                                  {TestiStatistiche::tr("Importi"), importi}};
     for(const QPair<QString,QComboBox*> &campo : campi){
         filtri->addWidget(new QLabel(campo.first, this));
         campo.second->setSizeAdjustPolicy(QComboBox::AdjustToContents);
@@ -155,13 +156,13 @@ statistiche::statistiche(QWidget *parent) :
     }
 
     QHBoxLayout *riquadri = new QHBoxLayout;
-    vendite = Tabelle::riquadro(riquadri, tr_("Vendite"), &titoloVendite);
+    vendite = Tabelle::riquadro(riquadri, TestiStatistiche::tr("Vendite"), &titoloVendite);
     vendite->setObjectName("vendite");
     confronto = Tabelle::riquadro(riquadri, QString(), &titoloConfronto);
     confronto->setObjectName("confronto");
-    acquisti = Tabelle::riquadro(riquadri, tr_("Acquisti"), &titoloAcquisti);
+    acquisti = Tabelle::riquadro(riquadri, TestiStatistiche::tr("Acquisti"), &titoloAcquisti);
     acquisti->setObjectName("acquisti");
-    differenza = Tabelle::riquadro(riquadri, tr_("Vendite meno acquisti"));
+    differenza = Tabelle::riquadro(riquadri, TestiStatistiche::tr("Vendite meno acquisti"));
     differenza->setObjectName("differenza");
 
     QTabWidget *schede = new QTabWidget(this);
@@ -169,44 +170,44 @@ statistiche::statistiche(QWidget *parent) :
 
     QSplitter *andamento = new QSplitter(Qt::Vertical, schede);
     grafico = new GraficoMensile(andamento);
-    mensile = Tabelle::crea({tr_("Mese"), tr_("Vendite"), tr_("Anno precedente"), tr_("Variazione"),
-                             tr_("Acquisti"), tr_("Vendite meno acquisti")}, 0, andamento);
+    mensile = Tabelle::crea({TestiStatistiche::tr("Mese"), TestiStatistiche::tr("Vendite"), TestiStatistiche::tr("Anno precedente"), TestiStatistiche::tr("Variazione"),
+                             TestiStatistiche::tr("Acquisti"), TestiStatistiche::tr("Vendite meno acquisti")}, 0, andamento);
     mensile->setObjectName("mensile");
     andamento->addWidget(grafico);
     andamento->addWidget(mensile);
     andamento->setSizes({1000, 1000});
     andamento->setChildrenCollapsible(false);
-    schede->addTab(andamento, tr_("Andamento mensile"));
+    schede->addTab(andamento, TestiStatistiche::tr("Andamento mensile"));
 
     QSplitter *migliori = new QSplitter(Qt::Vertical, schede);
-    clienti = Tabelle::crea({tr_("Cliente"), tr_("Documenti"), tr_("Venduto"), tr_("Quota")}, 0, migliori);
+    clienti = Tabelle::crea({TestiStatistiche::tr("Cliente"), TestiStatistiche::tr("Documenti"), TestiStatistiche::tr("Venduto"), TestiStatistiche::tr("Quota")}, 0, migliori);
     clienti->setObjectName("clienti");
-    articoli = Tabelle::crea({tr_("Codice"), tr_("Articolo"), tr_("Quantità"), tr_("Venduto"), tr_("Quota")},
+    articoli = Tabelle::crea({TestiStatistiche::tr("Codice"), TestiStatistiche::tr("Articolo"), TestiStatistiche::tr("Quantità"), TestiStatistiche::tr("Venduto"), TestiStatistiche::tr("Quota")},
                              1, migliori);
     articoli->setObjectName("articoli");
     migliori->addWidget(clienti);
     migliori->addWidget(articoli);
     migliori->setChildrenCollapsible(false);
     migliori->setSizes({1000, 1000});
-    schede->addTab(con_nota(migliori, tr_("Gli importi degli articoli sono quelli delle righe, prima degli "
-                   "sconti applicati all'intero documento e senza le spese."), schede), tr_("Clienti e articoli"));
+    schede->addTab(con_nota(migliori, TestiStatistiche::tr("Gli importi degli articoli sono quelli delle righe, prima degli "
+                   "sconti applicati all'intero documento e senza le spese."), schede), TestiStatistiche::tr("Clienti e articoli"));
 
-    documenti = Tabelle::crea({tr_("Documento"), tr_("Emessi"), tr_("Valore"), tr_("Conclusi"),
-                               tr_("Valore conclusi"), tr_("In corso"), tr_("Valore in corso"), tr_("Aperti"),
-                               tr_("Valore aperti"), tr_("Conclusi %")}, 0, schede);
+    documenti = Tabelle::crea({TestiStatistiche::tr("Documento"), TestiStatistiche::tr("Emessi"), TestiStatistiche::tr("Valore"), TestiStatistiche::tr("Conclusi"),
+                               TestiStatistiche::tr("Valore conclusi"), TestiStatistiche::tr("In corso"), TestiStatistiche::tr("Valore in corso"), TestiStatistiche::tr("Aperti"),
+                               TestiStatistiche::tr("Valore aperti"), TestiStatistiche::tr("Conclusi %")}, 0, schede);
     documenti->setObjectName("documenti");
-    schede->addTab(con_nota(documenti, tr_("Conclusi: arrivati a DDT o fattura. In corso: diventati ordine o "
+    schede->addTab(con_nota(documenti, TestiStatistiche::tr("Conclusi: arrivati a DDT o fattura. In corso: diventati ordine o "
                    "proforma, non ancora consegnati. Aperti: non ancora trasformati."), schede),
-                   tr_("Preventivi e ordini"));
+                   TestiStatistiche::tr("Preventivi e ordini"));
 
-    agenti = Tabelle::crea({tr_("Agente"), tr_("Documenti"), tr_("Merce senza IVA"), tr_("Provvigioni"),
-                            tr_("Pagate"), tr_("Da pagare")}, 0, schede);
+    agenti = Tabelle::crea({TestiStatistiche::tr("Agente"), TestiStatistiche::tr("Documenti"), TestiStatistiche::tr("Merce senza IVA"), TestiStatistiche::tr("Provvigioni"),
+                            TestiStatistiche::tr("Pagate"), TestiStatistiche::tr("Da pagare")}, 0, schede);
     agenti->setObjectName("agenti");
-    schede->addTab(con_nota(agenti, tr_("Documenti con una provvigione registrata, come in Situazione agenti; "
-                   "gli importi sono sempre senza IVA."), schede), tr_("Agenti"));
+    schede->addTab(con_nota(agenti, TestiStatistiche::tr("Documenti con una provvigione registrata, come in Situazione agenti; "
+                   "gli importi sono sempre senza IVA."), schede), TestiStatistiche::tr("Agenti"));
 
     QHBoxLayout *pulsanti = new QHBoxLayout;
-    pulsanti->addWidget(new QLabel(tr_("Le proforma sono escluse; le note di credito sono sottratte."), this));
+    pulsanti->addWidget(new QLabel(TestiStatistiche::tr("Le proforma sono escluse; le note di credito sono sottratte."), this));
     pulsanti->addStretch();
     pulsanti->addWidget(vedi);
     pulsanti->addWidget(pdf);
@@ -235,8 +236,8 @@ void statistiche::aggiorna()
     const QString quando = dati.mese ? nome_mese(dati.mese)+" "+QString::number(dati.anno)
                                      : QString::number(dati.anno);
 
-    titoloVendite->setText(tr_("Vendite %1").arg(quando));
-    titoloAcquisti->setText(tr_("Acquisti %1").arg(quando));
+    titoloVendite->setText(TestiStatistiche::tr("Vendite %1").arg(quando));
+    titoloAcquisti->setText(TestiStatistiche::tr("Acquisti %1").arg(quando));
     vendite->setText(euro(somma.vendite));
     acquisti->setText(euro(somma.acquisti));
     differenza->setText(euro(somma.vendite - somma.acquisti));
@@ -247,8 +248,8 @@ void statistiche::aggiorna()
     if(dati.mese)
         stesso = nome_mese(dati.mese)+" "+stesso;
     else if(ultimo < 12)
-        stesso = tr_("gennaio-%1 %2").arg(nome_mese(ultimo).toLower()).arg(dati.anno-1);
-    titoloConfronto->setText(tr_("Vendite rispetto a %1").arg(stesso));
+        stesso = TestiStatistiche::tr("gennaio-%1 %2").arg(nome_mese(ultimo).toLower()).arg(dati.anno-1);
+    titoloConfronto->setText(TestiStatistiche::tr("Vendite rispetto a %1").arg(stesso));
     double finora = somma.vendite;
     if(!dati.mese){
         finora = 0;
@@ -258,10 +259,10 @@ void statistiche::aggiorna()
     if(somma.venditePrecedenti > 0){
         const double variazione = (finora - somma.venditePrecedenti)*100/somma.venditePrecedenti;
         confronto->setText((variazione > 0 ? "+" : "")+numero(variazione, 1, 1)+"%");
-        confronto->setToolTip(tr_("Allora: %1. Ora: %2.").arg(euro(somma.venditePrecedenti), euro(finora)));
+        confronto->setToolTip(TestiStatistiche::tr("Allora: %1. Ora: %2.").arg(euro(somma.venditePrecedenti), euro(finora)));
     }
     else{
-        confronto->setText(tr_("nessun dato"));
+        confronto->setText(TestiStatistiche::tr("nessun dato"));
         confronto->setToolTip(QString());
     }
 
@@ -285,7 +286,7 @@ void statistiche::aggiorna()
         anno_.venditePrecedenti += dati.mesi.at(m).venditePrecedenti;
         anno_.acquisti += dati.mesi.at(m).acquisti;
     }
-    const int totale = riga(tr_("Totale anno"), anno_);
+    const int totale = riga(TestiStatistiche::tr("Totale anno"), anno_);
     //La variazione tra un anno incompleto e uno intero trarrebbe in inganno
     if(ultimo < 12)
         mensile->item(totale, 3)->setText(QString());
@@ -340,7 +341,7 @@ void statistiche::anteprima()
     QPrinter printer(QPrinter::HighResolution);
     QPrintPreviewDialog preview(&printer, this);
     preview.setWindowFlags(Qt::Window);
-    preview.setWindowTitle(tr_("Anteprima di stampa"));
+    preview.setWindowTitle(TestiStatistiche::tr("Anteprima di stampa"));
     preview.setWindowIcon(QIcon::fromTheme("anteprima"));
     connect(&preview, &QPrintPreviewDialog::paintRequested, this, &statistiche::stampa);
     preview.exec();
@@ -348,8 +349,8 @@ void statistiche::anteprima()
 
 void statistiche::stampa_pdf()
 {
-    QString file = QFileDialog::getSaveFileName(this, tr_("Esporta PDF"),
-            "statistiche_"+QString::number(dati.anno)+".pdf", tr_("Pdf Files(*.pdf);;Tutti i file(*.*)"));
+    QString file = QFileDialog::getSaveFileName(this, TestiStatistiche::tr("Esporta PDF"),
+            "statistiche_"+QString::number(dati.anno)+".pdf", TestiStatistiche::tr("Pdf Files(*.pdf);;Tutti i file(*.*)"));
     //Annullando non si stampa nulla: senza nome del file la stampa andrebbe su carta
     if(file.isEmpty())
         return;

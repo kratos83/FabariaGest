@@ -41,6 +41,7 @@
 #include "print.h"
 #include "tipi_documento.h"
 #include "databasesql.h"
+#include "esportazione.h"
 #include "defines.h"
 #include "ean13.h"
 #include "codice_qr.h"
@@ -61,6 +62,12 @@ QString tr(const char *testo)
 {
     return QApplication::translate("Stampe", testo);
 }
+
+//Testi da tradurre, nel contesto "Stampe"
+struct TestiStampe
+{
+    Q_DECLARE_TR_FUNCTIONS(Stampe)
+};
 
 // ---------------------------------------------------------------- date
 
@@ -115,7 +122,30 @@ void stampaElenco(QPrinter *printer, const QString &modello, const QVariantMap &
     QVariantMap completi = datiAzienda();
     for(auto it = dati.constBegin(); it != dati.constEnd(); ++it)
         completi[it.key()] = it.value();
-    ModelloHtml::stampa(printer, ModelloHtml::componiDaRisorsa(modello, completi), orientamento);
+
+    //Righe impaginate insieme in una stampa lunga
+    const int perBlocco = 2000;
+    const QVariantList righe = completi.value("righe").toList();
+    Avanzamento *avanzamento = Esportazione::in_corso();
+    if(!avanzamento || righe.size() <= perBlocco){
+        ModelloHtml::stampa(printer, ModelloHtml::componiDaRisorsa(modello, completi), orientamento);
+        return;
+    }
+    const int blocchi = (righe.size()+perBlocco-1)/perBlocco;
+    ModelloHtml::stampaBlocchi(printer, blocchi, [&](int blocco){
+        QVariantMap parte = completi;
+        parte["righe"] = QVariant(righe.mid(blocco*perBlocco, perBlocco));
+        //Totale e pie' di pagina solo in fondo
+        if(blocco < blocchi-1){
+            parte["somma"] = QString();
+            parte["pie_pagina"] = QString();
+        }
+        return ModelloHtml::componiDaRisorsa(modello, parte);
+    }, orientamento, [&](int blocco, int pagina, int pagine){
+        const int fatte = qMin(righe.size(), blocco*perBlocco + pagina*perBlocco/qMax(1, pagine));
+        return avanzamento->passo(fatte, righe.size(), TestiStampe::tr("Stampa delle righe: %1 di %2...")
+                                  .arg(fatte).arg(righe.size()));
+    });
 }
 
 //Elenco di documenti: numero, data, intestatario, totale
@@ -127,7 +157,7 @@ void stampaElencoDocumenti(QPrinter *printer, QSqlQueryModel *dataset, const QSt
     for(const QSqlRecord &r : righeModello(dataset)){
         //La proforma si elenca, ma non e' una vendita: resta fuori dal totale
         const bool proforma = r.value("tipo_fattura").toString() == Tipi::Proforma;
-        const QString nota = proforma ? " ("+tr("proforma, esclusa dal totale")+")" : QString();
+        const QString nota = proforma ? " ("+TestiStampe::tr("proforma, esclusa dal totale")+")" : QString();
         aggiungiRiga(righe, {{"id", r.value("id").toString()}, {"data", data(r.value("data"))},
                              {"intestatario", r.value("fornitore").toString()+nota},
                              {"totale", euro(r.value("totale"))}});
@@ -196,7 +226,7 @@ void stampaDocumento(QPrinter *printer, QSqlQueryModel *dataset, const QModelInd
     const QSqlRecord elenco = dataset->record(index.row());
     const QList<QSqlRecord> testate = leggiRighe(tipo.tabellaTestata, id, elenco.value("anno_ins"));
     if(testate.isEmpty()){
-        Defines::segnalaErrore(tr("Il documento selezionato non ha dati da stampare"));
+        Defines::segnalaErrore(TestiStampe::tr("Il documento selezionato non ha dati da stampare"));
         return;
     }
     const QSqlRecord t = testate.first();

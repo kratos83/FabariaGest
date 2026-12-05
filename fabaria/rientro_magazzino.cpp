@@ -56,10 +56,11 @@
 
 namespace {
 
-QString tr_(const char *testo)
+//Testi da tradurre, nel contesto "RientroMagazzino"
+struct TestiRientro
 {
-    return QApplication::translate("RientroMagazzino", testo);
-}
+    Q_DECLARE_TR_FUNCTIONS(RientroMagazzino)
+};
 
 QString numero(double valore)
 {
@@ -125,10 +126,10 @@ bool Rientro::applica(const Documento &d, QStringList *avvisi)
 RientroMagazzino::RientroMagazzino(QWidget *parent) :
     QDialog(parent)
 {
-    setWindowTitle(tr_("Rimetti in magazzino"));
+    setWindowTitle(TestiRientro::tr("Rimetti in magazzino"));
     resize(1100, 550);
 
-    QLabel *avviso = new QLabel(tr_(
+    QLabel *avviso = new QLabel(TestiRientro::tr(
         "Preventivi, ordini e fatture proforma non scaricano più il magazzino. Qui sono elencati quelli, non "
         "ancora trasformati, che avevano scaricato merce con le versioni precedenti.\n"
         "Seleziona solo i documenti la cui merce non è mai uscita: le quantità tornano in magazzino e il "
@@ -136,8 +137,8 @@ RientroMagazzino::RientroMagazzino(QWidget *parent) :
     avviso->setWordWrap(true);
 
     elenco = new QTableWidget(0, 5, this);
-    elenco->setHorizontalHeaderLabels({tr_("Documento"), tr_("Data"), tr_("Cliente o fornitore"),
-        tr_("Articoli e quantità scaricate"), tr_("Totale quantità")});
+    elenco->setHorizontalHeaderLabels({TestiRientro::tr("Documento"), TestiRientro::tr("Data"), TestiRientro::tr("Cliente o fornitore"),
+        TestiRientro::tr("Articoli e quantità scaricate"), TestiRientro::tr("Totale quantità")});
     elenco->setEditTriggers(QAbstractItemView::NoEditTriggers);
     elenco->setSelectionBehavior(QAbstractItemView::SelectRows);
     elenco->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -147,9 +148,9 @@ RientroMagazzino::RientroMagazzino(QWidget *parent) :
 
     esito = new QLabel(this);
     esito->setWordWrap(true);
-    QPushButton *preventivi = new QPushButton(tr_("Seleziona i preventivi"), this);
-    esegui = new QPushButton(tr_("Rimetti in magazzino"), this);
-    QPushButton *chiudi = new QPushButton(tr_("Chiudi"), this);
+    QPushButton *preventivi = new QPushButton(TestiRientro::tr("Seleziona i preventivi"), this);
+    esegui = new QPushButton(TestiRientro::tr("Rimetti in magazzino"), this);
+    QPushButton *chiudi = new QPushButton(TestiRientro::tr("Chiudi"), this);
 
     QHBoxLayout *pulsanti = new QHBoxLayout;
     pulsanti->addWidget(preventivi);
@@ -158,7 +159,7 @@ RientroMagazzino::RientroMagazzino(QWidget *parent) :
     pulsanti->addWidget(chiudi);
 
     QVBoxLayout *disposizione = new QVBoxLayout(this);
-    QLabel *titolo = new QLabel(tr_("Rimetti in magazzino"), this);
+    QLabel *titolo = new QLabel(TestiRientro::tr("Rimetti in magazzino"), this);
     titolo->setProperty("titolo", true);
     disposizione->addWidget(titolo);
     disposizione->addWidget(avviso);
@@ -186,7 +187,7 @@ void RientroMagazzino::cerca()
     for(const Rientro::Documento &d : documenti){
         const int riga = elenco->rowCount();
         elenco->insertRow(riga);
-        const QStringList valori{Tipi::nome(d.tipo)+" "+tr_("n. %1").arg(d.id)+"/"+QString::number(d.anno),
+        const QStringList valori{Tipi::nome(d.tipo)+" "+TestiRientro::tr("n. %1").arg(d.id)+"/"+QString::number(d.anno),
             d.data.toString("dd/MM/yyyy"), d.intestatario, d.articoli.join("; "), numero(d.quantita)};
         for(int c = 0; c < valori.size(); ++c){
             QTableWidgetItem *cella = new QTableWidgetItem(valori.at(c));
@@ -199,7 +200,7 @@ void RientroMagazzino::cerca()
         }
     }
     if(documenti.isEmpty())
-        esito->setText(tr_("Non ci sono quantità da rimettere in magazzino."));
+        esito->setText(TestiRientro::tr("Non ci sono quantità da rimettere in magazzino."));
     aggiornaPulsante();
 }
 
@@ -222,7 +223,7 @@ void RientroMagazzino::rimetti()
         return;
 
     if(QMessageBox::warning(this, "FabariaGest",
-                            tr_("Le quantità di %1 documenti torneranno in magazzino.\n\n"
+                            TestiRientro::tr("Le quantità di %1 documenti torneranno in magazzino.\n\n"
                                 "L'operazione non si può annullare. Continuare?").arg(scelti.size()),
                             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
@@ -234,7 +235,7 @@ void RientroMagazzino::rimetti()
             ++riusciti;
 
     cerca();
-    QString testo = tr_("Documenti sistemati: %1 di %2.").arg(riusciti).arg(scelti.size());
+    QString testo = TestiRientro::tr("Documenti sistemati: %1 di %2.").arg(riusciti).arg(scelti.size());
     if(!avvisi.isEmpty())
         testo += "\n" + avvisi.join("\n");
     esito->setText(testo);

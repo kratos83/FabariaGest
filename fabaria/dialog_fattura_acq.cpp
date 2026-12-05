@@ -90,7 +90,8 @@ void dialog_fattura_acq::apri(const QString &tipo)
 {
     close();
     fatt_new schermata(this, tipo,SchermataDocumento::Inserimento);
-    schermata.nuovo();
+    if(!schermata.nuovo())
+        return;
     schermata.exec();
 }
 

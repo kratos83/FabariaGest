@@ -39,10 +39,13 @@
 **
 ****************************************************************************/
 #include "articoli.h"
+#include "aggiornamento_elenchi.h"
 #include "codice_qr.h"
 #include "databasesql.h"
 #include "defines.h"
 #include "ean13.h"
+#include "elenco_limitato.h"
+#include "esportazione.h"
 #include "modello_html.h"
 #include "print.h"
 #include "queryexception.h"
@@ -121,6 +124,8 @@ articoli::articoli(QWidget *parent) : QDialog(parent), modifica(false)
     menu = new QMenu(this);
     menu->addAction(QIcon::fromTheme("excel"),qApp->translate("articoli","Esporta in excel"),
                     this,&articoli::esporta_file_excel);
+    menu->addAction(QIcon::fromTheme("excel"),qApp->translate("articoli","Esporta in csv"),
+                    this,&articoli::esporta_file_csv);
     menu->addSeparator();
     menu->addAction(QIcon::fromTheme("excel"),qApp->translate("articoli","Importa da excel"),
                     this,&articoli::importa);
@@ -131,7 +136,7 @@ articoli::articoli(QWidget *parent) : QDialog(parent), modifica(false)
     valore = Tabelle::riquadro(riquadri,tr("Valore senza IVA"));
     in_elenco = Tabelle::riquadro(riquadri,tr("In elenco"));
 
-    mod_grid = new QSqlRelationalTableModel(this);
+    mod_grid = new ElencoLimitato(this);
     mod_grid->setTable("articoli");
     const QStringList titoli{tr("Codice"),tr("Codice a barre"),tr("Prodotto"),tr("Descrizione"),
         tr("Unità di misura"),tr("Prezzo"),tr("Prezzo senza iva"),tr("Prezzo con iva"),tr("Iva"),
@@ -148,7 +153,7 @@ articoli::articoli(QWidget *parent) : QDialog(parent), modifica(false)
     SchedaComune::quandoScelta(tab_view,[this](int riga){ carica(riga); });
     SchedaComune::proporzioni(divisore,1,1);
 
-    connect(cerca1,&QLineEdit::textChanged,this,&articoli::lista);
+    attesa = SchedaComune::quandoSiSmette(cerca1,[this](){ lista(); });
     connect(cerca1,&QLineEdit::returnPressed,this,&articoli::scegli_trovato);
     connect(comboBox_2,QOverload<int>::of(&QComboBox::currentIndexChanged),this,&articoli::lista);
 
@@ -174,6 +179,8 @@ articoli::articoli(QWidget *parent) : QDialog(parent), modifica(false)
     comboListino();
     lista();
     nuovo();
+    //Giacenze e articoli cambiati da altre postazioni compaiono da soli
+    AggiornamentoElenchi::elenco(tab_view,{"articoli"},[this](){ lista(); });
 }
 
 void articoli::close_art() {
@@ -284,12 +291,14 @@ void articoli::lista()
     //La scheda aperta resta quella, anche se l'elenco cambia
     const QString scritto = cerca1->text();
     const QString daScheda = CodiceQr::codice_da_scheda(scritto);
-    QString condizione;
+    QString veloce, condizione;
     if(!daScheda.isEmpty())
         //Letto un QR: si cerca esattamente quell'articolo
         condizione = "cod_articolo='"+Defines::testoSql(daScheda)+"'";
     else{
-        QStringList colonne{"cod_articolo","codbarre","nome_articolo","descrizione","categoria"};
+        //Le colonne dell'indice a parole degli articoli
+        const QStringList indicizzate{"cod_articolo","codbarre","nome_articolo","descrizione","categoria"};
+        QStringList colonne = indicizzate;
         if(comboBox_2->currentIndex() == PerCodiceBarre)
             colonne = QStringList{"codbarre"};
         else if(comboBox_2->currentIndex() == PerCodice)
@@ -297,53 +306,71 @@ void articoli::lista()
         else if(comboBox_2->currentIndex() == PerNome)
             colonne = QStringList{"nome_articolo"};
         condizione = SchedaComune::condizioneRicerca(colonne,scritto);
+        veloce = SchedaComune::condizioneParole(indicizzate,colonne,scritto);
     }
-    mod_grid->setFilter(condizione);
-    mod_grid->select();
-    SchedaComune::leggiTutto(mod_grid);
+    mod_grid->filtra(veloce,condizione);
     somma();
-    if(modifica){
-        const QSignalBlocker blocco(tab_view->selectionModel());
-        SchedaComune::seleziona(tab_view,Codice,codice_caricato);
-        tab_view->viewport()->update();
-    }
+    if(modifica)
+        seleziona_corrente();
+}
+
+void articoli::seleziona_corrente()
+{
+    const QSignalBlocker blocco(tab_view->selectionModel());
+    SchedaComune::seleziona(tab_view,Codice,codice_caricato);
+    tab_view->viewport()->update();
 }
 
 //Invio nella ricerca (lo manda anche il lettore): se l'articolo e' uno solo si apre
 void articoli::scegli_trovato()
 {
-    int riga = mod_grid->rowCount() == 1 ? 0 : -1;
-    for(int r = 0; r < mod_grid->rowCount() && riga < 0; ++r){
-        const QSqlRecord record = mod_grid->record(r);
-        if(record.value("codbarre").toString().trimmed() == cerca1->text().trimmed()
-                || record.value("cod_articolo").toString() == cerca1->text().trimmed())
-            riga = r;
+    //L'Invio puo' arrivare prima che la ricerca sia partita
+    if(attesa->isActive()){
+        attesa->stop();
+        lista();
     }
-    if(riga < 0)
+    const QString scritto = cerca1->text().trimmed();
+    if(scritto.isEmpty())
         return;
-    const QString codice = mod_grid->record(riga).value("cod_articolo").toString();
-    carica(riga);
-    SchedaComune::seleziona(tab_view,Codice,codice);
+    //Il codice esatto vale anche quando e' oltre le righe mostrate
+    QString codice;
+    QSqlQuery esatto = selectQueryExec("select cod_articolo from articoli where cod_articolo=? or codbarre=? limit 1",
+                                       QVariantList() << scritto << scritto);
+    if(esatto.next())
+        codice = esatto.value(0).toString();
+    else if(mod_grid->rowCount() == 1)
+        codice = mod_grid->record(0).value("cod_articolo").toString();
+    else
+        return;
+    mostra(SchedaComune::rigaSalvata("articoli","cod_articolo",codice));
+    seleziona_corrente();
     //Il prossimo codice letto sostituisce questo
     cerca1->selectAll();
 }
 
 void articoli::somma()
 {
-    QSqlQuery query = selectQueryExec("select count(*),coalesce(sum(quantita),0),"
-                                      "coalesce(sum(prezzo_unitario*quantita),0) from articoli");
-    if(query.next()){
-        numero_articoli->setText(query.value(0).toString());
-        pezzi->setText(StampaComune::numero(query.value(1)));
-        valore->setText(StampaComune::euro(query.value(2)));
+    //I totali leggono tutti gli articoli: si rifanno solo quando sono cambiati
+    const QString ora = DatabaseSql::impronta({"articoli"});
+    if(!totali_letti || ora != impronta_totali){
+        QSqlQuery query = selectQueryExec("select count(*),coalesce(sum(quantita),0),"
+                                          "coalesce(sum(prezzo_unitario*quantita),0) from articoli");
+        if(query.next()){
+            numero_articoli->setText(query.value(0).toString());
+            pezzi->setText(StampaComune::numero(query.value(1)));
+            valore->setText(StampaComune::euro(query.value(2)));
+            impronta_totali = ora;
+            totali_letti = true;
+        }
     }
-    in_elenco->setText(QString::number(mod_grid->rowCount()));
+    in_elenco->setText(mod_grid->inElenco(!cerca1->text().trimmed().isEmpty()));
 }
 
 void articoli::nuovo()
 {
     modifica = false;
     codice_caricato.clear();
+    rilascia_barre();
     clearText();
     cod_art->setReadOnly(false);
     tab_view->selectionModel()->clear();
@@ -374,10 +401,18 @@ void articoli::clearText()
 
 void articoli::carica(int riga)
 {
-    const QSqlRecord r = mod_grid->record(riga);
+    mostra(mod_grid->record(riga));
+}
+
+void articoli::mostra(const QSqlRecord &elencata)
+{
+    //Si rilegge dal database: l'elenco puo' essere di qualche secondo prima
+    letta = SchedaComune::rigaSalvata("articoli","cod_articolo",elencata.value("cod_articolo"));
+    const QSqlRecord r = letta.isEmpty() ? elencata : letta;
     auto testo = [&](const char *colonna){ return r.value(colonna).toString(); };
 
     modifica = true;
+    rilascia_barre();
     codice_caricato = testo("cod_articolo");
     cod_art->setText(codice_caricato);
     //Il codice identifica l'articolo: per un codice diverso si crea un articolo nuovo
@@ -537,6 +572,10 @@ void articoli::aggiungi()
         return;
     }
 
+    //Anche una vendita su un'altra postazione cambia l'articolo: la quantita' non va persa
+    if(modifica && !SchedaComune::puoSalvare(this,"articoli","cod_articolo",codice_caricato,letta))
+        return;
+
     auto numero = [](const QString &testo){ return RigheDocumento::numero(testo); };
     const QDate scadenza = RigheDocumento::leggiData(scadenza_lotto->text());
     const QVariantList dati{cod_barre->text(),art_nom->text(),descrizione->toPlainText(),um->currentText(),
@@ -564,11 +603,16 @@ void articoli::aggiungi()
         return;
     }
     modifica = false;
+    rilascia_barre();
     lista();
-    //La scheda salvata resta aperta
-    SchedaComune::seleziona(tab_view,Codice,codice);
-    if(!modifica)
+    //La scheda salvata resta aperta, anche se non e' fra le righe mostrate
+    const QSqlRecord registrato = SchedaComune::rigaSalvata("articoli","cod_articolo",codice);
+    if(registrato.isEmpty())
         nuovo();
+    else{
+        mostra(registrato);
+        seleziona_corrente();
+    }
     emit article_prod();
 }
 
@@ -681,14 +725,33 @@ void articoli::genera_codice()
         return !selectQueryExec("select 1 from articoli where codbarre like ? and cod_articolo<>?",
                                 QVariantList() << base+"%" << (modifica ? codice_caricato : QString(""))).next();
     };
+    //Il codice generato si riserva: un'altra postazione ne riceve uno diverso
+    auto riserva = [this,libero](const QString &base){
+        if(base == barre_riservate)
+            return libero(base);
+        if(!DatabaseSql::blocca("codbarre."+base))
+            return false;
+        if(!libero(base)){
+            DatabaseSql::sblocca("codbarre."+base);
+            return false;
+        }
+        rilascia_barre();
+        barre_riservate = base;
+        return true;
+    };
     bool numerico = false;
     qulonglong numero = cod_art->text().toULongLong(&numerico);
     QString base = QString("20%1").arg(numero,10,10,QChar('0'));
-    if(!numerico || base.length() != 12 || !libero(base)){
-        numero = 0;
+    if(!numerico || base.length() != 12 || !riserva(base)){
+        //Si riparte dall'ultimo di questa serie, senza provare uno per uno quelli gia' dati
+        QSqlQuery ultimo = selectQueryExec("select codbarre from articoli where codbarre like '29%' "
+                                           "order by codbarre desc limit 1");
+        numero = ultimo.next() ? ultimo.value(0).toString().mid(2,10).toULongLong() : 0;
+        if(numero >= 9999999999ULL)
+            numero = 0;
         do
-            base = QString("20%1").arg(++numero,10,10,QChar('0'));
-        while(!libero(base));
+            base = QString("29%1").arg(++numero,10,10,QChar('0'));
+        while(!riserva(base));
     }
     EAN13 ean;
     ean.immagine(base);
@@ -733,24 +796,13 @@ void articoli::stampacodbarreart()
     preview.exec();
 }
 
-void articoli::stampa() {
-
-    QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-    QPrintPreviewDialog *preview = new QPrintPreviewDialog(printer,this);
-    preview->setWindowFlags(Qt::Window);
-    preview->setWindowTitle(qApp->translate("articoli","Anteprima di stampa."));
-    QIcon icon;
-    icon = QIcon::fromTheme("anteprima");
-    preview->setWindowIcon(icon);
-    connect(preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_new(QPrinter*)));
-    preview->exec();
-
-}
-
-void articoli::preview_new(QPrinter *printer) {
-
-    Stampe stampe;
-    stampe.stampa_articoli(printer, mod_grid);
+void articoli::stampa()
+{
+    Esportazione::anteprima(this, mod_grid, qApp->translate("articoli","Anteprima di stampa."),
+                            [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.stampa_articoli(p, righe);
+    });
 }
 
 void articoli::Popup(const QPoint &pt)
@@ -767,7 +819,15 @@ void articoli::Popup(const QPoint &pt)
 
 void articoli::esporta_file_excel()
 {
-    esportaExcelDefine("articoli",mod_grid);
+    Esportazione::excel(this, mod_grid, Esportazione::titoli(mod_grid));
+}
+
+void articoli::esporta_file_csv()
+{
+    QList<int> colonne;
+    for(int c = 0; c < mod_grid->columnCount(); ++c)
+        colonne << c;
+    Esportazione::csv(this, mod_grid, colonne, Esportazione::titoli(mod_grid));
 }
 
 void articoli::importa()
@@ -818,4 +878,12 @@ void articoli::setImporti()
 
 articoli::~articoli()
 {
+    rilascia_barre();
+}
+
+void articoli::rilascia_barre()
+{
+    if(!barre_riservate.isEmpty())
+        DatabaseSql::sblocca("codbarre."+barre_riservate);
+    barre_riservate.clear();
 }

@@ -48,12 +48,16 @@
 #include "tabelle.h"
 #include "tipi_documento.h"
 
+#include <QSqlQuery>
+#include <QMessageBox>
+#include <QCoreApplication>
 #include <QLineEdit>
 #include <QRegularExpression>
 #include <QShortcut>
 #include <QSplitter>
 #include <QSqlQueryModel>
 #include <QTableView>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <cmath>
 
@@ -67,6 +71,37 @@ QString SchedaComune::condizioneRicerca(const QStringList &colonne, const QStrin
         condizioni << tutte+" LIKE '%"+Defines::testoSql(parola)+"%'";
     }
     return condizioni.join(" AND ");
+}
+
+QString SchedaComune::condizioneParole(const QStringList &indice, const QStringList &colonne, const QString &testo)
+{
+    //L'indice non contiene le parole di meno di tre lettere
+    static const QRegularExpression intera("^[\\p{L}\\p{N}]{3,}$");
+    QStringList cercate, altre;
+    for(const QString &parola : testo.simplified().split(' ', Qt::SkipEmptyParts)){
+        if(intera.match(parola).hasMatch())
+            cercate << "+"+parola+"*";
+        else
+            altre << parola;
+    }
+    if(cercate.isEmpty())
+        return QString();
+    QString condizione = "MATCH("+indice.join(',')+") AGAINST('"+cercate.join(' ')+"' IN BOOLEAN MODE)";
+    //Cercando in alcune colonne soltanto, l'indice sceglie le righe e le colonne le confermano
+    const QString resto = colonne == indice ? altre.join(' ') : testo;
+    if(!resto.simplified().isEmpty())
+        condizione += " AND "+condizioneRicerca(colonne, resto);
+    return condizione;
+}
+
+QTimer *SchedaComune::quandoSiSmette(QLineEdit *casella, std::function<void()> cerca)
+{
+    QTimer *attesa = new QTimer(casella);
+    attesa->setSingleShot(true);
+    attesa->setInterval(300);
+    QObject::connect(casella, &QLineEdit::textChanged, attesa, QOverload<>::of(&QTimer::start));
+    QObject::connect(attesa, &QTimer::timeout, casella, cerca);
+    return attesa;
 }
 
 void SchedaComune::leggiTutto(QSqlQueryModel *modello)
@@ -142,11 +177,41 @@ bool SchedaComune::soloCifre(const QString &testo)
 
 void SchedaComune::quandoScelta(QTableView *vista, std::function<void(int)> scelta)
 {
-    QObject::connect(vista->selectionModel(), &QItemSelectionModel::currentRowChanged, vista,
-                     [scelta](const QModelIndex &corrente){
-        if(corrente.isValid())
-            scelta(corrente.row());
+    //Conta la riga selezionata: prendendo il fuoco la tabella ne rende "corrente" una
+    //senza che nessuno l'abbia scelta
+    QObject::connect(vista->selectionModel(), &QItemSelectionModel::selectionChanged, vista,
+                     [vista, scelta](){
+        const QModelIndexList scelte = vista->selectionModel()->selectedIndexes();
+        if(!scelte.isEmpty())
+            scelta(scelte.first().row());
     });
+}
+
+QSqlRecord SchedaComune::rigaSalvata(const QString &tabella, const QString &colonna, const QVariant &chiave)
+{
+    QSqlQuery query = DatabaseSql::selectQueryExec("SELECT * FROM "+tabella+" WHERE "+colonna+"=?",
+                                                   QVariantList() << chiave);
+    return query.next() ? query.record() : QSqlRecord();
+}
+
+bool SchedaComune::puoSalvare(QWidget *finestra, const QString &tabella, const QString &colonna,
+                              const QVariant &chiave, const QSqlRecord &letta)
+{
+    const QSqlRecord ora = rigaSalvata(tabella, colonna, chiave);
+    if(ora.isEmpty()){
+        QMessageBox::warning(finestra, "FabariaGest", QCoreApplication::translate("SchedaComune",
+                "Questi dati sono stati eliminati da un'altra postazione: non si possono salvare."));
+        return false;
+    }
+    for(int i = 0; i < ora.count(); ++i)
+        if(ora.value(i).toString() != letta.value(ora.fieldName(i)).toString())
+            return QMessageBox::question(finestra, "FabariaGest", QCoreApplication::translate("SchedaComune",
+                    "Questi dati sono cambiati mentre la scheda era aperta, per esempio da un'altra "
+                    "postazione o con un documento.\n\n"
+                    "Salvare comunque, sostituendo le modifiche? Rispondendo No si possono "
+                    "rileggere scegliendo di nuovo la riga nell'elenco."),
+                    QMessageBox::Yes|QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+    return true;
 }
 
 void SchedaComune::seleziona(QTableView *vista, int colonna, const QString &valore)

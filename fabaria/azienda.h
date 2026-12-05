@@ -41,6 +41,7 @@
 #ifndef AZIENDA_H
 #define AZIENDA_H
 
+#include "numeri_riservati.h"
 #include <QDialog>
 #include <QtSql>
 #include <QKeyEvent>
@@ -87,6 +88,12 @@ private slots:
     void leggi_codPartIva(const QString &);
 signals:
     void readReady(QString name);
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"azienda"};   //codice della scheda nuova
 };
 
 #endif // AZIENDA_H

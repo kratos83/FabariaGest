@@ -41,6 +41,7 @@
 #ifndef PORTO_H
 #define PORTO_H
 
+#include "numeri_riservati.h"
 #include <QDialog>
 #include <QtGui>
 #include <QtSql/QSqlRelationalTableModel>
@@ -87,6 +88,12 @@ public slots:
 
 signals:
     void add_categoria();
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"categoria","categ"};   //codice della scheda nuova
 };
 
 #endif // PORTO_H

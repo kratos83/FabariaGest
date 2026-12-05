@@ -137,7 +137,8 @@ void dialog_fattura::apri(const QString &tipo)
 {
     close();
     fattura_rg schermata(this, tipo,SchermataDocumento::Inserimento);
-    schermata.nuovo();
+    if(!schermata.nuovo())
+        return;
     schermata.exec();
 }
 

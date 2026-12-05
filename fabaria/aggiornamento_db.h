@@ -45,6 +45,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 class QWidget;
 
 /**********************************************************
@@ -73,8 +75,10 @@ QList<Passo> passi();
 //Salva l'intero database in un file; il file esiste solo se la copia e' completa
 bool copia_di_sicurezza(const QString &file, QString *errore);
 
-//Esegue i passi e si ferma al primo comando che non riesce
-bool applica(const QList<Passo> &passi, QString *errore);
+//Esegue i passi e si ferma al primo comando che non riesce. "avanti" e' chiamata prima
+//di ogni comando con i comandi gia' eseguiti, il loro totale e il passo in corso
+bool applica(const QList<Passo> &passi, QString *errore,
+             const std::function<void(int, int, const QString &)> &avanti = nullptr);
 
 //All'avvio e dal menu: se serve chiede conferma, salva una copia e aggiorna.
 //false: il database non e' utilizzabile e il programma si deve chiudere

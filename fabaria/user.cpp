@@ -42,9 +42,12 @@
  * Anagrafica clienti
  */
 #include "user.h"
+#include "aggiornamento_elenchi.h"
 #include "ui_user.h"
 #include "databasesql.h"
 #include "defines.h"
+#include "elenco_limitato.h"
+#include "esportazione.h"
 #include "print.h"
 #include "queryexception.h"
 #include "scheda_comune.h"
@@ -85,6 +88,7 @@ protected:
 user::user(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::user),
+    riservato("clienti"),
     modifica(false)
 {
     ui->setupUi(this);
@@ -127,7 +131,7 @@ user::user(QWidget *parent) :
     situazione = new PannelloSituazione(SchedaComune::Cliente,this);
     ui->posto_attivita->addWidget(situazione);
 
-    mod_grid = new QSqlRelationalTableModel(this);
+    mod_grid = new ElencoLimitato(this);
     mod_grid->setTable("clienti");
     const QStringList titoli{tr("Codice"),tr("Nome"),tr("Cognome"),tr("Intestatario"),tr("Indirizzo"),tr("CAP"),
                              tr("Comune"),tr("Prov."),tr("Telefono"),tr("E-mail"),tr("Codice fiscale"),
@@ -145,7 +149,7 @@ user::user(QWidget *parent) :
     SchedaComune::quandoScelta(ui->g_lista,[this](int riga){ carica(riga); });
     SchedaComune::proporzioni(ui->divisore,3,2);
 
-    connect(ui->cerca,&QLineEdit::textChanged,this,&user::lista);
+    SchedaComune::quandoSiSmette(ui->cerca,[this](){ lista(); });
     connect(ui->combo_pref,QOverload<int>::of(&QComboBox::currentIndexChanged),this,&user::lista);
     connect(ui->cap->lineEdit(),&QLineEdit::textEdited,this,&user::inst_cap);
     connect(ui->comune->lineEdit(),&QLineEdit::textEdited,this,&user::inst_paese);
@@ -158,6 +162,8 @@ user::user(QWidget *parent) :
 
     lista();
     nuovo();
+    //I clienti inseriti da altre postazioni compaiono da soli
+    AggiornamentoElenchi::elenco(ui->g_lista,{"clienti"},[this](){ lista(); });
 }
 
 user::~user()
@@ -178,9 +184,7 @@ void user::lista()
         condizioni << "denominazione<>''";
     else if(ui->combo_pref->currentIndex() == SoloPrivati)
         condizioni << "denominazione=''";
-    mod_grid->setFilter(condizioni.join(" AND "));
-    mod_grid->select();
-    SchedaComune::leggiTutto(mod_grid);
+    mod_grid->filtra(condizioni.join(" AND "));
     somma();
     if(modifica)
         seleziona_corrente();
@@ -202,19 +206,20 @@ void user::somma()
         aziende->setText(query.value(1).toString());
         privati->setText(QString::number(query.value(0).toInt()-query.value(1).toInt()));
     }
-    in_elenco->setText(QString::number(mod_grid->rowCount()));
-}
-
-static QString prossimo_codice()
-{
-    return DatabaseSql::selectQuery("select coalesce(max(id),0)+1 from clienti",0).toString();
+    in_elenco->setText(mod_grid->inElenco(!ui->cerca->text().trimmed().isEmpty()));
 }
 
 void user::nuovo()
 {
     modifica = false;
     clear_text();
-    ui->id->setText(prossimo_codice());
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    try{
+        ui->id->setText(QString::number(riservato.prendi()));
+    }
+    catch(const FabariaException &e){
+        Defines::segnalaErrore(e.what());
+    }
     ui->radioButton->setChecked(true);
     mostra_campi();
     situazione->pulisci();
@@ -238,9 +243,17 @@ void user::clear_text()
 
 void user::carica(int riga)
 {
-    const QSqlRecord r = mod_grid->record(riga);
+    mostra(mod_grid->record(riga));
+}
+
+void user::mostra(const QSqlRecord &elencata)
+{
+    //Si rilegge dal database: l'elenco puo' essere di qualche secondo prima
+    letta = SchedaComune::rigaSalvata("clienti","id",elencata.value("id"));
+    const QSqlRecord r = letta.isEmpty() ? elencata : letta;
     auto testo = [&](const char *colonna){ return r.value(colonna).toString(); };
     modifica = true;
+    riservato.lascia();
     ui->id->setText(testo("id"));
     ui->nome->setText(testo("nome"));
     ui->cognome->setText(testo("cognome"));
@@ -299,9 +312,8 @@ void user::save()
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("user","Inserisci correttamente i dati"));
         return;
     }
-    //Un cliente nuovo prende il primo codice libero al momento del salvataggio
-    if(!modifica)
-        ui->id->setText(prossimo_codice());
+    if(modifica && !SchedaComune::puoSalvare(this,"clienti","id",ui->id->text(),letta))
+        return;
     const QVariantList dati{ui->nome->text(),ui->cognome->text(),ui->denom->text(),ui->indirizzo->text(),
                             ui->cap->currentText(),ui->comune->currentText(),ui->prov->text(),
                             ui->telefono->text(),ui->email->text(),ui->cod_f->text(),ui->part_iva->text(),
@@ -313,12 +325,19 @@ void user::save()
                                      "comune=?,provincia=?,telefono=?,email=?,cod_fisc=?,part_iva=?,fax=?,nazione=?,"
                                      "tipo_destinatario=?,codice_destinatario=?,pec=? "
                                      "WHERE id=?","clienti",QVariantList(dati) << ui->id->text());
-        else
+        else{
+            //Il codice riservato all'apertura della scheda
+            ui->id->setText(QString::number(riservato.prendi()));
+            DatabaseSql::Transazione transazione;
             DatabaseSql::insertQuery("INSERT INTO clienti(nome,cognome,denominazione,indirizzo,cap,comune,"
                                      "provincia,telefono,email,cod_fisc,part_iva,fax,nazione,tipo_destinatario,"
                                      "codice_destinatario,pec,id) "
                                      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)","clienti",
                                      QVariantList(dati) << ui->id->text());
+            riservato.salvato();
+            transazione.conferma();
+            riservato.lascia();
+        }
     }
     catch(const FabariaException &e){
         //Messaggio all'utente; i dati restano nella scheda
@@ -328,10 +347,14 @@ void user::save()
     const QString salvato = ui->id->text();
     modifica = false;
     lista();
-    //La scheda salvata resta aperta
-    SchedaComune::seleziona(ui->g_lista,Id,salvato);
-    if(!modifica)
+    //La scheda salvata resta aperta, anche se non e' fra le righe mostrate
+    const QSqlRecord registrata = SchedaComune::rigaSalvata("clienti","id",salvato);
+    if(registrata.isEmpty())
         nuovo();
+    else{
+        mostra(registrata);
+        seleziona_corrente();
+    }
     emit clienti_rel();
 }
 
@@ -370,44 +393,21 @@ void user::Popup(const QPoint &pt)
     scelte.exec(ui->g_lista->viewport()->mapToGlobal(pt));
 }
 
-void user::anteprima(){
-     //Aggiornamento query
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintPreviewDialog preview(&printer);
-    preview.setWindowFlags(Qt::Window);
-    preview.setWindowTitle(qApp->translate("user","Anteprima di stampa."));
-    QIcon icon;
-    icon = QIcon::fromTheme("anteprima");
-    preview.setWindowIcon(icon);
-    connect(&preview,SIGNAL(paintRequested(QPrinter*)),this,SLOT(preview_new(QPrinter*)));
-    preview.exec();
+void user::anteprima()
+{
+    Esportazione::anteprima(this, mod_grid, qApp->translate("user","Anteprima di stampa."),
+                            [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.StampaVoci1(p, righe);
+    });
 }
 
-void user::preview_new(QPrinter *printer){
-
-        Q_UNUSED(printer);
-        Stampe *report = new Stampe();
-        report->StampaVoci1(printer,mod_grid);
-}
-
-void user::stampa_pdf(){
-
-    QString fileName = QFileDialog::getSaveFileName(this,qApp->translate("user","Esporta PDF"),
-                                                    "*.pdf", qApp->translate("user","Pdf Files(*.pdf);;Tutti i file(*.*)"));
-
-    if(fileName.isEmpty())
-        return;
-    // Aggiunge estensione alla fine del file se non c'è
-    if(!fileName.endsWith(".pdf",Qt::CaseInsensitive))
-        fileName += ".pdf";
-       QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setPageSize(QPageSize(QPageSize::A4));
-       printer->setPageOrientation(QPageLayout::Landscape);
-       Q_UNUSED(printer);
-       printer->setOutputFormat(QPrinter::PdfFormat);
-       printer->setOutputFileName(fileName);
-       Stampe *ex_pdf = new Stampe();
-       ex_pdf->StampaVoci1(printer,mod_grid);
+void user::stampa_pdf()
+{
+    Esportazione::pdf(this, mod_grid, [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.StampaVoci1(p, righe);
+    });
 }
 
 QString user::titolo_esportato(int colonna) const
@@ -418,66 +418,21 @@ QString user::titolo_esportato(int colonna) const
 
 void user::esporta_cvs()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("user","Esporta CSV"),
-                                                    "*.csv", qApp->translate("user","CSV(*.csv);;Tutti i file(*.*)"));
-
-    if(fileName.isEmpty())
-        return;
-    // Aggiunge estensione alla fine del file se non c'è
-    if(!fileName.endsWith(".csv",Qt::CaseInsensitive))
-        fileName += ".csv";
-
-    QStringList righe;
-    QStringList celle;
-    for(int c = 0; c < mod_grid->columnCount(); ++c)
-        celle << titolo_esportato(c);
-    righe << celle.join(';');
-    for(int r = 0; r < mod_grid->rowCount(); ++r){
-        celle.clear();
-        for(int c = 0; c < mod_grid->columnCount(); ++c)
-            celle << mod_grid->data(mod_grid->index(r,c),Qt::DisplayRole).toString();
-        righe << celle.join(';');
+    QList<int> colonne;
+    QStringList titoli;
+    for(int c = 0; c < mod_grid->columnCount(); ++c){
+        colonne << c;
+        titoli << titolo_esportato(c);
     }
-
-    QFile file(fileName);
-    if(!file.open(QIODevice::WriteOnly | QIODevice::Text)){
-        Defines::segnalaErrore(qApp->translate("user","File non salvato"));
-        return;
-    }
-    file.write((righe.join('\n')+'\n').toUtf8());
+    Esportazione::csv(this, mod_grid, colonne, titoli);
 }
 
 void user::esporta_excel_clienti()
 {
-QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("user","Esporta Excel"),
-                                                            "*.xlsx", qApp->translate("user","XLSX(*.xlsx);;Tutti i file(*.*)"));
-
-
-            if(fileName.isEmpty())
-                return;
-            // Aggiunge estensione alla fine del file se non c'è
-            if(!fileName.endsWith(".xlsx",Qt::CaseInsensitive))
-                fileName += ".xlsx";
-
-            Document excel;
-            for(int i= 0; i < mod_grid->columnCount();++i){
-                    //Imposto header label per la descrizione
-		    Format fm;
-		    fm.setFontName("OpenSans");
-		    fm.setFontBold(true);
-		    fm.setFontSize(14);
-		    excel.setRowHeight(1,30.0);
-                    excel.write(1,1+i,titolo_esportato(i),fm);
-                for(int row = 0; row < mod_grid->rowCount(); row++){
-                    //Imposto le righe
-                    excel.write(2+row,1+i,mod_grid->data(mod_grid->index(row,i),Qt::DisplayRole).toString());
-                }
-            }
-
-    if(excel.saveAs(fileName))
-        QMessageBox::information(this,"FabariaGest",qApp->translate("user","File salvato correttamente"));
-    else
-        Defines::segnalaErrore(qApp->translate("user","File non salvato"));
+    QStringList titoli;
+    for(int c = 0; c < mod_grid->columnCount(); ++c)
+        titoli << titolo_esportato(c);
+    Esportazione::excel(this, mod_grid, titoli);
 }
 
 void user::inst_cap()

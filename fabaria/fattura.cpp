@@ -39,6 +39,8 @@
 **
 ****************************************************************************/
 #include "elenco_documento.h"
+#include "elenco_limitato.h"
+#include "esportazione.h"
 #include "scheda_comune.h"
 #include "stampa_comune.h"
 #include "fattura.h"
@@ -158,13 +160,13 @@ fattura::fattura(QWidget *parent) :
     /**************************************************
      * Impostazione tabellare di dati sql
      ***************************************************/
-    mod_grid = new QSqlRelationalTableModel(this);
+    mod_grid = new ElencoLimitato(this);
     mod_grid->setTable("fattura_vendita");
     elenco_documento = new ElencoDocumento(Documenti::fatture_vendita(),
             {tab_view, cerca1, cerca_txt, id, posto_dettaglio}, mod_grid, this);
+    elenco_documento->sorveglia([this](){ vis_dati_fattura_prodotti(); });
     SchedaComune::proporzioni(divisore,6,5);
     tab_view->setItemDelegateForColumn(mod_grid->fieldIndex("tipo_fattura"), new DelegatoTipo(tab_view));
-    tab_view->horizontalHeader()->setSortIndicator(0, Qt::AscendingOrder);
 
     lista_prodotti();
     vis_dati_fattura_prodotti();
@@ -172,21 +174,12 @@ fattura::fattura(QWidget *parent) :
 
 
 
-void fattura::stampa_fat(){
-
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintPreviewDialog ft(&printer,this);
-    ft.setWindowFlags(Qt::Window);
-    ft.setWindowTitle(qApp->translate("fattura","Anteprima di stampa."));
-    connect(&ft,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_view(QPrinter*)));
-    ft.exec();
-}
-
-void fattura::preview_view(QPrinter *printer){
-
-    Q_UNUSED(printer);
-    Stampe *ft1 = new Stampe();
-    ft1->stampa_fattura(printer,mod_grid);
+void fattura::stampa_fat()
+{
+    Esportazione::anteprima(this, mod_grid, qApp->translate("fattura","Anteprima di stampa."), [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.stampa_fattura(p, righe);
+    });
 }
 
 void fattura::nuova_fattura_vendita_prodotti(){
@@ -213,8 +206,10 @@ void fattura::agg_fatt_prodotti(QModelIndex index){
     if(index.row() < mod_grid->rowCount()){
         const QSqlRecord record = mod_grid->record(index.row());
         fattura_rg schermata(this, record.value("tipo_fattura").toString(),SchermataDocumento::Modifica);
-        schermata.carica(record.value("id").toInt());
-        schermata.exec();
+        if(schermata.prendi(record.value("id").toInt())){
+            schermata.carica(record.value("id").toInt());
+            schermata.exec();
+        }
     }
     vis_dati_fattura_prodotti();
     lista_prodotti();
@@ -281,7 +276,6 @@ void fattura::elimina_riga(){
 
 void fattura::lista_prodotti(){
     mod_grid->setTable("fattura_vendita");
-    mod_grid->setFilter(elenco_documento->condizione());
 
     mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("fattura","ID"));
     mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("fattura","Data"));
@@ -291,12 +285,10 @@ void fattura::lista_prodotti(){
 
     tab_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_view->setSortingEnabled(true);
     tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tab_view->verticalHeader()->hide();
     tab_view->setModel(mod_grid);
-    mod_grid->select();
-    SchedaComune::leggiTutto(mod_grid);
+    elenco_documento->rileggi();
     elenco_documento->collega();
     tab_view->setColumnHidden(5,true);
     tab_view->setColumnHidden(6,true);
@@ -471,6 +463,22 @@ void fattura::trasforma()
         if(record.value("tipo_fattura").toString() == Tipi::Proforma){
             const int numero = record.value("id").toInt();
             QStringList avvisi;
+            const DatabaseSql::Blocco riservato(Documenti::blocco(Documenti::fatture_vendita(), numero,
+                                                                  Documenti::esercizio()));
+            if(!riservato.preso()){
+                QMessageBox::warning(this,"FabariaGest",tr("Il documento e' aperto su un'altra postazione."));
+                return;
+            }
+            //Un'altra postazione puo' averla gia' trasformata o eliminata
+            QSqlQuery salvata = DatabaseSql::selectQueryExec(
+                        "SELECT tipo_fattura FROM fattura_vendita WHERE id=? AND anno_ins=?",
+                        QVariantList() << numero << Documenti::esercizio());
+            if(!salvata.next() || salvata.value(0).toString() != Tipi::Proforma){
+                QMessageBox::information(this,"FabariaGest",tr("Il documento e' stato cambiato da un'altra postazione."));
+                lista_prodotti();
+                return;
+            }
+            bool trasformata = false;
             try{
                 DatabaseSql::Transazione transazione;
                 DatabaseSql::updateQuery("UPDATE fattura_vendita SET tipo_fattura=? WHERE id=? AND anno_ins=?",
@@ -480,18 +488,19 @@ void fattura::trasforma()
                                          "scadenze", QVariantList() << Tipi::FatturaImmediata << Tipi::Proforma
                                          << numero << Documenti::esercizio());
                 //Diventando fattura la merce esce dal magazzino
-                if(!RigheDocumento::scaricaResiduo(Documenti::righe(Documenti::fatture_vendita(), numero,
+                if(RigheDocumento::scaricaResiduo(Documenti::righe(Documenti::fatture_vendita(), numero,
                         Documenti::esercizio(), Tipi::FatturaImmediata), &avvisi)){
-                    RigheDocumento::mostraAvvisi(this, avvisi);
-                    return;
+                    transazione.conferma();
+                    trasformata = true;
                 }
-                transazione.conferma();
-                QMessageBox::information(this,"FabariaGest",qApp->translate("fattura","Aggiornamento effettuato correttamente..."));
-                RigheDocumento::mostraAvvisi(this, avvisi);
             }
             catch(const FabariaException &e){
                 Defines::segnalaErrore(e.what());
             }
+            //I messaggi a transazione chiusa: le altre postazioni non aspettano che vengano letti
+            if(trasformata)
+                QMessageBox::information(this,"FabariaGest",qApp->translate("fattura","Aggiornamento effettuato correttamente..."));
+            RigheDocumento::mostraAvvisi(this, avvisi);
         }
         else{
             QMessageBox::information(this,"FabariaGest",qApp->translate("fattura","Impossibile cambiare il tipo di fattura..."));

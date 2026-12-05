@@ -55,6 +55,7 @@
 #include "ui_preventivi.h"
 
 class ElencoDocumento;
+class ElencoLimitato;
 
 namespace Ui {
 class preventivi;
@@ -74,7 +75,6 @@ public slots:
     void nuovo_prev_prodotti();
     void lista_prev();
     void stampa_prev();
-    void preview_view(QPrinter *printer);
     void elimina_prev();
     void elimina_riga();
     void vis_dati_prev_prodotti();
@@ -91,7 +91,7 @@ public slots:
     void update_all_email(double id, QString fileName);
     
 private:
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
     ElencoDocumento *elenco_documento;
     QAction* pAction1,*pAction2,*pAction3,*send_mail;
     QMenu *menu;

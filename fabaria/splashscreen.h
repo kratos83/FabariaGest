@@ -15,6 +15,8 @@ public:
 
 public slots:
     void showMessages(QString message);
+    //Messaggio con il punto a cui e' l'avvio, disegnato subito
+    void avanzamento(const QString &message, int percento);
     void finish(QWidget *window);
     void setPixmap(QPixmap images);
     void interfaccia();
@@ -23,5 +25,6 @@ public:
     QGridLayout *gridLayout;
     QLabel *labelSplash;
     QLabel *labelMessage;
+    QProgressBar *barra;
 };
 #endif // SPLASHSCREEN_H

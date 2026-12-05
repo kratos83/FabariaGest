@@ -41,6 +41,7 @@
 #ifndef LISTAEMAIL_H
 #define LISTAEMAIL_H
 
+#include "numeri_riservati.h"
 #include <QtWidgets>
 #include <QtSql>
 
@@ -71,6 +72,12 @@ private:
     
 signals:
     void insertEmail();
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"email"};   //codice della scheda nuova
 };
 
 #endif // LISTAEMAIL_H

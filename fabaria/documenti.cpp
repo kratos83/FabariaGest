@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "documenti.h"
+#include "numeri_riservati.h"
 #include "databasesql.h"
 #include "queryexception.h"
 #include "tipi_documento.h"
@@ -75,6 +76,12 @@ QVariantMap comuni(const QSqlRecord &origine, const QString &tabella)
         if(origine.contains(destinazione.fieldName(i)))
             valori[destinazione.fieldName(i)] = origine.value(destinazione.fieldName(i));
     return valori;
+}
+
+QString documento_occupato()
+{
+    return QCoreApplication::translate("Documenti",
+           "Il documento e' aperto su un'altra postazione: riprovare quando sara' chiuso");
 }
 
 //INSERT con le colonne indicate per nome
@@ -157,6 +164,28 @@ int Documenti::prossimo_numero(const Famiglia &famiglia, int anno)
     return query.next() ? qMax(1, query.value(0).toInt()) : 1;
 }
 
+QString Documenti::blocco(const Famiglia &famiglia, int numero, int anno)
+{
+    return NumeriRiservati::blocco(famiglia.testata, anno, numero);
+}
+
+void Documenti::togli_sospeso(const Famiglia &famiglia, int numero, int anno)
+{
+    NumeriRiservati::togli(famiglia.testata, anno, numero);
+}
+
+void Documenti::segna_sospeso(const Famiglia &famiglia, int numero, int anno)
+{
+    NumeriRiservati::segna(famiglia.testata, anno, numero);
+}
+
+int Documenti::riserva_numero(const Famiglia &famiglia, int anno)
+{
+    return NumeriRiservati::riserva(famiglia.testata, anno, [&](int numero){
+        return esiste(famiglia.testata, numero, anno) || esiste(famiglia.dettaglio, numero, anno);
+    }, [&](){ return prossimo_numero(famiglia, anno); });
+}
+
 bool Documenti::esiste(const QString &tabella, int numero, int anno)
 {
     return DatabaseSql::selectQueryExec("SELECT id FROM "+tabella+" WHERE id=? AND anno_ins=?",
@@ -193,6 +222,9 @@ QString Documenti::evaso(const Famiglia &famiglia, int numero, int anno)
 void Documenti::elimina(const Famiglia &famiglia, int numero, int anno, QStringList *avvisi)
 {
     const QVariantList chiave = QVariantList() << numero << anno;
+    const DatabaseSql::Blocco riservato(blocco(famiglia, numero, anno));
+    if(!riservato.preso())
+        throw InvalidQuery(documento_occupato().toUtf8().constData());
     DatabaseSql::Transazione transazione;
 
     QSqlQuery tipo = DatabaseSql::selectQueryExec("SELECT "+famiglia.colonnaTipo+" FROM "+famiglia.testata
@@ -258,6 +290,22 @@ int Documenti::copia(const Famiglia &da, int numero, int anno, const Famiglia &a
         return DatabaseSql::selectQueryExec("SELECT * FROM "+tabella+" WHERE id=? AND anno_ins=?", chiave);
     };
 
+    //Nessun'altra postazione deve modificare o trasformare l'originale nel frattempo
+    const DatabaseSql::Blocco riservato(blocco(da, numero, anno));
+    if(!riservato.preso())
+        throw InvalidQuery(documento_occupato().toUtf8().constData());
+    if(da.evaso && !evaso(da, numero, anno).isEmpty())
+        throw InvalidQuery(QCoreApplication::translate("Documenti", "Il documento e' gia' stato trasformato")
+                           .toUtf8().constData());
+
+    const int annoNuovo = esercizio();
+    const int nuovo = riserva_numero(a, annoNuovo);
+    //Si libera dopo la transazione; se non riesce, il numero resta in sospeso e verra' ripreso
+    struct Rilascio {
+        const QString nome;
+        ~Rilascio() { DatabaseSql::sblocca(nome); }
+    } const rilascio{blocco(a, nuovo, annoNuovo)};
+
     DatabaseSql::Transazione transazione;
     QSqlQuery testata = leggi(da.testata);
     QSqlQuery dettaglio = leggi(da.dettaglio);
@@ -266,9 +314,6 @@ int Documenti::copia(const Famiglia &da, int numero, int anno, const Famiglia &a
         throw InvalidQuery(QCoreApplication::translate("Documenti",
                            "Il documento da trasformare non e' completo: mancano i dati o gli articoli")
                            .toUtf8().constData());
-
-    const int annoNuovo = esercizio();
-    const int nuovo = prossimo_numero(a, annoNuovo);
 
     QVariantMap valori = comuni(dettaglio.record(), a.dettaglio);
     if(!a.colonnaRiferimento.isEmpty())
@@ -307,6 +352,7 @@ int Documenti::copia(const Famiglia &da, int numero, int anno, const Famiglia &a
                                  "WHERE id=? AND anno_ins=?", da.testata,
                                  QVariantList() << tipo << nuovo << annoNuovo << numero << anno);
 
+    togli_sospeso(a, nuovo, annoNuovo);
     transazione.conferma();
     return nuovo;
 }

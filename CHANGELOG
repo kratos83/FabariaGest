@@ -1,4 +1,47 @@
 /******************************************
+	FabariaGest 3.0.1
+
+	Nuove funzioni
+	Uso in rete: più postazioni lavorano insieme sullo stesso database
+	Numeri di DDT, preventivi, ordini, fatture e scontrini riservati all'apertura; quelli abbandonati li riprende il documento successivo
+	Codici riservati all'apertura anche per clienti, fornitori, agenti, aliquote IVA, categorie, unità di misura, causali, magazzini, banche, aziende e rubrica email
+	Un documento si modifica da una sola postazione alla volta: le altre vengono avvisate
+	Clienti, fornitori, agenti e articoli: richiesta di conferma prima di sovrascrivere dati cambiati mentre la scheda era aperta
+	Documenti, clienti, fornitori, agenti, articoli e scadenze si aggiornano da soli quando un'altra postazione li modifica
+	Traduzione inglese aggiornata e completata
+	Indici nel database: ricerche molto più rapide con tanti articoli e documenti
+	L'aggiornamento automatico degli elenchi non rilegge più le intere tabelle
+	Elenchi pensati per centinaia di migliaia di righe: a video le prime 1000, ricerca e ordinamento su tutte, stampe ed esportazioni complete
+	La ricerca parte quando si smette di scrivere; negli articoli e nel magazzino usa un indice a parole
+	Elenchi dei documenti con i più recenti per primi
+	All'avvio la schermata di benvenuto mostra il caricamento e il programma compare con i dati pronti
+	Pagina iniziale delle scadenze molto più veloce: 1000 righe per scheda, numero e totale su tutte
+	L'aggiornamento del database mostra a che punto è
+	Esportazione in CSV anche per articoli e fornitori, accanto a Excel
+	Stampe ed esportazioni di elenchi lunghi con barra di avanzamento e pulsante Annulla; un avviso precede quelle molto grandi
+	Nei documenti cliente e fornitore si cercano scrivendo, per nome, partita IVA o codice fiscale
+	Nuovo logo
+	Informazioni su Qt
+
+	Correzioni
+	Due utenti non ottengono più lo stesso numero di documento, e annullandone uno non si cancellano le righe dell'altro
+	Vendite contemporanee dello stesso articolo non fanno più perdere quantità in magazzino
+	Tabelle di base: un codice usato su due postazioni non sovrascrive più i dati inseriti dall'altra
+	Codice a barre generato diverso per ogni postazione
+	Fattura elettronica: due file creati insieme non hanno più lo stesso progressivo di invio
+	Una schermata già aperta non si apre una seconda volta: torna davanti con un avviso
+	Aprendo clienti, fornitori, agenti e articoli compare la scheda nuova, non il primo record dell'elenco
+	Carico e scarico magazzino: le grandi quantità sono scritte per intero (non più 3e+07), con i decimali
+	La traduzione inglese ora viene caricata
+	Codici articolo con lettere conservati anche in magazzino e sulle righe dei documenti
+	Cambiato il collegamento per le donazioni
+
+	Note per l'aggiornamento
+	Aggiornare tutte le postazioni: le versioni precedenti non rispettano le prenotazioni
+	Al primo avvio confermare l'aggiornamento del database, con le altre postazioni chiuse
+	Per compilare dai sorgenti serve anche Qt LinguistTools
+
+/******************************************
 	FabariaGest 3.0.0
 	Nuova interfaccia: menu laterale richiudibile, tema chiaro e scuro, finestre uniformate
 	Documenti e magazzino riordinati, scadenze, registro IVA e provvigioni corretti

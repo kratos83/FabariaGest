@@ -55,10 +55,11 @@ namespace {
 const int Serie = 3;
 const double LarghezzaBarra = 14, SpazioBarre = 2, Raggio = 4;
 
-QString tr_(const char *testo)
+//Testi da tradurre, nel contesto "Statistiche"
+struct TestiStatistiche
 {
-    return QApplication::translate("Statistiche", testo);
-}
+    Q_DECLARE_TR_FUNCTIONS(Statistiche)
+};
 
 double valore(const Statistiche::Mese &m, int serie)
 {
@@ -137,8 +138,8 @@ void GraficoMensile::paintEvent(QPaintEvent *)
     p.fillRect(rect(), palette().color(QPalette::Base));
 
     //Legenda
-    const QStringList nomi{tr_("Vendite %1").arg(dati.anno-1), tr_("Vendite %1").arg(dati.anno),
-                           tr_("Acquisti %1").arg(dati.anno)};
+    const QStringList nomi{TestiStatistiche::tr("Vendite %1").arg(dati.anno-1), TestiStatistiche::tr("Vendite %1").arg(dati.anno),
+                           TestiStatistiche::tr("Acquisti %1").arg(dati.anno)};
     double x = area().left();
     for(int s = 0; s < Serie; ++s){
         p.setPen(Qt::NoPen);
@@ -208,9 +209,9 @@ bool GraficoMensile::event(QEvent *evento)
             QString nome = QLocale(QLocale::Italian).standaloneMonthName(mese+1);
             nome = nome.left(1).toUpper()+nome.mid(1);
             QToolTip::showText(aiuto->globalPos(), nome+"\n"
-                +tr_("Vendite %1").arg(dati.anno)+": "+StampaComune::euro(m.vendite)+"\n"
-                +tr_("Vendite %1").arg(dati.anno-1)+": "+StampaComune::euro(m.venditePrecedenti)+"\n"
-                +tr_("Acquisti %1").arg(dati.anno)+": "+StampaComune::euro(m.acquisti), this);
+                +TestiStatistiche::tr("Vendite %1").arg(dati.anno)+": "+StampaComune::euro(m.vendite)+"\n"
+                +TestiStatistiche::tr("Vendite %1").arg(dati.anno-1)+": "+StampaComune::euro(m.venditePrecedenti)+"\n"
+                +TestiStatistiche::tr("Acquisti %1").arg(dati.anno)+": "+StampaComune::euro(m.acquisti), this);
         }
         else
             QToolTip::hideText();

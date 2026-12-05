@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "agenti.h"
+#include "aggiornamento_elenchi.h"
 #include "ui_agenti.h"
 #include "databasesql.h"
 #include "defines.h"
@@ -56,6 +57,7 @@ using namespace Defines;
 agenti::agenti(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::agenti),
+    riservato("lista_agenti"),
     modifica(false)
 {
     ui->setupUi(this);
@@ -114,6 +116,8 @@ agenti::agenti(QWidget *parent) :
 
     lista();
     nuovo();
+    //Gli agenti inseriti da altre postazioni compaiono da soli
+    AggiornamentoElenchi::elenco(ui->tableView,{"lista_agenti","lista_riep_agenti"},[this](){ lista(); });
 }
 
 agenti::~agenti()
@@ -144,16 +148,17 @@ void agenti::somma()
     in_elenco->setText(QString::number(mod_grid->rowCount()));
 }
 
-static QString prossimo_codice()
-{
-    return DatabaseSql::selectQuery("select coalesce(max(id),0)+1 from lista_agenti",0).toString();
-}
-
 void agenti::nuovo()
 {
     modifica = false;
     clear_text();
-    ui->id_agenti->setText(prossimo_codice());
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    try{
+        ui->id_agenti->setText(QString::number(riservato.prendi()));
+    }
+    catch(const FabariaException &e){
+        Defines::segnalaErrore(e.what());
+    }
     //Commissione proposta per un nuovo agente
     ui->commissione->setText("10");
     situazione->pulisci();
@@ -173,9 +178,13 @@ void agenti::clear_text()
 
 void agenti::carica(int riga)
 {
-    const QSqlRecord r = mod_grid->record(riga);
+    //Si rilegge dal database: l'elenco puo' essere di qualche secondo prima
+    const QSqlRecord elencata = mod_grid->record(riga);
+    letta = SchedaComune::rigaSalvata("lista_agenti","id",elencata.value("id"));
+    const QSqlRecord r = letta.isEmpty() ? elencata : letta;
     auto testo = [&](const char *colonna){ return r.value(colonna).toString(); };
     modifica = true;
+    riservato.lascia();
     ui->id_agenti->setText(testo("id"));
     ui->nome->setText(testo("nome"));
     ui->cognome->setText(testo("cognome"));
@@ -208,9 +217,8 @@ void agenti::salva()
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("agenti","Inserisci correttamente i dati"));
         return;
     }
-    //Un nuovo agente prende il primo codice libero al momento del salvataggio
-    if(!modifica)
-        ui->id_agenti->setText(prossimo_codice());
+    if(modifica && !SchedaComune::puoSalvare(this,"lista_agenti","id",ui->id_agenti->text(),letta))
+        return;
     const QVariantList dati{ui->nome->text(),ui->cognome->text(),ui->indirizzo->text(),ui->localita->text(),
                             ui->cap->text(),ui->prov->text(),ui->telefono->text(),ui->email->text(),
                             ui->note->text(),ui->commissione->text().remove('%'),QDate::currentDate()};
@@ -220,11 +228,18 @@ void agenti::salva()
                                      "telefono=?,email=?,note=?,provvigione=?,data=? "
                                      "WHERE id=?","lista_agenti",
                                      QVariantList(dati) << ui->id_agenti->text());
-        else
+        else{
+            //Il codice riservato all'apertura della scheda
+            ui->id_agenti->setText(QString::number(riservato.prendi()));
+            DatabaseSql::Transazione transazione;
             DatabaseSql::insertQuery("INSERT INTO lista_agenti(nome,cognome,indirizzo,localita,cap,prov,telefono,"
                                      "email,note,provvigione,data,id) "
                                      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)","lista_agenti",
                                      QVariantList(dati) << ui->id_agenti->text());
+            riservato.salvato();
+            transazione.conferma();
+            riservato.lascia();
+        }
     }
     catch(const FabariaException &e){
         //Messaggio all'utente; i dati restano nella scheda

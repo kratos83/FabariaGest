@@ -54,6 +54,7 @@
 #include "ui_ddt.h"
 
 class ElencoDocumento;
+class ElencoLimitato;
 
 namespace Ui {
 class ddt;
@@ -72,7 +73,6 @@ public slots:
     void nuovo_ddt_prodotti();
     void lista_ddt();
     void stampa_ddt();
-    void preview_view(QPrinter *printer);
     void elimina_ddt();
     void elimina_riga();
     void vis_dati_ddt_prodotti();
@@ -88,7 +88,7 @@ public slots:
     void update_all_email(double id, QString fileName);
 
 private:
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
     ElencoDocumento *elenco_documento;
     QAction* pAction1,*pAction2,*menu1,*menu2,*send_mail;
     QMenu *menu;

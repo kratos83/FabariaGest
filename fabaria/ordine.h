@@ -56,6 +56,7 @@
 
 
 class ElencoDocumento;
+class ElencoLimitato;
 
 namespace Ui {
 class ordine;
@@ -73,7 +74,6 @@ public slots:
     void nuovo_ord_prodotti();
     void lista_ord();
     void stampa_ord();
-    void preview_view(QPrinter *printer);
     void elimina_ord();
     void elimina_riga();
     void vis_dati_ord_prodotti();
@@ -89,7 +89,7 @@ public slots:
     void update_all_email(double id, QString fileName);
 
 private:
-    QSqlRelationalTableModel *mod_grid;
+    ElencoLimitato *mod_grid;
     ElencoDocumento *elenco_documento;
     QAction* pAction1,*pAction2,*send_mail;
     QMenu *menu;

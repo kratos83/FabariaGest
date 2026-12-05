@@ -85,16 +85,14 @@ causali::causali(QWidget *parent) :
  */
 void causali::nuovo(){
 
-    if(selectQuery("select coalesce(max(id),0)+1 from causali",0).toString() == "0")
-            id->setText("1");
-    else {
-        QString text = selectQuery("select coalesce(max(id),0)+1 from causali",0).toString();
-        id->setText(text);
-    }
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(id);
     tipo->clear();
 }
 
 void causali::salva(){
+    if(!riservato.conferma(id))
+        return;
 
     if(!id->text().isEmpty())
     {
@@ -117,6 +115,7 @@ void causali::salva(){
 
 void causali::inserisci(){
     insertQuery("INSERT INTO causali VALUES('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(tipo->text())+"')","causali");
+    riservato.concluso();
     clearText();
     lista();
     nuovo();
@@ -149,6 +148,7 @@ void causali::clearText()
 }
 
 void causali::clickgrid(){
+    riservato.lascia();
 
     QString id_new;
     int riga = tableView->selectionModel()->currentIndex().row();
@@ -183,4 +183,10 @@ void causali::lista(){
 
 causali::~causali()
 {
+}
+
+void causali::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

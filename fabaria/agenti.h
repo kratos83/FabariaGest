@@ -41,6 +41,8 @@
 #ifndef AGENTI_H
 #define AGENTI_H
 
+#include "numeri_riservati.h"
+#include <QSqlRecord>
 #include <QDialog>
 #include <QtSql/QtSql>
 #include <QtPrintSupport/QPrinter>
@@ -88,6 +90,8 @@ private:
     Comuni *_comune;
     QLabel *totale, *da_pagare, *in_elenco;
     PannelloSituazione *situazione;
+    CodiceAnagrafica riservato;   //codice della scheda nuova
+    QSqlRecord letta;       //la riga del database quando la scheda si e' aperta
     bool modifica;          //la scheda mostra un agente gia' registrato
 
 signals:

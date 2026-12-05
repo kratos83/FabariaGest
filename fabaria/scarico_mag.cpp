@@ -39,6 +39,9 @@
 **
 ****************************************************************************/
 #include "scheda_comune.h"
+#include "elenco_limitato.h"
+#include "stampa_comune.h"
+#include "esportazione.h"
 #include "scarico_mag.h"
 #include "ui_scarico_mag.h"
 #include "itdelegato.h"
@@ -57,7 +60,19 @@ scarico_mag::scarico_mag(QWidget *parent) :
     setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowTitle(qApp->translate("scarico_mag","Scarico magazzino"));
-    mod_grid = new QSqlRelationalTableModel();
+    mod_grid = new ElencoLimitato(this);
+    //Prima che la tabella abbia il modello, per non leggere l'elenco due volte
+    tab_view->horizontalHeader()->setSortIndicator(0, Qt::AscendingOrder);
+    tab_view->setSortingEnabled(true);
+    tab_view->horizontalHeader()->setResizeContentsPrecision(50);
+    mod_grid->collegaRicerca(ricerca_rapida, conteggio,
+            {"cod_articolo","codbarre","nome_articolo","descrizione","categoria"},
+            {"cod_articolo","codbarre","nome_articolo","descrizione","categoria","unita","codice_listino",
+             "numero_lotto"});
+    connect(new QShortcut(QKeySequence(tr("Ctrl+F")), this), &QShortcut::activated, this, [this](){
+        ricerca_rapida->setFocus();
+        ricerca_rapida->selectAll();
+    });
     connect(tab_view,SIGNAL(clicked(QModelIndex)),this,SLOT(clickgrid()));
     //Esco dalla finestra di dialogo
     connect(pushButton,SIGNAL(clicked()),this,SLOT(close()));
@@ -83,14 +98,12 @@ scarico_mag::scarico_mag(QWidget *parent) :
     quan_art();
     lista_prodotti();
     totale_venduto();
-    SchedaComune::ricercaRapida(this,tab_view);
 }
 
 
 void scarico_mag::lista_prodotti()
 {
     mod_grid->setTable("scarico_mag");
-    mod_grid->select();
     mod_grid->setHeaderData(0, Qt::Horizontal, qApp->translate("scarico_mag","ID"));
     mod_grid->setHeaderData(1, Qt::Horizontal, qApp->translate("scarico_mag","Codice a barre."));
     mod_grid->setHeaderData(2, Qt::Horizontal, qApp->translate("scarico_mag","Prodotto."));
@@ -110,11 +123,13 @@ void scarico_mag::lista_prodotti()
     tab_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     tab_view->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_view->setSortingEnabled(true);
     tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     tab_view->verticalHeader()->hide();
     tab_view->setModel(mod_grid);
+    mod_grid->setSort(tab_view->horizontalHeader()->sortIndicatorSection(),
+                      tab_view->horizontalHeader()->sortIndicatorOrder());
+    mod_grid->rileggi();
     tab_view->setColumnHidden(12,true);
     tab_view->setColumnHidden(15,true);
     tab_view->setAlternatingRowColors(true);
@@ -171,8 +186,7 @@ void scarico_mag::quan_art()
     QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(quantita) from scarico_mag");
 
     if(query.next()){
-        double text = query.value(0).toInt();
-        quan->setText(QString::fromUtf8("N°  ")+QString::number(text));
+        quan->setText(QString::fromUtf8("N°  ")+StampaComune::numero(query.value(0)));
     }
     else{
         QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("scarico_mag","Impossibile instanziare la quantità di articoli non presenti in magazzino...").toStdString().c_str()));
@@ -184,8 +198,7 @@ void scarico_mag::totale_venduto()
     QSqlQuery query = DatabaseSql::selectQueryExec("SELECT SUM(totale) from scarico_mag");
 
     if(query.next()){
-        double prezzo = query.value(0).toDouble();
-        tot_scar->setText(QString::fromUtf8("\u20AC")+" "+QString::number(prezzo,'f',2));
+        tot_scar->setText(StampaComune::euro(query.value(0)));
     }
     else{
         QMessageBox::warning(this,"Fabaria Gest",QString::fromUtf8(qApp->translate("scarico_mag","Impossibile instanziare il prezzo totale degli articoli non presenti in magazzino...").toStdString().c_str()));
@@ -194,115 +207,19 @@ void scarico_mag::totale_venduto()
 
 void scarico_mag::esporta_csv()
 {
-    if(tab_view->selectionModel()->currentIndex().isValid()){
-    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("scarico_mag","Esporta CSV"),
-                                                    "*.csv", qApp->translate("scarico_mag","CSV(*.csv);;Tutti i file(*.*)"));
-
-    if (fileName.length() != 0) {
-            // Aggiunge estensione alla fine del file se non c'è
-            if (fileName.indexOf(".csv") < 0) {
-                fileName += ".csv";
-            }
-        }
-
-    int x = 0;
-    QString exportdata;
-
-    int counthidden=0, jint = 0;
-
-    while (jint < mod_grid->columnCount()) {
-
-    counthidden+=tab_view->isColumnHidden(jint);
-    jint++;
-    }
-
-
-    int w = 1;
-    while (x < mod_grid->columnCount()){
-
-    if (!tab_view->isColumnHidden(x)) {
-
-
-    exportdata.append(mod_grid->headerData(x,Qt::Horizontal,Qt::DisplayRole).toString());
-
-
-    if (mod_grid->columnCount() - w > counthidden)
-    exportdata.append(";");
-    else {
-    exportdata.append("\n");
-
-    }
-    w++;
-    }
-    x++;
-
-    }
-
-    int z = 0;
-
-    w = 1;
-    while (z < mod_grid->rowCount()) {
-
-    x = 0;
-
-    w = 1;
-    while (x < mod_grid->columnCount()) {
-    if (!tab_view->isColumnHidden(x)) {
-
-
-    exportdata.append(mod_grid->data(mod_grid->index(z,x),Qt::DisplayRole).toString());
-
-    if (mod_grid->columnCount() - w > counthidden)
-    exportdata.append(";");
-    else
-    exportdata.append("\n");
-
-    w++;
-    }
-    x++;
-
-    }
-
-    z++;
-    }
-
-
-
-
-
-       QFile file;
-       if (!fileName.isEmpty()) {
-     file.setFileName(fileName);
-            if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-                return;
-    }
-    QByteArray ttext;
-    ttext.append(exportdata.toUtf8());
-    file.write(ttext);
-    }
-    else{
-    QMessageBox::warning(this,"Fabaria Gest",qApp->translate("scarico_mag","Selezionare una riga da esportare in csv..."));
-    }
+    QList<int> colonne;
+    for(int c = 0; c < mod_grid->columnCount(); ++c)
+        if(!tab_view->isColumnHidden(c))
+            colonne << c;
+    Esportazione::csv(this, mod_grid, colonne, Esportazione::titoli(mod_grid));
 }
 
 void scarico_mag::esporta_pdf()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("scarico_mag","Esporta PDF"),
-                                                    "*.pdf", qApp->translate("scarico_mag","Pdf Files(*.pdf);;Tutti i file(*.*)"));
-
-    if(fileName.isEmpty())
-        return;
-    // Aggiunge estensione alla fine del file se non c'è
-    if(!fileName.endsWith(".pdf",Qt::CaseInsensitive))
-        fileName += ".pdf";
-       QPrinter *printer = new QPrinter(QPrinter::HighResolution);
-       printer->setPageSize(QPageSize(QPageSize::A4));
-       printer->setPageOrientation(QPageLayout::Landscape);
-       Q_UNUSED(printer);
-       printer->setOutputFormat(QPrinter::PdfFormat);
-       printer->setOutputFileName(fileName);
-       Stampe *st = new Stampe();
-       st->esporta_scarico(printer,mod_grid);
+    Esportazione::pdf(this, mod_grid, [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.esporta_scarico(p, righe);
+    });
 }
 
 void scarico_mag::elimina()
@@ -363,64 +280,16 @@ void scarico_mag::elimina_riga_prodotti()
 
 void scarico_mag::stampa_scarico()
 {
-    //Aggiornamento query
-   QPrinter printer(QPrinter::HighResolution);
-   QPrintPreviewDialog preview(&printer);
-   preview.setWindowFlags(Qt::Window);
-   preview.setWindowTitle(qApp->translate("scarico_mag","Anteprima di stampa."));
-   QIcon icon;
-   icon = QIcon::fromTheme("anteprima");
-   preview.setWindowIcon(icon);
-   connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(print_carico(QPrinter*)));
-   preview.exec();
-}
-
-void scarico_mag::print_carico(QPrinter *printer)
-{
-    Q_UNUSED(printer);
-    Stampe *st = new Stampe();
-    st->esporta_scarico(printer,mod_grid);
+    Esportazione::anteprima(this, mod_grid, qApp->translate("scarico_mag","Anteprima di stampa."),
+                            [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.esporta_scarico(p, righe);
+    });
 }
 
 void scarico_mag::esporta_excel_scarico()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, qApp->translate("scarico_mag","Esporta Excel"),
-                                                            "*.xlsx", qApp->translate("scarico_mag","XLSX(*.xlsx);;Tutti i file(*.*)"));
-
-
-            if (fileName.length() != 0) {
-                // Aggiunge estensione alla fine del file se non c'è
-                if (fileName.indexOf(".xlsx") < 0) {
-                    fileName += ".xlsx";
-                }
-            }
-
-            Document excel;
-            for(int i= 0; i < mod_grid->columnCount();++i){
-                    //Imposto header label per la descrizione
-		    Format fm;
-		    fm.setFontName("OpenSans");
-		    fm.setFontBold(true);
-		    fm.setFontSize(14);
-		    excel.setRowHeight(1,30.0);
-                    excel.write(1,1+i,mod_grid->headerData(i,Qt::Horizontal,Qt::DisplayRole).toString(),fm);
-                for(int row = 0; row < mod_grid->rowCount(); row++){
-                    //Imposto le righe
-                    excel.write(2+row,1+i,mod_grid->data(mod_grid->index(row,i),Qt::DisplayRole).toString());
-                }
-            }
-
-         try{
-            int ris = excel.saveAs(fileName);
-            if(ris )
-		QMessageBox::information(this,"FabariaGest",qApp->translate("scarico_mag","File salvato correttamente"));
-            else
-                throw InvalidFile(qApp->translate("scarico_mag","File non salvato").toStdString(),fileName);
-	  }
-	  catch(const std::bad_alloc &e)
-	  {
-	      throw InvalidFile(e.what(),fileName);
-	  }
+    Esportazione::excel(this, mod_grid, Esportazione::titoli(mod_grid));
 }
 
 scarico_mag::~scarico_mag()

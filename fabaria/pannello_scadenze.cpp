@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "pannello_scadenze.h"
+#include "aggiornamento_elenchi.h"
 #include "tipi_documento.h"
 #include "databasesql.h"
 
@@ -59,6 +60,9 @@ namespace {
 
 enum Colonna { Data, Giorno, Quando, Intestatario, Documento, Importo, Pagamento, Colonne };
 
+//Righe mostrate in ogni scheda: il numero e il totale le contano tutte
+const int Massimo = 1000;
+
 //Cella che si ordina secondo il valore e non secondo il testo
 class Cella : public QTableWidgetItem
 {
@@ -76,25 +80,26 @@ public:
     }
 };
 
-QString tr_(const char *testo)
+//Testi da tradurre, nel contesto "PannelloScadenze"
+struct TestiScadenze
 {
-    return QApplication::translate("PannelloScadenze", testo);
-}
+    Q_DECLARE_TR_FUNCTIONS(PannelloScadenze)
+};
 
 //"oggi", "tra 3 giorni", "scaduta da 5 giorni"...
 QString quando(int giorni, bool pagata)
 {
     if(pagata)
-        return tr_("pagata");
+        return TestiScadenze::tr("pagata");
     if(giorni == 0)
-        return tr_("oggi");
+        return TestiScadenze::tr("oggi");
     if(giorni == 1)
-        return tr_("domani");
+        return TestiScadenze::tr("domani");
     if(giorni > 1)
-        return tr_("tra %1 giorni").arg(giorni);
+        return TestiScadenze::tr("tra %1 giorni").arg(giorni);
     if(giorni == -1)
-        return tr_("scaduta ieri");
-    return tr_("scaduta da %1 giorni").arg(-giorni);
+        return TestiScadenze::tr("scaduta ieri");
+    return TestiScadenze::tr("scaduta da %1 giorni").arg(-giorni);
 }
 
 QString euro(double valore)
@@ -109,14 +114,14 @@ PannelloScadenze::PannelloScadenze(QWidget *parent) :
     schede(new QTabWidget(this)),
     primaVolta(true)
 {
-    QLabel *titolo = new QLabel(tr_("Scadenze"), this);
+    QLabel *titolo = new QLabel(TestiScadenze::tr("Scadenze"), this);
     QFont carattere = titolo->font();
     carattere.setPointSize(14);
     carattere.setBold(true);
     titolo->setFont(carattere);
 
-    QPushButton *rileggi = new QPushButton(tr_("Aggiorna"), this);
-    QPushButton *gestione = new QPushButton(tr_("Gestisci scadenze"), this);
+    QPushButton *rileggi = new QPushButton(TestiScadenze::tr("Aggiorna"), this);
+    QPushButton *gestione = new QPushButton(TestiScadenze::tr("Gestisci scadenze"), this);
     connect(rileggi, &QPushButton::clicked, this, &PannelloScadenze::aggiorna);
     connect(gestione, &QPushButton::clicked, this, &PannelloScadenze::apriGestione);
 
@@ -130,16 +135,16 @@ PannelloScadenze::PannelloScadenze(QWidget *parent) :
     disposizione->addLayout(testata);
     disposizione->addWidget(schede);
 
-    aggiungiScheda(tr_("Scadute"), "flag_sc='N' and data_scadenza<CURDATE()");
-    aggiungiScheda(tr_("Oggi"), "flag_sc='N' and data_scadenza=CURDATE()");
-    aggiungiScheda(tr_("Prossimi 7 giorni"),
+    aggiungiScheda(TestiScadenze::tr("Scadute"), "flag_sc='N' and data_scadenza<CURDATE()");
+    aggiungiScheda(TestiScadenze::tr("Oggi"), "flag_sc='N' and data_scadenza=CURDATE()");
+    aggiungiScheda(TestiScadenze::tr("Prossimi 7 giorni"),
                    "flag_sc='N' and data_scadenza>CURDATE() and data_scadenza<=CURDATE() + INTERVAL 7 DAY");
-    aggiungiScheda(tr_("Mese successivo"),
+    aggiungiScheda(TestiScadenze::tr("Mese successivo"),
                    "flag_sc='N' and DATE_FORMAT(data_scadenza,'%Y%m')=DATE_FORMAT(CURDATE() + INTERVAL 1 MONTH,'%Y%m')");
-    aggiungiScheda(tr_("Mese precedente"),
+    aggiungiScheda(TestiScadenze::tr("Mese precedente"),
                    "flag_sc='N' and DATE_FORMAT(data_scadenza,'%Y%m')=DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH,'%Y%m')");
-    aggiungiScheda(tr_("Anno corrente"), "flag_sc='N' and YEAR(data_scadenza)=YEAR(CURDATE())");
-    aggiungiScheda(tr_("Tutte"), "1=1", true);
+    aggiungiScheda(TestiScadenze::tr("Anno corrente"), "flag_sc='N' and YEAR(data_scadenza)=YEAR(CURDATE())");
+    aggiungiScheda(TestiScadenze::tr("Tutte"), "1=1", true);
 
     //Le scadenze cambiano anche solo con il passare dei giorni
     QTimer *orologio = new QTimer(this);
@@ -147,6 +152,11 @@ PannelloScadenze::PannelloScadenze(QWidget *parent) :
     orologio->start(10*60*1000);
 
     aggiorna();
+    //E quando un'altra postazione registra o salda una scadenza
+    new AggiornamentoElenchi(this, {"scadenze"}, [this](){
+        aggiorna();
+        return true;
+    });
 }
 
 void PannelloScadenze::aggiungiScheda(const QString &titolo, const QString &condizione, bool delSoloEsercizio)
@@ -154,14 +164,14 @@ void PannelloScadenze::aggiungiScheda(const QString &titolo, const QString &cond
     QWidget *pagina = new QWidget(schede);
 
     QTableWidget *tabella = new QTableWidget(0, Colonne, pagina);
-    tabella->setHorizontalHeaderLabels({tr_("Data"), tr_("Giorno"), tr_("Quando"), tr_("Cliente o fornitore"),
-                                        tr_("Documento"), tr_("Importo"), tr_("Pagamento")});
+    tabella->setHorizontalHeaderLabels({TestiScadenze::tr("Data"), TestiScadenze::tr("Giorno"), TestiScadenze::tr("Quando"), TestiScadenze::tr("Cliente o fornitore"),
+                                        TestiScadenze::tr("Documento"), TestiScadenze::tr("Importo"), TestiScadenze::tr("Pagamento")});
     tabella->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tabella->setSelectionBehavior(QAbstractItemView::SelectRows);
     tabella->setSelectionMode(QAbstractItemView::SingleSelection);
     tabella->verticalHeader()->hide();
-    tabella->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    tabella->horizontalHeader()->setSectionResizeMode(Intestatario, QHeaderView::Stretch);
+    //Per la larghezza delle colonne bastano le prime righe
+    tabella->horizontalHeader()->setResizeContentsPrecision(50);
     connect(tabella, &QTableWidget::cellDoubleClicked, this, [this, tabella](int riga, int){
         emit apriScadenza(tabella->item(riga, Data)->data(Qt::UserRole+1).toInt());
     });
@@ -179,22 +189,32 @@ void PannelloScadenze::aggiungiScheda(const QString &titolo, const QString &cond
 
 int PannelloScadenze::riempi(const Scheda &scheda)
 {
-    QString sql = "select id,data_scadenza,cliente,tipo_doc,num_doc,importo,pag_fatt,flag_sc from scadenze where "
-                  + scheda.condizione;
+    QString condizione = scheda.condizione;
     QVariantList valori;
     if(scheda.delSoloEsercizio){
-        sql += " and doc_anno=?";
+        condizione += " and doc_anno=?";
         valori << DatabaseSql::getConfigurazioneSql("Esercizioconfigurazione");
     }
-    sql += " order by data_scadenza,id";
+
+    int quanteInTutto = 0;
+    double somma = 0;
+    QSqlQuery totali = DatabaseSql::selectQueryExec(
+                "select count(*),coalesce(sum(importo),0) from scadenze where "+condizione, valori);
+    if(totali.next()){
+        quanteInTutto = totali.value(0).toInt();
+        somma = totali.value(1).toDouble();
+    }
+    const QString sql = "select id,data_scadenza,cliente,tipo_doc,num_doc,importo,pag_fatt,flag_sc from scadenze where "
+                        + condizione + " order by data_scadenza,id limit " + QString::number(Massimo);
 
     QTableWidget *tabella = scheda.tabella;
     tabella->setSortingEnabled(false);
     tabella->setRowCount(0);
+    //Ricalcolare le larghezze a ogni riga inserita rallenta molto
+    tabella->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
 
     const QDate oggi = QDate::currentDate();
     const QLocale italiano(QLocale::Italian);
-    double somma = 0;
     QSqlQuery query = DatabaseSql::selectQueryExec(sql, valori);
     while(query.next()){
         const QDate data = query.value("data_scadenza").toDate();
@@ -212,7 +232,7 @@ int PannelloScadenze::riempi(const Scheda &scheda)
         tabella->setItem(riga, Quando, new Cella(quando(giorni, pagata), giorni));
         tabella->setItem(riga, Intestatario, new Cella(query.value("cliente").toString()));
         tabella->setItem(riga, Documento, new Cella((Tipi::nome(query.value("tipo_doc").toString())+" "
-                                                     + tr_("n. %1").arg(query.value("num_doc").toString())).trimmed()));
+                                                     + TestiScadenze::tr("n. %1").arg(query.value("num_doc").toString())).trimmed()));
         tabella->setItem(riga, Importo, new Cella(euro(importo), importo));
         tabella->setItem(riga, Pagamento, new Cella(query.value("pag_fatt").toString()));
         tabella->item(riga, Data)->setData(Qt::UserRole+1, query.value("id"));
@@ -231,15 +251,18 @@ int PannelloScadenze::riempi(const Scheda &scheda)
                 tabella->item(riga, c)->setBackground(fondo);
                 tabella->item(riga, c)->setForeground(QColor("#202020"));
             }
-        somma += importo;
     }
+    tabella->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    tabella->horizontalHeader()->setSectionResizeMode(Intestatario, QHeaderView::Stretch);
     tabella->setSortingEnabled(true);
     tabella->sortByColumn(Data, Qt::AscendingOrder);
 
-    const QString quante = tabella->rowCount() == 1 ? tr_("1 scadenza")
-                                                   : tr_("%1 scadenze").arg(tabella->rowCount());
-    scheda.totale->setText(quante + tr_(" - totale ") + euro(somma));
-    return tabella->rowCount();
+    QString quante = quanteInTutto == 1 ? TestiScadenze::tr("1 scadenza")
+                                        : TestiScadenze::tr("%1 scadenze").arg(quanteInTutto);
+    if(quanteInTutto > tabella->rowCount())
+        quante += TestiScadenze::tr(" (in elenco le prime %1)").arg(tabella->rowCount());
+    scheda.totale->setText(quante + TestiScadenze::tr(" - totale ") + euro(somma));
+    return quanteInTutto;
 }
 
 void PannelloScadenze::aggiorna()

@@ -60,10 +60,11 @@ using DatabaseSql::selectQueryExec;
 
 namespace {
 
-QString tr_(const char *testo)
+//Testi da tradurre, nel contesto "RicalcolaImporti"
+struct TestiRicalcolo
 {
-    return QApplication::translate("RicalcolaImporti", testo);
-}
+    Q_DECLARE_TR_FUNCTIONS(RicalcolaImporti)
+};
 
 //Tabelle di un tipo di documento
 struct Tipo
@@ -77,11 +78,11 @@ struct Tipo
 };
 
 const Tipo tipi[] = {
-    {"Fattura di vendita",  "fattura_vendita", "fatture_vendita_righe", "fatture_righe_vendita_art", "tipo_fattura", true},
-    {"Fattura di acquisto", "fatture_acq",     "fatture_acq_righe",     "fatture_righe_acq_art",     "tipo_fattura", true},
-    {"DDT",                 "ddt",             "ddt_righe",             "ddt_righe_art",             "tipo_ddt",     true},
-    {"Ordine",              "ordine",          "ordine_righe",          "ordine_righe_art",          "tipo_ordine",  false},
-    {"Preventivo",          "preventivi",      "prev_righe",            "prev_righe_art",            "tipo_preventivo", false}
+    {QT_TRANSLATE_NOOP("RicalcolaImporti", "Fattura di vendita"),  "fattura_vendita", "fatture_vendita_righe", "fatture_righe_vendita_art", "tipo_fattura", true},
+    {QT_TRANSLATE_NOOP("RicalcolaImporti", "Fattura di acquisto"), "fatture_acq",     "fatture_acq_righe",     "fatture_righe_acq_art",     "tipo_fattura", true},
+    {QT_TRANSLATE_NOOP("RicalcolaImporti", "DDT"),                 "ddt",             "ddt_righe",             "ddt_righe_art",             "tipo_ddt",     true},
+    {QT_TRANSLATE_NOOP("RicalcolaImporti", "Ordine"),              "ordine",          "ordine_righe",          "ordine_righe_art",          "tipo_ordine",  false},
+    {QT_TRANSLATE_NOOP("RicalcolaImporti", "Preventivo"),          "preventivi",      "prev_righe",            "prev_righe_art",            "tipo_preventivo", false}
 };
 
 //Le differenze di pochi centesimi dovute agli arrotondamenti non si segnalano
@@ -132,7 +133,7 @@ QList<Ricalcolo::Documento> Ricalcolo::cerca()
 
             Documento d;
             d.tipo = t;
-            d.nomeTipo = tr_(tipo.nome);
+            d.nomeTipo = TestiRicalcolo::tr(tipo.nome);
             d.id = testata.value("id").toInt();
             d.anno = testata.value("anno_ins").toInt();
             d.data = testata.value("data").toDate();
@@ -236,10 +237,10 @@ bool Ricalcolo::applica(const Documento &d, QString *errore)
 RicalcolaImporti::RicalcolaImporti(QWidget *parent) :
     QDialog(parent)
 {
-    setWindowTitle(tr_("Ricalcola importi dei documenti"));
+    setWindowTitle(TestiRicalcolo::tr("Ricalcola importi dei documenti"));
     resize(1200, 650);
 
-    QLabel *avviso = new QLabel(tr_(
+    QLabel *avviso = new QLabel(TestiRicalcolo::tr(
         "Sono elencati i documenti con importi salvati diversi da quelli calcolati su prezzi, quantità, "
         "sconti e spese. Nulla viene modificato finché non premi «Ricalcola selezionati».\n"
         "Una fattura già emessa non andrebbe modificata: in quel caso si emette una nota di credito. "
@@ -247,13 +248,13 @@ RicalcolaImporti::RicalcolaImporti(QWidget *parent) :
     avviso->setWordWrap(true);
 
     elenco = new QTableWidget(0, 10, this);
-    elenco->setHorizontalHeaderLabels({tr_("Documento"), tr_("Data"), tr_("Cliente o fornitore"),
-        tr_("Imponibile\nsalvato"), tr_("Imponibile\ncorretto"), tr_("IVA\nsalvata"), tr_("IVA\ncorretta"),
-        tr_("Totale\nsalvato"), tr_("Totale\ncorretto"), tr_("Scadenze")});
+    elenco->setHorizontalHeaderLabels({TestiRicalcolo::tr("Documento"), TestiRicalcolo::tr("Data"), TestiRicalcolo::tr("Cliente o fornitore"),
+        TestiRicalcolo::tr("Imponibile\nsalvato"), TestiRicalcolo::tr("Imponibile\ncorretto"), TestiRicalcolo::tr("IVA\nsalvata"), TestiRicalcolo::tr("IVA\ncorretta"),
+        TestiRicalcolo::tr("Totale\nsalvato"), TestiRicalcolo::tr("Totale\ncorretto"), TestiRicalcolo::tr("Scadenze")});
 
     dettaglio = new QTableWidget(0, 8, this);
-    dettaglio->setHorizontalHeaderLabels({tr_("Articolo"), tr_("Prezzo"), tr_("Quantità"), tr_("Sconto"),
-        tr_("Imponibile salvato"), tr_("Imponibile corretto"), tr_("Totale salvato"), tr_("Totale corretto")});
+    dettaglio->setHorizontalHeaderLabels({TestiRicalcolo::tr("Articolo"), TestiRicalcolo::tr("Prezzo"), TestiRicalcolo::tr("Quantità"), TestiRicalcolo::tr("Sconto"),
+        TestiRicalcolo::tr("Imponibile salvato"), TestiRicalcolo::tr("Imponibile corretto"), TestiRicalcolo::tr("Totale salvato"), TestiRicalcolo::tr("Totale corretto")});
     dettaglio->setMaximumHeight(180);
 
     for(QTableWidget *tabella : {elenco, dettaglio}){
@@ -268,9 +269,9 @@ RicalcolaImporti::RicalcolaImporti(QWidget *parent) :
 
     esito = new QLabel(this);
     esito->setWordWrap(true);
-    QPushButton *nonFiscali = new QPushButton(tr_("Seleziona ordini e preventivi"), this);
-    esegui = new QPushButton(tr_("Ricalcola selezionati"), this);
-    QPushButton *chiudi = new QPushButton(tr_("Chiudi"), this);
+    QPushButton *nonFiscali = new QPushButton(TestiRicalcolo::tr("Seleziona ordini e preventivi"), this);
+    esegui = new QPushButton(TestiRicalcolo::tr("Ricalcola selezionati"), this);
+    QPushButton *chiudi = new QPushButton(TestiRicalcolo::tr("Chiudi"), this);
 
     QHBoxLayout *pulsanti = new QHBoxLayout;
     pulsanti->addWidget(nonFiscali);
@@ -279,12 +280,12 @@ RicalcolaImporti::RicalcolaImporti(QWidget *parent) :
     pulsanti->addWidget(chiudi);
 
     QVBoxLayout *disposizione = new QVBoxLayout(this);
-    QLabel *titolo = new QLabel(tr_("Ricalcola importi"), this);
+    QLabel *titolo = new QLabel(TestiRicalcolo::tr("Ricalcola importi"), this);
     titolo->setProperty("titolo", true);
     disposizione->addWidget(titolo);
     disposizione->addWidget(avviso);
     disposizione->addWidget(elenco);
-    disposizione->addWidget(new QLabel(tr_("Righe da correggere nel documento evidenziato:"), this));
+    disposizione->addWidget(new QLabel(TestiRicalcolo::tr("Righe da correggere nel documento evidenziato:"), this));
     disposizione->addWidget(dettaglio);
     disposizione->addWidget(esito);
     disposizione->addLayout(pulsanti);
@@ -311,10 +312,10 @@ void RicalcolaImporti::cerca()
     for(const Ricalcolo::Documento &d : documenti){
         const int riga = elenco->rowCount();
         elenco->insertRow(riga);
-        const QStringList valori{d.nomeTipo+" "+tr_("n. %1").arg(d.id)+"/"+QString::number(d.anno),
+        const QStringList valori{d.nomeTipo+" "+TestiRicalcolo::tr("n. %1").arg(d.id)+"/"+QString::number(d.anno),
             d.data.toString("dd/MM/yyyy"), d.intestatario,
             euro(d.vecchioImponibile), euro(d.nuovi.imponibile), euro(d.vecchiaIva), euro(d.nuovi.iva),
-            euro(d.vecchioTotale), euro(d.nuovi.totale), d.haScadenze ? tr_("da controllare") : QString()};
+            euro(d.vecchioTotale), euro(d.nuovi.totale), d.haScadenze ? TestiRicalcolo::tr("da controllare") : QString()};
         for(int c = 0; c < valori.size(); ++c){
             QTableWidgetItem *cella = new QTableWidgetItem(valori.at(c));
             if(c >= 3 && c <= 8)
@@ -325,7 +326,7 @@ void RicalcolaImporti::cerca()
         }
     }
     if(documenti.isEmpty())
-        esito->setText(tr_("Tutti i documenti hanno importi corretti."));
+        esito->setText(TestiRicalcolo::tr("Tutti i documenti hanno importi corretti."));
     aggiornaPulsante();
 }
 
@@ -371,10 +372,10 @@ void RicalcolaImporti::ricalcola()
     if(scelti.isEmpty())
         return;
 
-    QString domanda = tr_("Saranno modificati %1 documenti.").arg(scelti.size());
+    QString domanda = TestiRicalcolo::tr("Saranno modificati %1 documenti.").arg(scelti.size());
     if(fiscali)
-        domanda += "\n" + tr_("%1 sono fatture o DDT: se sono già stati emessi non andrebbero modificati.").arg(fiscali);
-    domanda += "\n\n" + tr_("L'operazione non si può annullare. Continuare?");
+        domanda += "\n" + TestiRicalcolo::tr("%1 sono fatture o DDT: se sono già stati emessi non andrebbero modificati.").arg(fiscali);
+    domanda += "\n\n" + TestiRicalcolo::tr("L'operazione non si può annullare. Continuare?");
     if(QMessageBox::warning(this, "FabariaGest", domanda, QMessageBox::Yes | QMessageBox::No,
                             QMessageBox::No) != QMessageBox::Yes)
         return;
@@ -382,7 +383,7 @@ void RicalcolaImporti::ricalcola()
     int corretti = 0;
     QStringList problemi, scadenze;
     for(const Ricalcolo::Documento &d : scelti){
-        const QString nome = d.nomeTipo+" "+tr_("n. %1").arg(d.id)+"/"+QString::number(d.anno);
+        const QString nome = d.nomeTipo+" "+TestiRicalcolo::tr("n. %1").arg(d.id)+"/"+QString::number(d.anno);
         QString errore;
         if(Ricalcolo::applica(d, &errore)){
             ++corretti;
@@ -394,10 +395,10 @@ void RicalcolaImporti::ricalcola()
     }
 
     cerca();
-    QString testo = tr_("Documenti ricalcolati: %1.").arg(corretti);
+    QString testo = TestiRicalcolo::tr("Documenti ricalcolati: %1.").arg(corretti);
     if(!scadenze.isEmpty())
-        testo += "\n" + tr_("Controlla le scadenze di: %1").arg(scadenze.join(", "));
+        testo += "\n" + TestiRicalcolo::tr("Controlla le scadenze di: %1").arg(scadenze.join(", "));
     if(!problemi.isEmpty())
-        testo += "\n" + tr_("Non riusciti: %1").arg(problemi.join("\n"));
+        testo += "\n" + TestiRicalcolo::tr("Non riusciti: %1").arg(problemi.join("\n"));
     esito->setText(testo);
 }

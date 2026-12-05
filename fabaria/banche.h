@@ -41,6 +41,7 @@
 #ifndef BANCHE_H
 #define BANCHE_H
 
+#include "numeri_riservati.h"
 #include <QDialog>
 #include <QtSql>
 #include "ui_banche.h"
@@ -79,6 +80,12 @@ public slots:
 
 signals:
    void  banca_add();
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"banca"};   //codice della scheda nuova
 };
 
 #endif // BANCHE_H

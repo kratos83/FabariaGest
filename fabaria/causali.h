@@ -41,6 +41,7 @@
 #ifndef CAUSALI_H
 #define CAUSALI_H
 
+#include "numeri_riservati.h"
 #include <QDialog>
 #include <QtSql>
 #include "ui_causali.h"
@@ -70,6 +71,12 @@ private slots:
     void cerca();
     void inserisci();
     void clearText();
+
+public:
+    void done(int esito) override;
+
+private:
+    CodiceAnagrafica riservato{"causali"};   //codice della scheda nuova
 };
 
 #endif // CAUSALI_H

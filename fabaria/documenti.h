@@ -81,6 +81,17 @@ RigheDocumento::Documento righe(const Famiglia &famiglia, int numero, int anno, 
 int esercizio();
 //Primo numero libero nell'esercizio
 int prossimo_numero(const Famiglia &famiglia, int anno);
+
+//Nome del blocco che riserva un documento alla postazione che lo sta modificando
+QString blocco(const Famiglia &famiglia, int numero, int anno);
+//Numero per un documento nuovo, diverso per ogni postazione: riprende il piu' basso fra
+//quelli assegnati e poi abbandonati. Restituisce con il blocco del documento gia' preso;
+//lancia FabariaException
+int riserva_numero(const Famiglia &famiglia, int anno);
+//Il numero non e' piu' in sospeso: il documento e' stato salvato, o il numero scartato
+void togli_sospeso(const Famiglia &famiglia, int numero, int anno);
+//Il numero assegnato e non ancora salvato, da riprendere se il documento si abbandona
+void segna_sospeso(const Famiglia &famiglia, int numero, int anno);
 //Se la tabella ha la riga del documento
 bool esiste(const QString &tabella, int numero, int anno);
 //Inserisce o aggiorna la riga del documento con i valori indicati per colonna.

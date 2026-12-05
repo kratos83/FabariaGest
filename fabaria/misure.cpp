@@ -83,22 +83,15 @@ misure::misure(QWidget *parent) :
 
 void misure::nuovo()
 {
-    QSqlQuery query = DatabaseSql::selectQueryExec("select max((id)+1) from misura");
-    QString id_cl;
-    if(query.next()){
-        if(query.value(0).toInt() == 0){
-           ui->id->setText("1");
-        }
-        else{
-           id_cl = (query.value(0).toString());
-           ui->id->setText(id_cl);
-        }
-    }
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(ui->id);
     ui->unita->setText("");
 }
 
 void misure::aggiorna()
 {
+    if(!riservato.conferma(ui->id))
+        return;
     if(ui->id->text() == ""){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("misure","Inserisci correttamente i dati"));
     }
@@ -149,6 +142,7 @@ void misure::salva()
 	    return;
 	}
 
+    riservato.concluso();
     lista();
     nuovo();
     emit add_misure();
@@ -186,6 +180,7 @@ void misure::elimina()
 
 void misure::clickgrid()
 {
+    riservato.lascia();
     QString id_new;
     int riga = ui->tableView->selectionModel()->currentIndex().row();
     QModelIndex index = mod_grid->index(riga,0,QModelIndex());
@@ -378,4 +373,10 @@ void misure::clean_all()
 {
     ui->id->clear();
     ui->unita->clear();
+}
+
+void misure::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

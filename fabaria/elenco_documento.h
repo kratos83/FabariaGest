@@ -43,20 +43,25 @@
 
 #include "documenti.h"
 
+#include <QCoreApplication>
 #include <QObject>
 #include <QWidget>
 
+#include <functional>
+
+class ElencoLimitato;
 class QBoxLayout;
 class QComboBox;
 class QLabel;
 class QLineEdit;
-class QSqlTableModel;
 class QTableView;
 class QTableWidget;
 
 //Contenuto del documento scelto nell'elenco
 class PannelloDocumento : public QWidget
 {
+    Q_DECLARE_TR_FUNCTIONS(PannelloDocumento)
+
 public:
     explicit PannelloDocumento(const Documenti::Famiglia &famiglia, QWidget *parent = nullptr);
     void mostra(int numero, int anno);
@@ -75,6 +80,8 @@ private:
  * *********************************************************/
 class ElencoDocumento : public QObject
 {
+    Q_DECLARE_TR_FUNCTIONS(ElencoDocumento)
+
 public:
     struct Parti {
         QTableView *tabella;
@@ -84,21 +91,27 @@ public:
         QBoxLayout *dettaglio;  //posto del pannello
     };
 
-    ElencoDocumento(const Documenti::Famiglia &famiglia, const Parti &parti, QSqlTableModel *modello,
+    ElencoDocumento(const Documenti::Famiglia &famiglia, const Parti &parti, ElencoLimitato *modello,
                     QWidget *schermata);
 
     //Filtro dell'elenco: documenti dell'esercizio che corrispondono alla ricerca
     QString condizione() const;
+    //Legge i documenti: i piu' recenti per primi, quanti ne mostra l'elenco
+    void rileggi();
     //Da chiamare dopo aver dato il modello alla tabella
     void collega();
+    //Mostra da solo i documenti inseriti o cambiati da altre postazioni; "totali" aggiorna il resto
+    void sorveglia(std::function<void()> totali);
 
 private:
     void scegli(int riga);
     void deseleziona();
+    void aggiorna_avviso();
 
     const Documenti::Famiglia famiglia;
     const Parti parti;
-    QSqlTableModel *const modello;
+    ElencoLimitato *const modello;
+    QLabel *avviso;     //presente quando non tutti i documenti sono in elenco
     PannelloDocumento *pannello;
     bool collegato = false;
 };

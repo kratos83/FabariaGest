@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/language">
+        <file>English.qm</file>
+    </qresource>
+</RCC>

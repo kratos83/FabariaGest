@@ -40,11 +40,15 @@
 ****************************************************************************/
 #include "modello_html.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QBuffer>
 #include <QFile>
+#include <QFontMetrics>
+#include <QPainter>
 #include <QPrinter>
 #include <QRegularExpression>
 #include <QTextDocument>
+#include <QTextFrame>
 
 namespace {
 
@@ -119,6 +123,14 @@ QString leggiRisorsa(const QString &nome)
     return QString::fromUtf8(file.readAll());
 }
 
+void foglio(QPrinter *printer, QPageLayout::Orientation orientamento)
+{
+    printer->setPageSize(QPageSize(QPageSize::A4));
+    printer->setPageOrientation(orientamento);
+    //Margini minimi: QTextDocument aggiunge i propri 2 cm
+    printer->setPageMargins(QMarginsF(3,3,3,3), QPageLayout::Millimeter);
+}
+
 }
 
 QString ModelloHtml::componi(const QString &modello, const QVariantMap &dati)
@@ -147,14 +159,69 @@ QString ModelloHtml::immagine(const QImage &img)
 
 void ModelloHtml::stampa(QPrinter *printer, const QString &html, QPageLayout::Orientation orientamento)
 {
-    printer->setPageSize(QPageSize(QPageSize::A4));
-    printer->setPageOrientation(orientamento);
-    //Margini minimi: QTextDocument aggiunge i propri 2 cm
-    printer->setPageMargins(QMarginsF(3,3,3,3), QPageLayout::Millimeter);
+    foglio(printer, orientamento);
 
     QTextDocument documento;
     documento.setDocumentMargin(0);
     documento.setHtml(html);
     //Senza dimensione di pagina impostata, print() impagina e numera le pagine
     documento.print(printer);
+}
+
+//Impagina come QTextDocument::print, ma su documenti piccoli uno dopo l'altro: la memoria
+//resta contenuta e fra una pagina e l'altra si puo' annullare
+bool ModelloHtml::stampaBlocchi(QPrinter *printer, int blocchi, const std::function<QString(int)> &html,
+                                QPageLayout::Orientation orientamento,
+                                const std::function<bool(int, int, int)> &avanti)
+{
+    if(!avanti(0, 0, 1))
+        return false;
+    foglio(printer, orientamento);
+    QPainter pittore;
+    if(!pittore.begin(printer))
+        return false;
+
+    const int dpi = printer->logicalDpiY();
+    const int margine = int((2/2.54)*dpi);      //2 cm
+    const QRectF corpo(0, 0, printer->width(), printer->height());
+    int numero = 0;
+    for(int blocco = 0; blocco < blocchi; ++blocco){
+        QTextDocument documento;
+        documento.documentLayout()->setPaintDevice(printer);
+        documento.setDocumentMargin(0);
+        documento.setHtml(html(blocco));
+        QTextFrameFormat cornice = documento.rootFrame()->frameFormat();
+        cornice.setMargin(margine);
+        documento.rootFrame()->setFrameFormat(cornice);
+        documento.setPageSize(corpo.size());
+
+        const int pagine = documento.pageCount();
+        for(int pagina = 0; pagina < pagine; ++pagina){
+            if(!avanti(blocco, pagina, pagine)){
+                printer->abort();
+                return false;
+            }
+            if(numero++ > 0)
+                printer->newPage();
+            const QRectF vista(0, pagina*corpo.height(), corpo.width(), corpo.height());
+            pittore.save();
+            pittore.translate(0, -vista.top());
+            QAbstractTextDocumentLayout::PaintContext contesto;
+            contesto.clip = vista;
+            contesto.palette.setColor(QPalette::Text, Qt::black);
+            pittore.setClipRect(vista);
+            documento.documentLayout()->draw(&pittore, contesto);
+            //Numero di pagina in basso a destra
+            pittore.setClipping(false);
+            pittore.setPen(Qt::black);
+            pittore.setFont(documento.defaultFont());
+            const QString testo = QString::number(numero);
+            const double base = corpo.height() - margine
+                    + QFontMetrics(documento.defaultFont(), printer).ascent() + 5*dpi/72.0;
+            pittore.drawText(qRound(corpo.width() - margine - pittore.fontMetrics().horizontalAdvance(testo)),
+                             qRound(base + vista.top()), testo);
+            pittore.restore();
+        }
+    }
+    return true;
 }

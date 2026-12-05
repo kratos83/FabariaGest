@@ -116,7 +116,8 @@ void azienda::clearText()
 void azienda::nuovo()
 {
     clearText();
-    id->setText(selectQuery("select coalesce(max(id),0)+1 FROM azienda",0).toString());
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(id);
 }
 
 void azienda::lista()
@@ -148,13 +149,23 @@ void azienda::lista()
 }
 
 void azienda::inserisci() {
+    if(!riservato.conferma(id))
+        return;
 
     if(id->text().length() == 0)
         QMessageBox::warning(this,"FabariaGest","Clicca su nuovo per poter inserire l'azienda");
     else{
-        insertQuery("INSERT INTO azienda(id,nome_azienda,partita_iva,cod_fisc,indirizzo,cap,localita,prov,telefono,"
+        try{
+            insertQuery("INSERT INTO azienda(id,nome_azienda,partita_iva,cod_fisc,indirizzo,cap,localita,prov,telefono,"
                     "fax,sito,email,predefinito) VALUES ('"+Defines::testoSql(id->text())+"','"+Defines::testoSql(rag_soc->text())+"','"+Defines::testoSql(p_iva->text())+"','"+Defines::testoSql(cod_f->text())+"','"+Defines::testoSql(indirizzo->text())+"','"+Defines::testoSql(cap->text())+"','"
                     +Defines::testoSql(localita->text())+"','"+Defines::testoSql(prov->text())+"','"+Defines::testoSql(telef->text())+"','"+Defines::testoSql(fax->text())+"','"+Defines::testoSql(web->text())+"','"+Defines::testoSql(email->text())+"','')","azienda");
+        }
+        catch(const FabariaException &e)
+        {
+            Defines::segnalaErrore(e.what());
+            return;
+        }
+        riservato.concluso();
         messaggioAzienda();
         emit readReady(rag_soc->text());
         lista();
@@ -186,6 +197,7 @@ void azienda::elimina() {
 }
 void azienda::clickgrid()
 {
+    riservato.lascia();
     QString id_new;
     int riga = tableView->selectionModel()->currentIndex().row();
     QModelIndex elemento = mod_grid->index(riga,0,QModelIndex());
@@ -350,4 +362,10 @@ void azienda::messaggioAzienda()
 
 azienda::~azienda()
 {
+}
+
+void azienda::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

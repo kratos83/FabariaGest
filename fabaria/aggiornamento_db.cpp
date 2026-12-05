@@ -43,6 +43,7 @@
 #include "databasesql.h"
 #include "defines.h"
 #include "documenti.h"
+#include "esportazione.h"
 #include "tipi_documento.h"
 
 #include <QApplication>
@@ -58,12 +59,20 @@
 #include <QSqlQuery>
 #include <QStandardPaths>
 
+#include <memory>
+
 namespace {
 
 QString tr(const char *testo)
 {
     return qApp->translate("AggiornamentoDb", testo);
 }
+
+//Testi da tradurre, nel contesto "AggiornamentoDb"
+struct TestiAggiornamento
+{
+    Q_DECLARE_TR_FUNCTIONS(AggiornamentoDb)
+};
 
 struct Colonna {
     QString nome, tipo;
@@ -77,6 +86,7 @@ struct Struttura {
     QMap<QString,QString> motori;           //tabella -> motore
     QMap<QString,QList<Colonna> > colonne;
     QMap<QString,QStringList> chiavi;       //tabella -> colonne della chiave primaria
+    QMap<QString,QStringList> indici;           //nomi degli indici di ogni tabella
 
     bool ha(const QString &tabella) const { return motori.contains(tabella); }
     bool ha(const QString &tabella, const QString &colonna) const
@@ -113,6 +123,12 @@ Struttura leggi_struttura()
             c.predefinito = query.value(7).toString();
         s.colonne[query.value(0).toString()] << c;
     }
+
+    query = DatabaseSql::selectQueryExec(
+                "SELECT DISTINCT table_name,index_name FROM information_schema.statistics "
+                "WHERE table_schema=DATABASE()");
+    while(query.next())
+        s.indici[query.value(0).toString()] << query.value(1).toString();
 
     query = DatabaseSql::selectQueryExec(
                 "SELECT table_name,column_name FROM information_schema.key_column_usage "
@@ -169,6 +185,22 @@ QStringList struttura_tabelle(const Struttura &s)
         if(!modifiche.isEmpty())
             comandi << "ALTER TABLE `"+it.key()+"` "+modifiche.join(", ");
     }
+    return comandi;
+}
+
+//I codici articolo sono testo in anagrafica: lo devono essere anche in magazzino e sulle righe,
+//altrimenti i codici con lettere si perdono e le ricerche non usano gli indici
+QStringList codici_articolo(const Struttura &s)
+{
+    QList<QPair<QString,QString> > campi = { {"carico_magazzino","cod_articolo"}, {"scarico_mag","cod_articolo"} };
+    for(const Documenti::Famiglia &f : famiglie())
+        campi << qMakePair(f.articoli, QString("cod_art"));
+
+    QStringList comandi;
+    for(const QPair<QString,QString> &campo : qAsConst(campi))
+        for(const Colonna &c : s.colonne.value(campo.first))
+            if(c.nome == campo.second && c.tipo.endsWith("int"))
+                comandi << "ALTER TABLE `"+campo.first+"` "+allarga(c, "varchar(100)");
     return comandi;
 }
 
@@ -335,7 +367,7 @@ QStringList quantita_mosse(const Struttura &s)
         //In vendita un articolo assente dal carico non veniva scaricato
         if(it.value().movimento != RigheDocumento::Carico && s.ha("carico_magazzino"))
             comandi << "UPDATE "+it.key()+" a SET a."+provvisoria+"=0 WHERE NOT EXISTS(SELECT 1 FROM "
-                       "carico_magazzino c WHERE CAST(c.cod_articolo AS CHAR)=CAST(a.cod_art AS CHAR))";
+                       "carico_magazzino c WHERE c.cod_articolo=a.cod_art)";
     }
 
     //Nelle trasformazioni la merce non usciva una seconda volta: il movimento resta
@@ -408,6 +440,7 @@ struct TabellaPrevista {
     QString creazione;                          //istruzione CREATE TABLE
     QStringList dati;                           //righe con cui nasce la tabella
     QList<QPair<QString,QString> > colonne;     //nome e definizione, nell'ordine della tabella
+    QList<QPair<QString,QString> > indici;      //nome e definizione
 };
 
 //Letta dallo script di installazione, chiave il nome della tabella
@@ -429,10 +462,14 @@ QMap<QString,TabellaPrevista> struttura_prevista()
         //Nello script ogni colonna sta su una riga che comincia con il suo nome
         for(QString riga : istruzione.split('\n')){
             riga = riga.trimmed();
-            if(!riga.startsWith('`'))
-                continue;
             if(riga.endsWith(','))
                 riga.chop(1);
+            if(riga.startsWith("KEY `") || riga.startsWith("FULLTEXT KEY `")){
+                tabella.indici << qMakePair(riga.section('`', 1, 1), riga);
+                continue;
+            }
+            if(!riga.startsWith('`'))
+                continue;
             tabella.colonne << qMakePair(riga.section('`', 1, 1), riga);
         }
     }
@@ -509,13 +546,31 @@ QStringList colonne_mancanti(const Struttura &s, const QMap<QString,TabellaPrevi
     return comandi;
 }
 
+//Indici delle tabelle gia' presenti: senza, con molti dati le ricerche rallentano
+QStringList indici_mancanti(const Struttura &s, const QMap<QString,TabellaPrevista> &previste)
+{
+    QStringList comandi;
+    for(auto it = previste.constBegin(); it != previste.constEnd(); ++it){
+        const QString tabella = presente(s, it.key());
+        if(tabella.isEmpty())
+            continue;
+        QStringList modifiche;
+        for(const QPair<QString,QString> &indice : it.value().indici)
+            if(!s.indici.value(tabella).contains(indice.first, Qt::CaseInsensitive))
+                modifiche << "ADD "+indice.second;
+        if(!modifiche.isEmpty())
+            comandi << "ALTER TABLE `"+tabella+"` "+modifiche.join(", ");
+    }
+    return comandi;
+}
+
 //I primi nomi dell'elenco, per il messaggio
 QString riassunto(const QStringList &nomi)
 {
     const int mostrati = 6;
     if(nomi.size() <= mostrati)
         return nomi.join(", ");
-    return tr("%1 e altre %2").arg(nomi.mid(0, mostrati).join(", ")).arg(nomi.size()-mostrati);
+    return TestiAggiornamento::tr("%1 e altre %2").arg(nomi.mid(0, mostrati).join(", ")).arg(nomi.size()-mostrati);
 }
 
 QString trova_programma(const QStringList &nomi)
@@ -552,6 +607,8 @@ QList<AggiornamentoDb::Passo> AggiornamentoDb::passi()
     aggiungi(tr("Collegamento dei documenti a clienti e fornitori"),
              collegamenti(s, !passi.isEmpty() || !codici.isEmpty()));
     aggiungi(tr("Tipi di documento salvati come codici"), codici);
+    //Prima del magazzino sulle righe, che confronta i codici fra le tabelle
+    aggiungi(tr("Codici articolo di testo in tutte le tabelle"), codici_articolo(s));
     //Per ultimo: legge "evaso" gia' convertito
     aggiungi(tr("Quantità di magazzino registrate su ogni riga"), quantita_mosse(s));
     aggiungi(tr("Collegamento fra i documenti trasformati"), documenti_nati(s));
@@ -560,6 +617,8 @@ QList<AggiornamentoDb::Passo> AggiornamentoDb::passi()
     //Si mettono in testa solo ora, per non far ripetere i collegamenti
     QStringList nomi;
     const QMap<QString,TabellaPrevista> previste = struttura_prevista();
+    //In coda: le colonne da indicizzare a questo punto ci sono tutte
+    aggiungi(tr("Indici per velocizzare le ricerche"), indici_mancanti(s, previste));
     const QStringList colonne = colonne_mancanti(s, previste, &nomi);
     if(!colonne.isEmpty())
         passi.prepend(Passo{tr("Colonne mancanti: %1").arg(riassunto(nomi)), colonne});
@@ -600,8 +659,14 @@ bool AggiornamentoDb::copia_di_sicurezza(const QString &file, QString *errore)
     processo.setStandardOutputFile(parziale);
     processo.start(trova_programma(QStringList() << "mariadb-dump" << "mysqldump"), argomenti);
 
-    bool riuscito = processo.waitForStarted() && processo.waitForFinished(-1)
-            && processo.exitStatus() == QProcess::NormalExit && processo.exitCode() == 0;
+    bool riuscito = processo.waitForStarted();
+    //Aspettando a piccoli passi la finestra di avanzamento continua a muoversi
+    while(riuscito && !processo.waitForFinished(100)){
+        if(processo.state() == QProcess::NotRunning)
+            break;
+        QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    }
+    riuscito = riuscito && processo.exitStatus() == QProcess::NormalExit && processo.exitCode() == 0;
     if(!riuscito){
         *errore = QString::fromLocal8Bit(processo.readAllStandardError()).trimmed();
         if(errore->isEmpty())
@@ -628,8 +693,12 @@ bool AggiornamentoDb::copia_di_sicurezza(const QString &file, QString *errore)
     return riuscito;
 }
 
-bool AggiornamentoDb::applica(const QList<Passo> &passi, QString *errore)
+bool AggiornamentoDb::applica(const QList<Passo> &passi, QString *errore,
+                              const std::function<void(int, int, const QString &)> &avanti)
 {
+    int totale = 0, fatti = 0;
+    for(const Passo &passo : passi)
+        totale += passo.comandi.size();
     QSqlQuery modo = DatabaseSql::selectQueryExec("SELECT @@SESSION.sql_mode");
     const QString precedente = modo.next() ? modo.value(0).toString() : QString();
     //I dati gia' presenti (per esempio date a zero) devono passare cosi' come sono
@@ -639,6 +708,8 @@ bool AggiornamentoDb::applica(const QList<Passo> &passi, QString *errore)
     bool riuscito = true;
     for(const Passo &passo : passi){
         for(const QString &comando : passo.comandi){
+            if(avanti)
+                avanti(fatti++, totale, passo.descrizione);
             QString dettaglio;
             if(!DatabaseSql::eseguiQuery(comando, "aggiornamento database", DatabaseSql::Valori(), &dettaglio)){
                 *errore = passo.descrizione+"\n"+comando+"\n"+dettaglio;
@@ -687,21 +758,28 @@ bool AggiornamentoDb::all_avvio(QWidget *parent)
     };
 
     QString errore;
+    std::unique_ptr<Avanzamento> avanzamento(new Avanzamento(parent, tr("Aggiornamento del database")));
     QApplication::setOverrideCursor(Qt::WaitCursor);
+    avanzamento->attesa(tr("Copia di sicurezza in corso..."), false);
     const bool copiato = copia_di_sicurezza(file, &errore);
     QApplication::restoreOverrideCursor();
     if(!copiato){
+        avanzamento.reset();
         problema(tr("La copia di sicurezza non è riuscita: il database non è stato modificato."), errore);
         return false;
     }
 
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    bool riuscito = applica(daFare, &errore);
+    bool riuscito = applica(daFare, &errore, [&](int fatti, int totale, const QString &descrizione){
+        avanzamento->passo(fatti, totale, tr("Aggiornamento del database, può richiedere alcuni minuti.\n\n%1...")
+                           .arg(descrizione), false);
+    });
     if(riuscito && !passi().isEmpty()){
         riuscito = false;
         errore = tr("Dopo l'aggiornamento restano delle modifiche da fare.");
     }
     QApplication::restoreOverrideCursor();
+    avanzamento.reset();
     if(!riuscito){
         problema(tr("L'aggiornamento si è interrotto.\n\nLa copia di sicurezza è in:\n%1\n\n"
                     "Ripristinala con il programma di backup e ripristino del database.").arg(file), errore);

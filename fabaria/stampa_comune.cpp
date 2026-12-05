@@ -56,14 +56,15 @@ using DatabaseSql::selectQueryExec;
 namespace {
 
 //Testi tradotti nel contesto "Stampe" dei file di lingua
-QString tr(const char *testo)
+//Testi da tradurre, nel contesto "Stampe"
+struct TestiStampe
 {
-    return QApplication::translate("Stampe", testo);
-}
+    Q_DECLARE_TR_FUNCTIONS(Stampe)
+};
 
 QString pieDiPagina()
 {
-    return tr("FabariaGest - versione ") + FABARIA_VERSIONE;
+    return TestiStampe::tr("FabariaGest - versione ") + FABARIA_VERSIONE;
 }
 
 }
@@ -129,7 +130,7 @@ QString localita(const QString &cap, const QString &citta, const QString &provin
 //Intestazione con i dati dell'azienda predefinita
 QVariantMap datiAzienda()
 {
-    const QString predefinito = tr("Predefinito");
+    const QString predefinito = TestiStampe::tr("Predefinito");
     QSqlQuery azienda = selectQueryExec("select * from azienda where id = ? and predefinito = ?",
         QVariantList() << settingsManager->generalValue("Azienda/id",QVariant()).toString() << predefinito);
     bool trovata = azienda.next();

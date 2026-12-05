@@ -100,7 +100,10 @@ CREATE TABLE `articoli` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-  PRIMARY KEY (`cod_articolo`)
+  PRIMARY KEY (`cod_articolo`),
+  KEY `codbarre` (`codbarre`),
+  KEY `nome_articolo` (`nome_articolo`),
+  FULLTEXT KEY `parole` (`cod_articolo`,`codbarre`,`nome_articolo`,`descrizione`,`categoria`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -213,7 +216,7 @@ DROP TABLE IF EXISTS `carico_magazzino`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `carico_magazzino` (
-  `cod_articolo` int(11),
+  `cod_articolo` varchar(100),
   `codbarre` char(20) DEFAULT NULL,
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
@@ -232,7 +235,10 @@ CREATE TABLE `carico_magazzino` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-  PRIMARY KEY (`cod_articolo`)
+  PRIMARY KEY (`cod_articolo`),
+  KEY `codbarre` (`codbarre`),
+  KEY `nome_articolo` (`nome_articolo`),
+  FULLTEXT KEY `parole` (`cod_articolo`,`codbarre`,`nome_articolo`,`descrizione`,`categoria`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -318,6 +324,29 @@ UNLOCK TABLES;
 --
 -- Table structure for table `clienti`
 --
+
+--
+-- Numeri di documenti e codici di anagrafica assegnati e non ancora salvati
+--
+
+DROP TABLE IF EXISTS `numeri_documento`;
+CREATE TABLE `numeri_documento` (
+  `famiglia` varchar(40) NOT NULL,
+  `anno` int(11) NOT NULL,
+  `numero` int(11) NOT NULL,
+  PRIMARY KEY (`famiglia`,`anno`,`numero`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+--
+-- Contatore delle modifiche, per aggiornare gli elenchi delle altre postazioni
+--
+
+DROP TABLE IF EXISTS `revisioni`;
+CREATE TABLE `revisioni` (
+  `tabella` varchar(64) NOT NULL,
+  `numero` bigint(20) unsigned NOT NULL,
+  PRIMARY KEY (`tabella`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `clienti`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -424,7 +453,10 @@ CREATE TABLE `ddt` (
   `id_fornitore` int(11) NULL,
   `evaso_id` int(11) NULL,
   `evaso_anno` int(11) NULL,
-  PRIMARY KEY (`id`,`anno_ins`)
+  PRIMARY KEY (`id`,`anno_ins`),
+  KEY `esercizio` (`anno_ins`,`id`),
+  KEY `id_cliente` (`id_cliente`),
+  KEY `id_fornitore` (`id_fornitore`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -504,7 +536,7 @@ DROP TABLE IF EXISTS `ddt_righe_art`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `ddt_righe_art` (
   `id` int(10) unsigned,
-  `cod_art` int(11),
+  `cod_art` varchar(100),
   `codbarre` char(20) DEFAULT NULL,
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
@@ -523,7 +555,8 @@ CREATE TABLE `ddt_righe_art` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-  `qta_magazzino` decimal(15,5) NULL
+  `qta_magazzino` decimal(15,5) NULL,
+  KEY `documento` (`id`,`anno_ins`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -577,7 +610,10 @@ CREATE TABLE `fattura_vendita` (
   `codice_listino` varchar(100) DEFAULT NULL,
   `id_cliente` int(11) NULL,
   `id_fornitore` int(11) NULL,
-  PRIMARY KEY (`id`,`anno_ins`)
+  PRIMARY KEY (`id`,`anno_ins`),
+  KEY `esercizio` (`anno_ins`,`id`),
+  KEY `id_cliente` (`id_cliente`),
+  KEY `id_fornitore` (`id_fornitore`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -606,7 +642,9 @@ CREATE TABLE `fatture_acq` (
   `anno_ins` int(11) NOT NULL,
   `codice_listino` varchar(100) DEFAULT NULL,
   `id_fornitore` int(11) NULL,
-  PRIMARY KEY (`id`,`anno_ins`)
+  PRIMARY KEY (`id`,`anno_ins`),
+  KEY `esercizio` (`anno_ins`,`id`),
+  KEY `id_fornitore` (`id_fornitore`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -667,7 +705,7 @@ DROP TABLE IF EXISTS `fatture_righe_acq_art`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `fatture_righe_acq_art` (
   `id` int(10) unsigned,
-  `cod_art` int(11),
+  `cod_art` varchar(100),
   `codbarre` char(20) DEFAULT NULL,
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
@@ -686,7 +724,8 @@ CREATE TABLE `fatture_righe_acq_art` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-  `qta_magazzino` decimal(15,5) NULL
+  `qta_magazzino` decimal(15,5) NULL,
+  KEY `documento` (`id`,`anno_ins`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -708,7 +747,7 @@ DROP TABLE IF EXISTS `fatture_righe_vendita_art`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `fatture_righe_vendita_art` (
   `id` int(10) unsigned,
-  `cod_art` int(11),
+  `cod_art` varchar(100),
   `codbarre` char(20) DEFAULT NULL,
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
@@ -727,7 +766,8 @@ CREATE TABLE `fatture_righe_vendita_art` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-  `qta_magazzino` decimal(15,5) NULL
+  `qta_magazzino` decimal(15,5) NULL,
+  KEY `documento` (`id`,`anno_ins`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -891,7 +931,10 @@ CREATE TABLE `ordine` (
   `id_fornitore` int(11) NULL,
   `evaso_id` int(11) NULL,
   `evaso_anno` int(11) NULL,
-  PRIMARY KEY (`id`,`anno_ins`)
+  PRIMARY KEY (`id`,`anno_ins`),
+  KEY `esercizio` (`anno_ins`,`id`),
+  KEY `id_cliente` (`id_cliente`),
+  KEY `id_fornitore` (`id_fornitore`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -971,7 +1014,7 @@ DROP TABLE IF EXISTS `ordine_righe_art`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `ordine_righe_art` (
   `id` int(10) unsigned,
-  `cod_art` int(11),
+  `cod_art` varchar(100),
   `codbarre` char(20) DEFAULT NULL,
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
@@ -990,7 +1033,8 @@ CREATE TABLE `ordine_righe_art` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-  `qta_magazzino` decimal(15,5) NULL
+  `qta_magazzino` decimal(15,5) NULL,
+  KEY `documento` (`id`,`anno_ins`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1120,7 +1164,7 @@ DROP TABLE IF EXISTS `prev_righe_art`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `prev_righe_art` (
   `id` int(10) unsigned,
-  `cod_art` int(11),
+  `cod_art` varchar(100),
   `codbarre` char(20) DEFAULT NULL,
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
@@ -1139,7 +1183,8 @@ CREATE TABLE `prev_righe_art` (
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
   `addMagazzino` varchar(300) DEFAULT NULL,
-  `qta_magazzino` decimal(15,5) NULL
+  `qta_magazzino` decimal(15,5) NULL,
+  KEY `documento` (`id`,`anno_ins`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1172,7 +1217,10 @@ CREATE TABLE `preventivi` (
   `id_fornitore` int(11) NULL,
   `evaso_id` int(11) NULL,
   `evaso_anno` int(11) NULL,
-  PRIMARY KEY (`id`,`anno_ins`)
+  PRIMARY KEY (`id`,`anno_ins`),
+  KEY `esercizio` (`anno_ins`,`id`),
+  KEY `id_cliente` (`id_cliente`),
+  KEY `id_fornitore` (`id_fornitore`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1231,7 +1279,11 @@ CREATE TABLE `scadenze` (
   `idfornitore` int(11),
   `banca` varchar(200) NULL,
   `iban` varchar(200) NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `stato` (`flag_sc`,`data_scadenza`),
+  KEY `documento` (`num_doc`,`doc_anno`),
+  KEY `idcliente` (`idcliente`),
+  KEY `idfornitore` (`idfornitore`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1252,7 +1304,7 @@ DROP TABLE IF EXISTS `scarico_mag`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `scarico_mag` (
-  `cod_articolo` int(11),
+  `cod_articolo` varchar(100),
   `codbarre` char(20) DEFAULT NULL,
   `nome_articolo` varchar(200) NULL,
   `descrizione` char(150) NULL,
@@ -1270,7 +1322,8 @@ CREATE TABLE `scarico_mag` (
   `data_insert` date DEFAULT NULL,
   `numero_lotto` varchar(300) DEFAULT NULL,
   `data_lotto` date DEFAULT NULL,
-  PRIMARY KEY (`cod_articolo`)
+  PRIMARY KEY (`cod_articolo`),
+  FULLTEXT KEY `parole` (`cod_articolo`,`codbarre`,`nome_articolo`,`descrizione`,`categoria`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1818,7 +1871,9 @@ CREATE TABLE `lista_riep_agenti` (
   `data` date NULL,
   `flag_agenti` varchar(10) NULL DEFAULT 'N',
   `anno_ins` int(11) NULL,
-  PRIMARY KEY(`id`)
+  PRIMARY KEY(`id`),
+  KEY `documento` (`id_fattura`,`anno_ins`),
+  KEY `id_agente` (`id_agente`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

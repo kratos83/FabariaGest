@@ -478,6 +478,8 @@ void email_send::insert_storico_mail(QString nome_file, QString forn_cl, QDateTi
 {
     QSqlQuery query_count;
     QString query_storico;
+    //Le postazioni scrivono lo storico una alla volta, ognuna con il suo codice
+    const DatabaseSql::Blocco serie("numerazione.lista_invio_mail",10);
     query_count = DatabaseSql::selectQueryExec("select coalesce(max(id),0)+1 from lista_invio_mail");
     if(query_count.next()){
         query_storico = "INSERT INTO lista_invio_mail"

@@ -83,16 +83,14 @@ porto::porto(QWidget *parent) :
 }
 
 void porto::nuovo(){
-    if(selectQuery("select coalesce(max(categ),0)+1 from categoria",0).toString() == "0")
-            ui->id->setText("1");
-    else {
-        QString text = selectQuery("select coalesce(max(categ),0)+1 from categoria",0).toString();
-        ui->id->setText(text);
-    }
+    //Il codice si riserva subito: le altre postazioni mostrano il successivo
+    riservato.scrivi(ui->id);
     ui->lineEdit->setText("");
 }
 
 void porto::aggiorna(){
+    if(!riservato.conferma(ui->id))
+        return;
 
     if(ui->id->text() == ""){
         QMessageBox::warning(this,"Fabaria Gest",qApp->translate("porto","Inserisci correttamente i dati"));
@@ -132,7 +130,8 @@ void porto::clearText()
 }
 
 void porto::salva(){
-    insertQuery("INSERT INTO categoria VALUES('"+Defines::testoSql(ui->id->text())+"','"+Defines::testoSql(ui->lineEdit->text())+"')","categoria");    
+    insertQuery("INSERT INTO categoria VALUES('"+Defines::testoSql(ui->id->text())+"','"+Defines::testoSql(ui->lineEdit->text())+"')","categoria");
+    riservato.concluso();
     nuovo();
     lista();
     emit add_categoria();
@@ -167,6 +166,7 @@ void porto::elimina(){
 }
 
 void porto::clickgrid(){
+    riservato.lascia();
     QString id_new;
     int riga = ui->tableView->selectionModel()->currentIndex().row();
     QModelIndex index = mod_grid->index(riga,0,QModelIndex());
@@ -323,4 +323,10 @@ void porto::Popup(const QPoint& pt){
 porto::~porto()
 {
     delete ui;
+}
+
+void porto::done(int esito)
+{
+    riservato.lascia();
+    QDialog::done(esito);
 }

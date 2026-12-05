@@ -39,6 +39,8 @@
 **
 ****************************************************************************/
 #include "elenco_documento.h"
+#include "elenco_limitato.h"
+#include "esportazione.h"
 #include "scheda_comune.h"
 #include "stampa_comune.h"
 #include "ui_fatt_acq.h"
@@ -87,13 +89,13 @@ fatt_acq::fatt_acq(QWidget *parent) :
 
 
     id->setVisible(false);
-    mod_grid = new QSqlRelationalTableModel;
+    mod_grid = new ElencoLimitato(this);
     mod_grid->setTable("fatture_acq");
     elenco_documento = new ElencoDocumento(Documenti::fatture_acquisto(),
             {tab_view, cerca1, cerca_txt, id, posto_dettaglio}, mod_grid, this);
+    elenco_documento->sorveglia([this](){ salva_fattura(); });
     SchedaComune::proporzioni(divisore,6,5);
     tab_view->setItemDelegateForColumn(mod_grid->fieldIndex("tipo_fattura"), new DelegatoTipo(tab_view));
-    tab_view->horizontalHeader()->setSortIndicator(0, Qt::AscendingOrder);
 
 
     tab_view->setCurrentIndex(tab_view->currentIndex());
@@ -142,8 +144,10 @@ void fatt_acq::agg_fatt(QModelIndex index){
     if(index.row() < mod_grid->rowCount()){
         const QSqlRecord record = mod_grid->record(index.row());
         fatt_new schermata(this, record.value("tipo_fattura").toString(),SchermataDocumento::Modifica);
-        schermata.carica(record.value("id").toInt());
-        schermata.exec();
+        if(schermata.prendi(record.value("id").toInt())){
+            schermata.carica(record.value("id").toInt());
+            schermata.exec();
+        }
     }
     salva_fattura();
     lista();
@@ -210,7 +214,6 @@ void fatt_acq::elimina_riga(){
 void fatt_acq::lista(){
 
     mod_grid->setTable("fatture_acq");
-    mod_grid->setFilter(elenco_documento->condizione());
 
     mod_grid->setHeaderData(0,Qt::Horizontal,qApp->translate("fatt_acq","ID"));
     mod_grid->setHeaderData(1,Qt::Horizontal,qApp->translate("fatt_acq","Data"));
@@ -219,12 +222,10 @@ void fatt_acq::lista(){
     mod_grid->setHeaderData(4,Qt::Horizontal,qApp->translate("fatt_acq","Totale"));
     tab_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     tab_view->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_view->setSortingEnabled(true);
     tab_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tab_view->verticalHeader()->hide();
     tab_view->setModel(mod_grid);
-    mod_grid->select();
-    SchedaComune::leggiTutto(mod_grid);
+    elenco_documento->rileggi();
     elenco_documento->collega();
     tab_view->setColumnHidden(5,true);
     tab_view->setColumnHidden(6,true);
@@ -232,22 +233,10 @@ void fatt_acq::lista(){
     salva_fattura();
 }
 
-void fatt_acq::stampa_fatt(){
-
-    QPrinter printer(QPrinter::HighResolution);
-    QPrintPreviewDialog preview(&printer);
-    preview.setWindowFlags(Qt::Window);
-    preview.setWindowTitle(qApp->translate("fatt_acq","Anteprima di stampa."));
-    QIcon icon;
-    icon = QIcon::fromTheme("anteprima");
-    preview.setWindowIcon(icon);
-    connect(&preview,SIGNAL(paintRequested(QPrinter*)),SLOT(preview_view(QPrinter*)));
-    preview.exec();
-}
-
-void fatt_acq::preview_view(QPrinter *printer){
-
-    Q_UNUSED(printer);
-    Stampe *pr = new Stampe();
-    pr->stampafattacq(printer,mod_grid);
+void fatt_acq::stampa_fatt()
+{
+    Esportazione::anteprima(this, mod_grid, qApp->translate("fatt_acq","Anteprima di stampa."), [](QPrinter *p, ElencoLimitato *righe){
+        Stampe stampe;
+        stampe.stampafattacq(p, righe);
+    });
 }

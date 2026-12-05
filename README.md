@@ -58,12 +58,12 @@ Requisiti
 
 Pacchetti su Arch Linux:
 
-    sudo pacman -S base-devel cmake qt5-base qt5-declarative qt5-svg mariadb
+    sudo pacman -S base-devel cmake qt5-base qt5-declarative qt5-svg qt5-tools mariadb
 
 Pacchetti su Debian e derivate:
 
     sudo apt install build-essential cmake qtbase5-dev qtbase5-private-dev qtdeclarative5-dev \
-                     libqt5svg5-dev libqt5sql5-mysql qml-module-qtquick2 qml-module-qtquick-layouts \
+                     libqt5svg5-dev qttools5-dev qttools5-dev-tools libqt5sql5-mysql qml-module-qtquick2 qml-module-qtquick-layouts \
                      mariadb-server mariadb-client
 
 Le librerie per Excel, per l'invio delle email e per il QR code sono incluse nei sorgenti.

@@ -113,19 +113,20 @@ static void impostazioni()
 
 static void traduzione()
 {
-    // Traduzione
-    QTranslator *translator = new QTranslator();
-    QString locale = QLocale::system().name();
-    qDebug() << locale;
-    if(locale == "it_IT" || getPreferenzeSql("LinguaMadre").toString() == "Italian"){
-        updatePreferenze("LinguaMadre='Italian'");
-        translator->load(QString(":/language/")+getPreferenzeSql("LinguaMadre").toString());
+    //La lingua scelta nelle preferenze; al primo avvio si segue quella del sistema
+    QString lingua = getPreferenzeSql("LinguaMadre").toString();
+    if(lingua != "Italian" && lingua != "English"){
+        lingua = QLocale::system().language() == QLocale::Italian ? "Italian" : "English";
+        updatePreferenze("LinguaMadre='"+lingua+"'");
     }
-    else{
-        updatePreferenze("LinguaMadre='English'");
-        translator->load(QString(":/language/")+getPreferenzeSql("LinguaMadre").toString());
+    //I testi del programma sono scritti in italiano: si carica solo la traduzione
+    if(lingua == "English"){
+        QTranslator *translator = new QTranslator(qApp);
+        if(translator->load(":/language/English"))
+            qApp->installTranslator(translator);
+        else
+            qWarning() << "Traduzione inglese non trovata";
     }
-     qApp->installTranslator(translator);
 }
 
 int main(int argc, char *argv[])
@@ -208,13 +209,19 @@ int main(int argc, char *argv[])
                 return EXIT_FAILURE;
             }
             splash->show();
+            splash->avanzamento(qApp->translate("main","Lettura delle impostazioni..."), 40);
             //Visualizzo le impostazioni
             impostazioni();
             //Traduzione
             traduzione();
+             //La finestra compare quando i dati sono gia' letti
+             splash->avanzamento(qApp->translate("main","Caricamento dei dati..."), 70);
              MainWindow *w = new MainWindow();
+             splash->avanzamento(qApp->translate("main","Apertura del programma..."), 100);
              w->leggi_posizione();
              w->show();
+             a.processEvents();
+             splash->hide();
              if(getConfigurazioneSql("Tutorial").toBool() == 0)
              {
                     addTutorial();
