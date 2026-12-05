@@ -36,7 +36,6 @@
 #include <QSysInfo>
 #include <QTabWidget>
 #include <QVBoxLayout>
-#include <QVersionNumber>
 
 namespace {
 
@@ -378,6 +377,9 @@ const Diritto diritti[] = {
 //Da aumentare quando cambiano le regole qui sopra: al primo accesso di un amministratore
 //i diritti degli utenti vengono riassegnati
 const char *const versione_diritti = "diritti=2";
+//Segna gli utenti a cui il collegamento cifrato e' gia' richiesto: se il server comincia a
+//offrirlo dopo, vengono riassegnati
+const char *const rete_cifrata = "cifrata=1";
 
 //Che cosa il server consente per proteggere password e collegamento
 struct Protezione {
@@ -387,23 +389,14 @@ struct Protezione {
     bool ssl = false;
 };
 
-Protezione protezione_del_server()
+Protezione protezione_del_server(const QSqlDatabase &db)
 {
     Protezione p;
     QSqlQuery query = DatabaseSql::selectQueryExec("SELECT COUNT(*) FROM information_schema.plugins "
                                                    "WHERE plugin_name='ed25519' AND plugin_status='ACTIVE'");
     p.ed25519 = query.next() && query.value(0).toInt() > 0;
 
-    //Si richiede solo se e' certo che le postazioni riescono a cifrare: o questo collegamento
-    //e' gia' cifrato, o il server e' un MariaDB dalla 11.4, che si fa riconoscere con la password
-    query = DatabaseSql::selectQueryExec("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
-    p.ssl = query.next() && !query.value(1).toString().isEmpty();
-    query = DatabaseSql::selectQueryExec("SELECT VERSION(),@@have_ssl");
-    if(!p.ssl && query.next() && query.value(1).toString() == "YES"){
-        const QString versione = query.value(0).toString();
-        p.ssl = versione.contains("MariaDB", Qt::CaseInsensitive)
-                && QVersionNumber::fromString(versione) >= QVersionNumber(11, 4);
-    }
+    p.ssl = DatabaseSql::cifratura_imponibile(db);
     return p;
 }
 
@@ -912,7 +905,7 @@ QStringList Accesso::comandiUtente(const QSqlDatabase &db, const Utente &voce, c
 {
     QStringList comandi;
     const QString database = identificatore(db.databaseName());
-    const Protezione protetto = protezione_del_server();
+    const Protezione protetto = protezione_del_server(db);
     for(const char *da : provenienze){
         const QString chi = account(voce.nome, da);
         if(!password.isEmpty()){
@@ -940,7 +933,8 @@ QStringList Accesso::comandiUtente(const QSqlDatabase &db, const Utente &voce, c
     }
     comandi << "REPLACE INTO "+database+".utenti_programma(nome_utente,descrizione,ruolo,permessi,attivo) VALUES('"
                +Defines::testoSql(voce.nome)+"','"+Defines::testoSql(voce.descrizione)+"','"
-               +codiceRuolo(voce.ruolo)+"','"+Defines::testoSql(scrivi_permessi(voce.permessi))+"',"
+               +codiceRuolo(voce.ruolo)+"','"+Defines::testoSql(scrivi_permessi(voce.permessi))
+               +(protetto.ssl ? QString(",")+rete_cifrata : QString())+"',"
                +(voce.attivo ? "1" : "0")+")";
     return comandi;
 }
@@ -957,7 +951,7 @@ bool Accesso::salva(const QSqlDatabase &db, const Utente &voce, const QString &p
 {
     if(!esegui(db, comandiUtente(db, voce, password), errore))
         return false;
-    if(password.isEmpty() || !protezione_del_server().ed25519)
+    if(password.isEmpty() || !protezione_del_server(db).ed25519)
         return true;
 
     //Se questo computer non ha il modulo per il metodo robusto nessuno potrebbe entrare:
@@ -1013,9 +1007,12 @@ void Accesso::allineaDiritti()
 {
     if(!entrato || utente.ruolo != Amministratore)
         return;
+    const bool cifratura = DatabaseSql::cifratura_imponibile(QSqlDatabase::database());
     QSqlQuery query = DatabaseSql::selectQueryExec(
-                "SELECT COUNT(*) FROM utenti_programma WHERE ruolo<>? AND INSTR(COALESCE(permessi,''),?)=0",
-                QVariantList() << codiceRuolo(Amministratore) << QString(versione_diritti));
+                "SELECT COUNT(*) FROM utenti_programma WHERE (ruolo<>? AND INSTR(COALESCE(permessi,''),?)=0)"
+                " OR (?=1 AND INSTR(COALESCE(permessi,''),?)=0)",
+                QVariantList() << codiceRuolo(Amministratore) << QString(versione_diritti)
+                               << int(cifratura) << QString(rete_cifrata));
     if(query.next() && query.value(0).toInt() > 0)
         riassegna();
 }

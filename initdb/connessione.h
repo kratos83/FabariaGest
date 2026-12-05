@@ -38,6 +38,8 @@ private:
     int prog;
     SettingsManager *manager;
     QString m_inizio;
+    //Come e' risultato il collegamento nell'ultima creazione
+    QString m_cifratura;
 
 public:
     //MySQL ha regole piu' severe di MariaDB, per cui il programma e' scritto: su un

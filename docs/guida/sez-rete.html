@@ -28,7 +28,7 @@
 <pre><code>CREATE USER 'fabaria_rete'@'192.168.1.%' IDENTIFIED BY 'scegli-una-password';
 GRANT ALL PRIVILEGES ON fabaria.* TO 'fabaria_rete'@'192.168.1.%';</code></pre>
 <div class="nota">Il database va tenuto nella rete locale o raggiunto tramite VPN: non esporre la porta di MariaDB su Internet.</div>
-<h3>Gli altri computer</h3>
+<h3>Collegamento cifrato</h3><p>Con MariaDB 11.4 o successivo, compreso quello installato su Windows e Mac, il collegamento si cifra da solo, senza nulla da impostare. Alle altre postazioni viene anche <b>richiesto</b>: l'account <code>fabaria_rete</code>, nuovo o già esistente, riceve l'obbligo di SSL quando il database viene creato o aggiornato dal programma di installazione, quando si attivano gli utenti, oppure quando FabariaGest si collega con un utente che può gestire gli utenti del database. Un account <code>fabaria_rete</code> limitato a una rete (per esempio <code>192.168.1.%</code>) viene aggiornato creando il database o attivando gli utenti con root. Le versioni di FabariaGest precedenti alla 3.0.2 non cifrano e non riescono più a entrare: aggiorna tutte le postazioni. Con server più vecchi l'obbligo non viene imposto.</p><h3>Gli altri computer</h3>
 <p>Nella procedura iniziale, o in <span class="menu">Strumenti → Preferenze → Database</span>, indica indirizzo IP, porta, nome del database, utente e password, poi <b>Connetti</b>. Il collegamento viene provato prima di essere salvato. <b>Utilizza database locale</b> torna al database del computer; <b>Riesegui wizard database</b> riapre la scelta senza cancellare dati.</p>
 <h3>Lavorare insieme</h3>
 <ul>

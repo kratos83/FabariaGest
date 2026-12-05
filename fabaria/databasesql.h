@@ -114,6 +114,14 @@ void segnaModifica(const QString &tabella);
 //a cui il server richiede la connessione cifrata non entra senza
 bool apri(QSqlDatabase &db);
 
+//Se il collegamento indicato e' cifrato
+bool cifrato(const QSqlDatabase &db);
+//Se alle postazioni di rete si puo' richiedere il collegamento cifrato
+bool cifratura_imponibile(const QSqlDatabase &db);
+//Richiede il collegamento cifrato all'account comune degli altri computer, se esiste e se
+//l'utente collegato puo' gestire gli utenti del database; altrimenti non fa nulla
+void cifra_account_rete(const QSqlDatabase &db);
+
 //Comando sugli utenti del database, anche su un collegamento diverso da quello in uso.
 //Il testo non si registra nel log perche' puo' contenere password
 bool comandoServer(const QSqlDatabase &db, const QString &comando, QString *errore);

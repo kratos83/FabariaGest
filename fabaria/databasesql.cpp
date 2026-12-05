@@ -482,6 +482,57 @@ QString DatabaseSql::impronta(const QStringList &tabelle)
     return risultato;
 }
 
+bool DatabaseSql::cifrato(const QSqlDatabase &db)
+{
+    QSqlQuery query(db);
+    return query.exec("SHOW SESSION STATUS LIKE 'Ssl_cipher'") && query.next()
+            && !query.value(1).toString().isEmpty();
+}
+
+bool DatabaseSql::cifratura_imponibile(const QSqlDatabase &db)
+{
+    //Si richiede solo se e' certo che le postazioni riescono a cifrare: o questo collegamento
+    //arriva gia' cifrato dalla rete, o il server e' un MariaDB dalla 11.4, che si fa
+    //riconoscere con la password
+    const QString host = db.hostName();
+    if(!host.isEmpty() && host != "localhost" && host != "127.0.0.1" && host != "::1" && cifrato(db))
+        return true;
+    QSqlQuery query(db);
+    if(!query.exec("SELECT VERSION(),@@have_ssl") || !query.next() || query.value(1).toString() != "YES")
+        return false;
+    const QString versione = query.value(0).toString();
+    return versione.contains("MariaDB", Qt::CaseInsensitive)
+            && QVersionNumber::fromString(versione) >= QVersionNumber(11, 4);
+}
+
+void DatabaseSql::cifra_account_rete(const QSqlDatabase &db)
+{
+    if(!cifratura_imponibile(db))
+        return;
+    QSqlQuery query(db);
+    QStringList provenienze;
+    //Chi legge l'elenco degli account, di norma root, trova anche quelli limitati a una rete,
+    //per esempio '192.168.1.%'. Quello di questo computer non ha bisogno di cifrare
+    if(query.exec("SELECT Host FROM mysql.user WHERE User='fabaria_rete' "
+                  "AND Host NOT IN ('localhost','127.0.0.1','::1')")){
+        while(query.next())
+            provenienze << query.value(0).toString();
+    }
+    else
+        //L'amministratore del programma puo' modificare gli account ma non leggerli:
+        //resta quello creato dall'installazione
+        provenienze << "%";
+    for(const QString &da : provenienze){
+        const QString chi = "'fabaria_rete'@'"+testoSql(da)+"'";
+        //Un obbligo gia' presente, anche piu' severo, quando si puo' vedere resta com'e'
+        if(query.exec("SHOW CREATE USER "+chi) && query.next()
+                && query.value(0).toString().contains(" REQUIRE ", Qt::CaseInsensitive))
+            continue;
+        //Senza il permesso di gestire gli utenti il comando viene rifiutato e nulla cambia
+        query.exec("ALTER USER IF EXISTS "+chi+" REQUIRE SSL");
+    }
+}
+
 bool DatabaseSql::apri(QSqlDatabase &db)
 {
     //Il driver di Qt cifra solo se riceve un'opzione SSL_: l'elenco dei cifrari vuoto lascia

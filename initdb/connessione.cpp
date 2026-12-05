@@ -131,7 +131,7 @@ bool connessione::creadb(QSqlDatabase db, QString db_fabaria, QString hostname, 
     //Prima senza indicare il database, che potrebbe non esistere ancora
     db.close();
     db.setDatabaseName(QString());
-    if(!db.open()){
+    if(!DatabaseSql::apri(db)){
         errore(tr("Errore di connessione al DB"),
                tr("Controllare che MariaDB sia avviato e che utente e password siano corretti.")
                +"\n"+db.lastError().text());
@@ -143,7 +143,7 @@ bool connessione::creadb(QSqlDatabase db, QString db_fabaria, QString hostname, 
     const QString erroreCreazione = query.lastError().text();
     db.close();
     db.setDatabaseName(db_fabaria);
-    if(!db.open()){
+    if(!DatabaseSql::apri(db)){
         errore(tr("Impossibile creare il database %1").arg(db_fabaria),
                creato ? db.lastError().text() : erroreCreazione);
         return false;
@@ -196,6 +196,11 @@ bool connessione::creadb(QSqlDatabase db, QString db_fabaria, QString hostname, 
                 return false;
             }
     }
+    //Vale per un database nuovo come per uno gia' presente
+    cifra_account_rete(db);
+    m_cifratura = cifrato(db) ? tr("Il collegamento al database è cifrato.")
+                              : tr("Il server non offre la cifratura del collegamento.");
+    textEdit->append(m_cifratura);
     return true;
 }
 
@@ -257,7 +262,7 @@ void connessione::elimina_tabelle(QSqlDatabase db){
 
 void connessione::messaggio(){
     textEdit->append(tr("Creazione db strutturata con successo...."));
-    QMessageBox::information(this,"FabariaGest",tr("Database pronto. Il programma si riavvia."));
+    QMessageBox::information(this,"FabariaGest",tr("Database pronto. Il programma si riavvia.")+"\n\n"+m_cifratura);
     //Il nuovo processo deve sopravvivere alla chiusura di quello corrente
     QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
     exit(0);

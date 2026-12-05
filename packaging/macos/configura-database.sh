@@ -34,6 +34,12 @@ comandi() {
         echo "CREATE USER IF NOT EXISTS 'fabaria_rete'@'%' IDENTIFIED BY '$segreta';"
         echo "ALTER USER 'fabaria_rete'@'%' IDENTIFIED BY '$segreta';"
         echo "GRANT ALL PRIVILEGES ON fabaria.* TO 'fabaria_rete'@'%';"
+        # Da MariaDB 11.4 il server cifra da solo i collegamenti: alle altre postazioni lo si
+        # richiede. La parte nel commento la eseguono soltanto quei server
+        echo "SET @fg := 'DO 0' /*M!110400 , @fg := IF(@@have_ssl = 'YES', 'ALTER USER ''fabaria_rete''@''%'' REQUIRE SSL', 'DO 0') */;"
+        echo "PREPARE fg FROM @fg;"
+        echo "EXECUTE fg;"
+        echo "DEALLOCATE PREPARE fg;"
     else
         echo "DROP USER IF EXISTS 'fabaria_rete'@'%';"
     fi
@@ -61,6 +67,8 @@ Porta: $PORTA
 Nome del database: fabaria
 Utente: fabaria_rete
 Password: $segreta
+
+Il collegamento e' cifrato: sugli altri computer serve FabariaGest 3.0.2 o successivo.
 $1
 DATI_RETE
     # Lo leggono gli amministratori del Mac

@@ -16108,6 +16108,14 @@ Are you sure you want to proceed?</translation>
 <context>
     <name>connessione</name>
     <message>
+        <source>Il collegamento al database è cifrato.</source>
+        <translation>The database connection is encrypted.</translation>
+    </message>
+    <message>
+        <source>Il server non offre la cifratura del collegamento.</source>
+        <translation>The server does not offer an encrypted connection.</translation>
+    </message>
+    <message>
         <source>Connessione al database FabariaGest</source>
         <translation>FabariaGest database connection</translation>
     </message>

@@ -261,6 +261,7 @@ int main(int argc, char *argv[])
                 return EXIT_FAILURE;
             }
             Accesso::allineaDiritti();
+            DatabaseSql::cifra_account_rete(db);
             splash->show();
             splash->avanzamento(qApp->translate("main","Lettura delle impostazioni..."), 40);
             //Visualizzo le impostazioni

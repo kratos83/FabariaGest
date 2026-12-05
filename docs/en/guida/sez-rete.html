@@ -28,7 +28,7 @@
 <pre><code>CREATE USER 'fabaria_rete'@'192.168.1.%' IDENTIFIED BY 'choose-a-password';
 GRANT ALL PRIVILEGES ON fabaria.* TO 'fabaria_rete'@'192.168.1.%';</code></pre>
 <div class="nota">Keep the database on the local network or reach it through a VPN: do not expose the MariaDB port to the Internet.</div>
-<h3>The other computers</h3>
+<h3>Encrypted connection</h3><p>With MariaDB 11.4 or later, including the one installed on Windows and Mac, the connection is encrypted by itself, with nothing to set up. It is also <b>required</b> from the other workstations: the <code>fabaria_rete</code> account, new or already present, is made to require SSL when the database is created or updated by the installer, when users are enabled, or when FabariaGest connects with a user allowed to manage database users. A <code>fabaria_rete</code> account limited to a network (for example <code>192.168.1.%</code>) is updated when creating the database or enabling users with root. FabariaGest versions older than 3.0.2 do not encrypt and can no longer connect: update every workstation. With older servers the requirement is not imposed.</p><h3>The other computers</h3>
 <p>In the initial wizard, or in <span class="menu">Tools → Preferences → Database</span>, enter IP address, port, database name, user and password, then <b>Connect</b>. The connection is tested before being saved. <b>Use local database</b> goes back to the database of this computer; <b>Run the database wizard again</b> shows the choice again without deleting data.</p>
 <h3>Working together</h3>
 <ul>

@@ -87,6 +87,10 @@ function Comandi {
         $comandi += "CREATE USER IF NOT EXISTS 'fabaria_rete'@'%' IDENTIFIED BY '$script:segreta';"
         $comandi += "ALTER USER 'fabaria_rete'@'%' IDENTIFIED BY '$script:segreta';"
         $comandi += "GRANT ALL PRIVILEGES ON fabaria.* TO 'fabaria_rete'@'%';"
+        # Da MariaDB 11.4 il server cifra da solo i collegamenti: alle altre postazioni lo si richiede.
+        # La parte nel commento la eseguono soltanto quei server
+        $comandi += "SET @fg := 'DO 0' /*M!110400 , @fg := IF(@@have_ssl = 'YES', 'ALTER USER ''fabaria_rete''@''%'' REQUIRE SSL', 'DO 0') */;"
+        $comandi += 'PREPARE fg FROM @fg;', 'EXECUTE fg;', 'DEALLOCATE PREPARE fg;'
     }
     else {
         $comandi += "DROP USER IF EXISTS 'fabaria_rete'@'%';"
@@ -100,7 +104,8 @@ function DatiRete([int]$suPorta, [string]$nota) {
     $righe = @(
         'Dati da inserire in FabariaGest sugli altri computer ("database su un altro computer"):', '',
         "Indirizzo: $($indirizzi -join ' oppure ')   (nome del computer: $env:COMPUTERNAME)",
-        "Porta: $suPorta", 'Nome del database: fabaria', 'Utente: fabaria_rete', "Password: $script:segreta")
+        "Porta: $suPorta", 'Nome del database: fabaria', 'Utente: fabaria_rete', "Password: $script:segreta", '',
+        'Il collegamento è cifrato: sugli altri computer serve FabariaGest 3.0.2 o successivo.')
     if ($nota) { $righe += @('', $nota) }
     Scrivi $fileRete $righe
 }

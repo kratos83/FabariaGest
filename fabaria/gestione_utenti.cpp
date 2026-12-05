@@ -283,6 +283,8 @@ void GestioneUtenti::prepara_attivazione()
                 QString ignorato;
                 DatabaseSql::comandoServer(db, "INSTALL SONAME 'auth_ed25519'", &ignorato);
                 riuscito = Accesso::salva(db, utente, password->text(), &problema);
+                if(riuscito)
+                    DatabaseSql::cifra_account_rete(db);
             }
             db.close();
         }

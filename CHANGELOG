@@ -10,7 +10,7 @@
 	I permessi valgono anche sul database: chi si collega con il proprio utente senza passare dal programma ha, tabella per tabella, solo i diritti corrispondenti ai permessi assegnati. Gli utenti esistenti vengono aggiornati al primo accesso di un amministratore
 	Per trasformare un documento serve il permesso di inserire il documento che ne nasce
 	Password degli utenti con il metodo ed25519 di MariaDB, se il server lo offre; gli utenti esistenti lo usano da quando la password viene reimpostata
-	Collegamento al database cifrato quando il server lo consente, obbligatorio per gli utenti che arrivano dalla rete se è certo che le postazioni lo sanno fare
+	Collegamento al database cifrato quando il server lo consente, anche durante la creazione del database; obbligatorio per gli utenti che arrivano dalla rete e per l'account fabaria_rete, nuovi o già esistenti, se è certo che le postazioni lo sanno fare (MariaDB 11.4 o successivo)
 	Le copie di sicurezza si possono cifrare con una password, sia dal programma di backup sia prima di un aggiornamento del database
 	Cifratura dei file del database sul server, da attivare con lo script cifra-database per Linux, Windows e Mac
 
@@ -28,6 +28,7 @@
 	Calcolo del codice fiscale: la scritta "FAC SIMILE" dell'anteprima usa il carattere del programma, così non esce più deformata sui computer con caratteri che si presentano come Arial e le etichette non sono più tagliate
 	Con una valuta scritta con la sigla (per esempio il franco svizzero) nelle stampe dei documenti il prezzo e l'importo non vanno più a capo
 	Con il programma in inglese nel riepilogo dell'Excel del registro IVA non compare più il simbolo dell'euro accanto alla valuta scelta
+	Nella procedura guidata si possono di nuovo scrivere i dati del database in rete: i campi erano di sola lettura
 	In inglese sono in inglese anche la data nel menu, i giorni nelle scadenze, i mesi nelle statistiche e i calendari
 
 /******************************************
