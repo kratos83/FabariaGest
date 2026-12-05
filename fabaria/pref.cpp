@@ -82,6 +82,7 @@ pref::pref(QWidget *parent) :
     connect(open_db,SIGNAL(clicked()),this,SLOT(connetti_database()));
     connect(save_dir,SIGNAL(clicked()),this,SLOT(salva_cartella()));
     connect(es_wizard,SIGNAL(clicked()),this,SLOT(riesegui_procedura()));
+    connect(db_locale,SIGNAL(clicked()),this,SLOT(usa_database_locale()));
     connect(use_auth, SIGNAL(clicked(bool)),this,SLOT(visEnAuth(bool)));
     pwd->setEchoMode(QLineEdit::Password);
     pwd_smtp->setEchoMode(QLineEdit::Password);
@@ -119,6 +120,10 @@ void pref::readsettings(){
     db_rete->setText(settings->generalValue("DatabaseServer/nomedb").toString());
     utente->setText(settings->generalValue("DatabaseServer/userdb").toString());
     pwd->setText(Base64ToAscii(settings->generalValue("DatabaseServer/passdb").toString()));
+    const bool in_rete = settings->generalValue("Database/databaselocale","locale").toString() == "server";
+    db_in_uso->setText(in_rete ? qApp->translate("pref","In uso: database in rete (%1)").arg(ip->text())
+                               : qApp->translate("pref","In uso: database di questo computer"));
+    db_locale->setEnabled(in_rete);
     
     ser_smtp->setText(getPreferenzeSql("EmailServerSmtp").toString());
     porta_2->setCurrentText(getPreferenzeSql("EmailServerPortaSmtp").toString());
@@ -422,6 +427,37 @@ bool pref::dir_server(){
     return sgf.toStdString().c_str();
 }
 
+//Prova un collegamento senza toccare quello in uso: vuoto se riesce, altrimenti il motivo.
+//"porta" -1 vale quella predefinita; un database vuoto va bene solo se "vuoto" e' vero
+static QString prova_collegamento(const QString &host, int porta, const QString &database,
+                                  const QString &utente, const QString &password, bool vuoto)
+{
+    QString errore;
+    const QString prova = "prova_collegamento";
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    {
+        QSqlDatabase altro = QSqlDatabase::addDatabase("QMYSQL", prova);
+        altro.setHostName(host);
+        altro.setPort(porta);
+        altro.setDatabaseName(database);
+        altro.setUserName(utente);
+        altro.setPassword(password);
+        altro.setConnectOptions("MYSQL_OPT_CONNECT_TIMEOUT=10");
+        if(!altro.open())
+            errore = qApp->translate("pref","Impossibile connettersi al db.Controllare le impostazioni.")
+                     +"\n\n"+altro.lastError().text();
+        else{
+            const QStringList tabelle = altro.tables();
+            if(!tabelle.contains("configurazione", Qt::CaseInsensitive) && !(vuoto && tabelle.isEmpty()))
+                errore = qApp->translate("pref","Il database non è di FabariaGest o è vuoto. Per crearlo usa \"Riesegui wizard database\".");
+        }
+        altro.close();
+    }
+    QSqlDatabase::removeDatabase(prova);
+    QApplication::restoreOverrideCursor();
+    return errore;
+}
+
 //Collegamento di questa postazione a un database in rete. I dati si salvano nelle impostazioni
 //del computer, quelle lette all'avvio, e solo dopo un collegamento riuscito
 void pref::connetti_database()
@@ -438,26 +474,8 @@ void pref::connetti_database()
         return;
     }
 
-    QString errore;
-    const QString prova = "prova_collegamento";
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    {
-        QSqlDatabase altro = QSqlDatabase::addDatabase("QMYSQL", prova);
-        altro.setHostName(ip->text().trimmed());
-        altro.setPort(porta->value());
-        altro.setDatabaseName(db_rete->text().trimmed());
-        altro.setUserName(utente->text().trimmed());
-        altro.setPassword(pwd->text());
-        altro.setConnectOptions("MYSQL_OPT_CONNECT_TIMEOUT=10");
-        if(!altro.open())
-            errore = qApp->translate("pref","Impossibile connettersi al db.Controllare le impostazioni.")
-                     +"\n\n"+altro.lastError().text();
-        else if(!altro.tables().contains("configurazione", Qt::CaseInsensitive))
-            errore = qApp->translate("pref","Il database non è di FabariaGest o è vuoto. Per crearlo usa \"Riesegui wizard database\".");
-        altro.close();
-    }
-    QSqlDatabase::removeDatabase(prova);
-    QApplication::restoreOverrideCursor();
+    const QString errore = prova_collegamento(ip->text().trimmed(), porta->value(), db_rete->text().trimmed(),
+                                              utente->text().trimmed(), pwd->text(), false);
     if(!errore.isEmpty()){
         QMessageBox::warning(this,"FabariaGest",errore);
         return;
@@ -507,6 +525,26 @@ void pref::changeEvent(QEvent *e)
     default:
         break;
     }
+}
+
+//Torna al database di questo computer; i dati di quello in rete restano salvati nelle
+//impostazioni, per potersi ricollegare
+void pref::usa_database_locale()
+{
+    //Gli stessi dati usati all'avvio. Un database vuoto si prepara al riavvio
+    const QString errore = prova_collegamento("localhost", -1, "fabaria", "fabaria", "fabaria", true);
+    if(!errore.isEmpty()){
+        QMessageBox::warning(this,"FabariaGest",
+            qApp->translate("pref","Il database di questo computer non è utilizzabile: resta quello in rete.")+"\n\n"+errore);
+        return;
+    }
+    if(QMessageBox::question(this,"FabariaGest",
+            qApp->translate("pref","Il programma si riavvia con il database di questo computer. I dati in rete non vengono cancellati.\nContinuare?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+    settings->setGeneralValue("Database/databaselocale", "locale");
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
+    exit(0);
 }
 
 //Al riavvio si apre la scelta tra database di questo computer e database in rete

@@ -113,6 +113,7 @@ public slots:
     void messaggio();
     void salva_cartella();
     void riesegui_procedura();
+    void usa_database_locale();
     void vis_banca();
     void vis_iva();
      void visEnAuth(bool vero);

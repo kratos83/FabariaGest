@@ -425,6 +425,20 @@ p, li { white-space: pre-wrap; }
               </property>
              </widget>
             </item>
+            <item row="6" column="1" colspan="3">
+             <widget class="QLabel" name="db_in_uso">
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="4">
+             <widget class="QPushButton" name="db_locale">
+              <property name="text">
+               <string>Utilizza database locale</string>
+              </property>
+             </widget>
+            </item>
             <item row="4" column="1" colspan="3">
              <spacer name="horizontalSpacer_6">
               <property name="orientation">
@@ -974,6 +988,7 @@ p, li { white-space: pre-wrap; }
   <tabstop>pwd</tabstop>
   <tabstop>open_db</tabstop>
   <tabstop>es_wizard</tabstop>
+  <tabstop>db_locale</tabstop>
   <tabstop>ser_smtp</tabstop>
   <tabstop>prot_ssl</tabstop>
   <tabstop>use_auth</tabstop>

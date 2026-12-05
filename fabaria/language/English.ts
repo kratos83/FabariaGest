@@ -12529,7 +12529,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location line="+28"/>
         <location line="+52"/>
-        <location filename="../pref.cpp" line="+479"/>
+        <location filename="../pref.cpp" line="+497"/>
         <source>Database</source>
         <translation>Database</translation>
     </message>
@@ -12545,23 +12545,23 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location line="+10"/>
-        <location line="+178"/>
+        <location line="+192"/>
         <source>Porta</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location line="-125"/>
+        <location line="-139"/>
         <source>User</source>
         <translation>User</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+122"/>
+        <location line="+136"/>
         <source>Password</source>
         <translation>Password</translation>
     </message>
     <message>
-        <location line="-112"/>
+        <location line="-126"/>
         <source>Connetti</source>
         <translation>Connect</translation>
     </message>
@@ -12571,7 +12571,12 @@ p, li { white-space: pre-wrap; }
         <translation>Run the database wizard again</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+17"/>
+        <source>Utilizza database locale</source>
+        <translation>Use local database</translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <source>Invio email</source>
         <translation>Sending email</translation>
     </message>
@@ -12733,7 +12738,7 @@ p, li { white-space: pre-wrap; }
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../pref.cpp" line="-407"/>
+        <location filename="../pref.cpp" line="-425"/>
         <source>Ctrl</source>
         <translation>Ctrl</translation>
     </message>
@@ -12743,7 +12748,17 @@ p, li { white-space: pre-wrap; }
         <translation>Ctrl+P</translation>
     </message>
     <message>
-        <location line="+181"/>
+        <location line="+48"/>
+        <source>In uso: database in rete (%1)</source>
+        <translation>In use: network database (%1)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>In uso: database di questo computer</source>
+        <translation>In use: database on this computer</translation>
+    </message>
+    <message>
+        <location line="+137"/>
         <source>Open File</source>
         <translation>Open File</translation>
     </message>
@@ -12817,24 +12832,36 @@ Logo height     </translation>
         <translation>Bilinear</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+63"/>
         <source>Il database non è di FabariaGest o è vuoto. Per crearlo usa &quot;Riesegui wizard database&quot;.</source>
         <translation>This is not a FabariaGest database, or it is empty. To create it use &quot;Run the database wizard again&quot;.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+46"/>
         <source>Collegamento riuscito. Il programma si riavvia.</source>
         <translation>Connection successful. The program restarts.</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+40"/>
+        <source>Il database di questo computer non è utilizzabile: resta quello in rete.</source>
+        <translation>The database on this computer cannot be used: the network one stays in use.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Il programma si riavvia con il database di questo computer. I dati in rete non vengono cancellati.
+Continuare?</source>
+        <translation>The program restarts with the database on this computer. Network data is not deleted.
+Continue?</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Il programma si riavvia con la scelta del database. I dati non vengono cancellati.
 Continuare?</source>
         <translation>The program restarts with the database choice. No data is deleted.
 Continue?</translation>
     </message>
     <message>
-        <location line="-254"/>
+        <location line="-287"/>
         <location line="+55"/>
         <source>FabariaGest</source>
         <translation>FabariaGest</translation>
@@ -12849,12 +12876,12 @@ Continue?</translation>
         <translation type="vanished">Database connection error</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+48"/>
         <source>Verificare che i dati siano corretti</source>
         <translation>Check that the data is correct</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-26"/>
         <source>Impossibile connettersi al db.Controllare le impostazioni.</source>
         <translation>Unable to connect to the db. Check the settings.</translation>
     </message>
@@ -12879,7 +12906,7 @@ configuration data and you will not be able to go back...
 Are you sure you want to proceed?</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+117"/>
         <source>Seleziona cartella</source>
         <translation>Select folder</translation>
     </message>
