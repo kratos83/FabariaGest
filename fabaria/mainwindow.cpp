@@ -253,6 +253,9 @@ void MainWindow::interfaccia(){
     connect(actionCrea_magazzino,SIGNAL(triggered()),this,SLOT(createMagazzino()));
     connect(actionSeleziona_magazzino,SIGNAL(triggered()),this,SLOT(setMagazzino()));
     connect(actionAbout_qt,&QAction::triggered,qApp,&QApplication::aboutQt);
+    connect(actionDodumentazione,&QAction::triggered,[](){
+        QDesktopServices::openUrl(QUrl("https://primanotanet.it/docs/documentazione.html"));
+    });
     onwid();
     azienda_ok();
     //Controllo dei documenti salvati con importi errati

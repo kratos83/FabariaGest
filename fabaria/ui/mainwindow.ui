@@ -91,7 +91,11 @@
     <addaction name="actionAbout_2"/>
     <addaction name="separator"/>
     <addaction name="actionAbout_qt"/>
+    <addaction name="separator"/>
     <addaction name="actionAbout_Qt"/>
+    <addaction name="separator"/>
+    <addaction name="actionDodumentazione"/>
+    <addaction name="separator"/>
     <addaction name="actionRicerca_aggiornamento"/>
    </widget>
    <widget class="QMenu" name="menuDocumenti">
@@ -286,7 +290,7 @@
     <iconset theme="informazioni"/>
    </property>
    <property name="text">
-    <string>&amp;Documentazione</string>
+    <string>&amp;Tutorial</string>
    </property>
   </action>
   <action name="actionPreferenze">
@@ -590,6 +594,14 @@
    </property>
    <property name="text">
     <string>About qt</string>
+   </property>
+  </action>
+  <action name="actionDodumentazione">
+    <property name="icon">
+      <iconset theme="informazioni"/>
+    </property>
+   <property name="text">
+    <string>Documentazione</string>
    </property>
   </action>
  </widget>
