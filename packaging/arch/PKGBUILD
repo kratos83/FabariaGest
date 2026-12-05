@@ -1,7 +1,7 @@
 # Maintainer: Angelo Scarna <angelo.scarna@codelinsoft.it>
 # La versione arriva da packaging/linux/costruisci.sh
 pkgname=fabariagest
-pkgver=${VERSIONE:-3.0}
+pkgver=${VERSIONE:-3.0.1}
 pkgrel=1
 pkgdesc="Software per la gestione di aziende"
 arch=('x86_64' 'aarch64')

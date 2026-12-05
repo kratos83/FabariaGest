@@ -1,7 +1,7 @@
 #ifndef VERSIONE_H
 #define VERSIONE_H
 
-//Generato da CMake: la versione si cambia in CMakeLists.txt (VERSION_MAJOR e VERSION_MINOR)
+//Generato da CMake: la versione si cambia in CMakeLists.txt (VERSION_MAJOR, VERSION_MINOR e VERSION_PATCH)
 //o, nelle pubblicazioni, viene dal tag
 #define FABARIA_VERSIONE "@VERSION@"
 //Progetto GitHub da cui arrivano gli aggiornamenti

@@ -1,3 +1,11 @@
+fabariagest (3.0.1) stable; urgency=medium
+
+  * Uso in rete: più postazioni sullo stesso database.
+  * Prestazioni migliorate con grandi quantità di dati.
+  * Traduzione inglese e correzioni.
+
+ -- Angelo Scarna <angelo.scarna@codelinsoft.it>  Sat, 05 Dec 2026 12:00:00 +0100
+
 fabariagest (3.0) stable; urgency=medium
 
   * Nuova interfaccia, magazzino e documenti riordinati.

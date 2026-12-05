@@ -34,8 +34,7 @@ jobs:
             versione=${GITHUB_REF_NAME#v}
           else
             # fuori da una pubblicazione vale la versione scritta in CMakeLists.txt
-            base=$(sed -n 's/^SET(VERSION_\(MAJOR\|MINOR\) "\([0-9]*\)")/\2/p' CMakeLists.txt | paste -sd.)
-            versione=$base.0
+            versione=$(sed -n 's/^SET(VERSION_\(MAJOR\|MINOR\|PATCH\) "\([0-9]*\)")/\2/p' CMakeLists.txt | paste -sd.)
           fi
           if ! printf '%s' "$versione" | grep -qE '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
             echo "::error::Versione non valida: $versione (il tag deve essere come v3.0.1)"
