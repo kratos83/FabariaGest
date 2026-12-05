@@ -9,7 +9,7 @@ url="https://github.com/kratos83/FabariaGest"
 arch="x86_64 aarch64"
 license="LGPL-3.0-only MIT"
 depends="qt5-qtbase qt5-qtbase-x11 qt5-qtbase-mysql qt5-qtdeclarative qt5-qtsvg mariadb-client unzip"
-makedepends="cmake samurai qt5-qtbase-dev qt5-qtdeclarative-dev qt5-qtsvg-dev qt5-qttools-dev"
+makedepends="cmake samurai qt5-qtbase-dev qt5-qtdeclarative-dev qt5-qtsvg-dev qt5-qttools-dev openssl-dev"
 # Le librerie del programma stanno nella sua cartella e non si offrono ad altri
 options="!check !tracedeps"
 source="fabariagest-$pkgver.tar.gz"

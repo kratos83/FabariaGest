@@ -275,11 +275,15 @@ void GestioneUtenti::prepara_attivazione()
             db.setDatabaseName(in_uso.databaseName());
             db.setUserName(server->text().trimmed());
             db.setPassword(segreta->text());
-            collegato = db.open();
+            collegato = DatabaseSql::apri(db);
             if(!collegato)
                 problema = db.lastError().text();
-            else
-                riuscito = Accesso::esegui(db, Accesso::comandiUtente(db, utente, password->text()), &problema);
+            else{
+                //Il modulo del metodo robusto per le password; se c'e' gia' o manca non importa
+                QString ignorato;
+                DatabaseSql::comandoServer(db, "INSTALL SONAME 'auth_ed25519'", &ignorato);
+                riuscito = Accesso::salva(db, utente, password->text(), &problema);
+            }
             db.close();
         }
         QSqlDatabase::removeDatabase(collegamento);
@@ -306,7 +310,7 @@ void GestioneUtenti::prepara_attivazione()
                                    .arg(server->text(), problema), &comandi);
         testo->setWordWrap(true);
         QPlainTextEdit *elenco = new QPlainTextEdit(
-                Accesso::comandiUtente(in_uso, utente, password->text()).join(";\n")+";", &comandi);
+                Accesso::comandiUtente(in_uso, utente, password->text(), false).join(";\n")+";", &comandi);
         elenco->setReadOnly(true);
         QDialogButtonBox *chiudi = new QDialogButtonBox(QDialogButtonBox::Close, &comandi);
         chiudi->button(QDialogButtonBox::Close)->setText(tr("Chiudi"));
@@ -700,7 +704,7 @@ void GestioneUtenti::modifica(const QString &nome)
                     problema = tr("Questo utente esiste già.");
         if(problema.isEmpty()){
             const QSqlDatabase db = QSqlDatabase::database();
-            if(!Accesso::esegui(db, Accesso::comandiUtente(db, dopo, password->text()), &problema))
+            if(!Accesso::salva(db, dopo, password->text(), &problema))
                 problema = tr("Salvataggio non riuscito.")+"\n\n"+problema;
         }
         if(!problema.isEmpty()){

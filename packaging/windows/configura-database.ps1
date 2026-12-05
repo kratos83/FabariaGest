@@ -199,12 +199,14 @@ try {
 
     # Senza il consenso il server ascolta soltanto questo computer
     $indirizzo = if ($Rete) { '0.0.0.0' } else { '127.0.0.1' }
-    $righe = @(Get-Content $configurazione | Where-Object { $_ -notmatch '^\s*(bind-address|plugin-dir)\s*=' })
+    $righe = @(Get-Content $configurazione | Where-Object { $_ -notmatch '^\s*(bind-address|plugin-dir)\s*=|^\s*plugin_load_add\s*=\s*auth_ed25519' })
     $uscita = New-Object System.Collections.Generic.List[string]
     foreach ($riga in $righe) {
         $uscita.Add($riga)
         if ($riga -match '^\s*\[mysqld\]') {
             $uscita.Add("bind-address=$indirizzo")
+            # Metodo robusto per le password degli utenti del programma
+            $uscita.Add("plugin_load_add=auth_ed25519")
             $uscita.Add("plugin-dir=$((Join-Path $Cartella 'mariadb\lib\plugin') -replace '\\', '/')")
         }
     }

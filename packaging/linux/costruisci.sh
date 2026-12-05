@@ -77,7 +77,7 @@ arch)
     pacman -Syu --noconfirm --needed base-devel >/dev/null
     id costruttore >/dev/null 2>&1 || useradd -m costruttore
     # le dipendenze del PKGBUILD
-    pacman -S --noconfirm --needed qt5-base qt5-declarative qt5-svg mariadb-libs mariadb-clients unzip cmake qt5-tools >/dev/null
+    pacman -S --noconfirm --needed qt5-base qt5-declarative qt5-svg mariadb-libs mariadb-clients openssl unzip cmake qt5-tools >/dev/null
     mkdir "$LAVORO/arch"
     cp "$LAVORO/fabariagest-$VERSIONE/packaging/arch/PKGBUILD" "$LAVORO/fabariagest-$VERSIONE.tar.gz" "$LAVORO/arch/"
     chown -R costruttore "$LAVORO/arch"

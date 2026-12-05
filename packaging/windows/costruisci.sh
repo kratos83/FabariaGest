@@ -40,6 +40,13 @@ find "$PIENO/sqldrivers" -type f ! -name 'qsqlmysql.dll' -delete
 # Connessioni cifrate per gli aggiornamenti: Qt carica OpenSSL mentre gira
 cp "$MINGW_PREFIX"/bin/libssl-*.dll "$MINGW_PREFIX"/bin/libcrypto-*.dll "$PIENO"/
 
+# Moduli di accesso del driver, per esempio quello delle password ed25519
+for modulo in "$MINGW_PREFIX"/lib/mariadb/plugin/*.dll; do
+    [ -f "$modulo" ] || continue
+    mkdir -p "$PIENO/moduli_mariadb"
+    cp "$modulo" "$PIENO/moduli_mariadb/"
+done
+
 #----- librerie del compilatore e di terze parti, finche' non ne mancano
 while :; do
     nuove=0
@@ -69,7 +76,7 @@ find "$PIENO/mariadb/lib" -maxdepth 1 -name '*.lib' -delete
 
 #----- programma di installazione
 mkdir -p "$PIENO/setup"
-cp "$RADICE/packaging/windows/configura-database.ps1" "$PIENO/setup/"
+cp "$RADICE/packaging/windows/configura-database.ps1" "$RADICE/packaging/windows/cifra-database.ps1" "$PIENO/setup/"
 iscc=$(command -v iscc || echo "/c/Program Files (x86)/Inno Setup 6/ISCC.exe")
 MSYS2_ARG_CONV_EXCL='*' "$iscc" "/DVersione=$VERSIONE" \
     "/DProgramma=$(cygpath -w "$PIENO")" "/DUscita=$(cygpath -w "$USCITA")" \

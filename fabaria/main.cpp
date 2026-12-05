@@ -69,9 +69,13 @@ static void aggiungi_strumenti_database()
     if(!cartella.isEmpty() && QDir(cartella).exists())
         qputenv("PATH", QFile::encodeName(QDir::toNativeSeparators(cartella))+QDir::listSeparator().toLatin1()
                         +qgetenv("PATH"));
-#if defined(Q_OS_MACOS)
-    //I moduli di accesso del driver, necessari per collegarsi a MySQL
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    //I moduli di accesso del driver, necessari per collegarsi a MySQL e per le password ed25519
+#if defined(Q_OS_WIN)
+    const QString moduli = QCoreApplication::applicationDirPath()+"/moduli_mariadb";
+#else
     const QString moduli = QCoreApplication::applicationDirPath()+"/../PlugIns/mariadb";
+#endif
     if(QDir(moduli).exists())
         qputenv("MARIADB_PLUGIN_DIR", QFile::encodeName(moduli));
 #endif
@@ -200,7 +204,7 @@ int main(int argc, char *argv[])
      bool con_utenti = settings->generalValue("Database/accesso_utenti",false).toBool();
      bool aperto = false;
      if(!con_utenti){
-         aperto = db.open();
+         aperto = DatabaseSql::apri(db);
          if(aperto && Accesso::richiesto(db)){
              settings->setGeneralValue("Database/accesso_utenti",true);
              db.close();

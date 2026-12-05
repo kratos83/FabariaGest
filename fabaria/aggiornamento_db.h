@@ -72,8 +72,9 @@ struct Passo {
 //Vuoto se il database e' aggiornato
 QList<Passo> passi();
 
-//Salva l'intero database in un file; il file esiste solo se la copia e' completa
-bool copia_di_sicurezza(const QString &file, QString *errore);
+//Salva l'intero database in un file; il file esiste solo se la copia e' completa.
+//Con una password la copia e' cifrata
+bool copia_di_sicurezza(const QString &file, QString *errore, const QString &password = QString());
 
 //Esegue i passi e si ferma al primo comando che non riesce. "avanti" e' chiamata prima
 //di ogni comando con i comandi gia' eseguiti, il loro totale e il passo in corso

@@ -9,6 +9,10 @@
 	Ogni utente si può disattivare e riattivare; registro degli accessi con ingressi, uscite e tentativi rifiutati
 	I permessi valgono anche sul database: chi si collega con il proprio utente senza passare dal programma ha, tabella per tabella, solo i diritti corrispondenti ai permessi assegnati. Gli utenti esistenti vengono aggiornati al primo accesso di un amministratore
 	Per trasformare un documento serve il permesso di inserire il documento che ne nasce
+	Password degli utenti con il metodo ed25519 di MariaDB, se il server lo offre; gli utenti esistenti lo usano da quando la password viene reimpostata
+	Collegamento al database cifrato quando il server lo consente, obbligatorio per gli utenti che arrivano dalla rete se è certo che le postazioni lo sanno fare
+	Le copie di sicurezza si possono cifrare con una password, sia dal programma di backup sia prima di un aggiornamento del database
+	Cifratura dei file del database sul server, da attivare con lo script cifra-database per Linux, Windows e Mac
 
 	Risoluzione bug
 	Con la lingua inglese restavano in italiano la finestra di accesso, la procedura guidata e l'avviso di aggiornamento del database

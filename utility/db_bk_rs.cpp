@@ -3,6 +3,9 @@
 #include <QDebug>
 #include <QStringList>
 #include "db_bk_rs.h"
+#include "cifratura.h"
+#include <QInputDialog>
+#include <functional>
 #include <QFile>
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -39,9 +42,13 @@ QString trovaProgramma(const QString &cartella, const QStringList &nomi)
     return nomi.last();
 }
 
+//"alimenta" scrive i dati in ingresso, "raccogli" riceve quelli in uscita: servono alle copie
+//cifrate, che in chiaro non devono toccare il disco
 bool esegui(const QString &programma, QStringList argomenti, const QString &host,
                    const QString &password, const QString &fileIngresso,
-                   const QString &fileUscita, QString *errore)
+                   const QString &fileUscita, QString *errore,
+                   const std::function<bool(QProcess&)> &alimenta = nullptr,
+                   const std::function<bool(const QByteArray&)> &raccogli = nullptr)
 {
     argomenti.prepend("--user=root");
     if(!host.isEmpty())
@@ -60,8 +67,20 @@ bool esegui(const QString &programma, QStringList argomenti, const QString &host
         processo.setStandardOutputFile(fileUscita);
 
     processo.start(programma, argomenti);
-    if(!processo.waitForStarted() || !processo.waitForFinished(-1) ||
-       processo.exitStatus() != QProcess::NormalExit || processo.exitCode() != 0){
+    bool riuscito = processo.waitForStarted();
+    if(riuscito && alimenta){
+        riuscito = alimenta(processo);
+        processo.closeWriteChannel();
+    }
+    if(riuscito && raccogli){
+        while(processo.waitForReadyRead(-1))
+            riuscito = raccogli(processo.readAllStandardOutput()) && riuscito;
+    }
+    if(processo.state() != QProcess::NotRunning)
+        processo.waitForFinished(-1);
+    if(riuscito && raccogli)
+        riuscito = raccogli(processo.readAllStandardOutput());
+    if(!riuscito || processo.exitStatus() != QProcess::NormalExit || processo.exitCode() != 0){
         *errore = QString::fromLocal8Bit(processo.readAllStandardError()).trimmed();
         if(errore->isEmpty())
             *errore = processo.errorString();
@@ -72,13 +91,28 @@ bool esegui(const QString &programma, QStringList argomenti, const QString &host
 
 //Il file di destinazione viene sostituito solo se il salvataggio riesce
 bool eseguiBackup(const QString &cartella, const QString &host, const QString &password,
-                   const QString &fileName, QString *errore)
+                   const QString &fileName, const QString &segreta, QString *errore)
 {
     const QString parziale = fileName+".part";
     const QString programma = trovaProgramma(cartella, QStringList() << "mariadb-dump" << "mysqldump");
 
-    if(!esegui(programma, QStringList() << "--databases" << "fabaria", host, password,
-               QString(), parziale, errore)){
+    bool riuscito;
+    if(segreta.isEmpty())
+        riuscito = esegui(programma, QStringList() << "--databases" << "fabaria", host, password,
+                          QString(), parziale, errore);
+    else{
+        QFile scritto(parziale);
+        if(!scritto.open(QIODevice::WriteOnly)){
+            *errore = parziale;
+            return false;
+        }
+        Cifratura::Scrittore cifratore(&scritto, segreta);
+        riuscito = esegui(programma, QStringList() << "--databases" << "fabaria", host, password,
+                          QString(), QString(), errore, nullptr,
+                          [&](const QByteArray &dati){ return cifratore.scrivi(dati); })
+                && cifratore.chiudi() && scritto.flush();
+    }
+    if(!riuscito){
         QFile::remove(parziale);
         return false;
     }
@@ -92,11 +126,78 @@ bool eseguiBackup(const QString &cartella, const QString &host, const QString &p
 }
 
 bool eseguiRestore(const QString &cartella, const QString &host, const QString &password,
-                    const QString &fileName, QString *errore)
+                    const QString &fileName, const QString &segreta, QString *errore)
 {
     const QString programma = trovaProgramma(cartella, QStringList() << "mariadb" << "mysql");
-    return esegui(programma, QStringList() << "--one-database" << "fabaria", host, password,
-                  fileName, QString(), errore);
+    const QStringList argomenti = QStringList() << "--one-database" << "fabaria";
+    if(segreta.isEmpty())
+        return esegui(programma, argomenti, host, password, fileName, QString(), errore);
+    return esegui(programma, argomenti, host, password, QString(), QString(), errore, [&](QProcess &processo){
+        return Cifratura::decifra(fileName, segreta, [&](const QByteArray &dati){
+            processo.write(dati);
+            //Non si accumula in memoria piu' di quanto il database riesce a leggere
+            while(processo.bytesToWrite() > 1024*1024)
+                if(!processo.waitForBytesWritten(-1))
+                    return false;
+            return processo.state() != QProcess::NotRunning;
+        }) == Cifratura::Riuscito
+                && (processo.bytesToWrite() == 0 || processo.waitForBytesWritten(-1));
+    });
+}
+
+//Password per cifrare una copia nuova; vuota: non si cifra. false: si rinuncia
+bool passwordNuova(QWidget *parent, QString *segreta)
+{
+    while(true){
+        bool confermato = false;
+        const QString prima = QInputDialog::getText(parent, "FabariaGest",
+                QObject::tr("Password con cui cifrare la copia (almeno 8 caratteri).\n"
+                            "Senza questa password la copia non si potrà ripristinare.\n"
+                            "Lascia vuoto per una copia non cifrata."),
+                QLineEdit::Password, QString(), &confermato);
+        if(!confermato)
+            return false;
+        if(prima.isEmpty()){
+            segreta->clear();
+            return true;
+        }
+        if(prima.size() < 8){
+            QMessageBox::warning(parent, "FabariaGest", QObject::tr("La password deve avere almeno 8 caratteri."));
+            continue;
+        }
+        const QString seconda = QInputDialog::getText(parent, "FabariaGest", QObject::tr("Ripeti la password"),
+                                                      QLineEdit::Password, QString(), &confermato);
+        if(!confermato)
+            return false;
+        if(prima == seconda){
+            *segreta = prima;
+            return true;
+        }
+        QMessageBox::warning(parent, "FabariaGest", QObject::tr("Le due password sono diverse."));
+    }
+}
+
+//La password di una copia cifrata; prima di ripristinarla la si legge tutta, cosi' una
+//password sbagliata o un file rovinato si scoprono senza aver toccato il database
+bool passwordCopia(QWidget *parent, const QString &file, QString *segreta)
+{
+    while(true){
+        bool confermato = false;
+        *segreta = QInputDialog::getText(parent, "FabariaGest", QObject::tr("La copia è cifrata: scrivi la sua password"),
+                                         QLineEdit::Password, QString(), &confermato);
+        if(!confermato)
+            return false;
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        const Cifratura::Esito esito = Cifratura::decifra(file, *segreta, [](const QByteArray &){ return true; });
+        QApplication::restoreOverrideCursor();
+        if(esito == Cifratura::Riuscito)
+            return true;
+        if(esito != Cifratura::PasswordErrata){
+            QMessageBox::warning(parent, "FabariaGest", QObject::tr("Il file è danneggiato o incompleto."));
+            return false;
+        }
+        QMessageBox::warning(parent, "FabariaGest", QObject::tr("Password errata."));
+    }
 }
 
 }
@@ -124,13 +225,18 @@ db_bk_rs::~db_bk_rs()
 
 void db_bk_rs::crea_backup()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, tr("Save file"), "*.sql", tr("Database(*.sql);;Tutti i file(*.*)"));
+    QString segreta;
+    if(!passwordNuova(this, &segreta))
+        return;
+    const QString estensione = segreta.isEmpty() ? ".sql" : ".fgsql";
+    QString fileName = QFileDialog::getSaveFileName(this, tr("Save file"), "*"+estensione,
+                                                    "Database(*"+estensione+");;"+tr("Tutti i file(*.*)"));
     if(fileName.isEmpty())
         return;
 
     // Aggiunge estensione alla fine del file se non c'è
-    if(!fileName.endsWith(".sql", Qt::CaseInsensitive))
-        fileName += ".sql";
+    if(!fileName.endsWith(estensione, Qt::CaseInsensitive))
+        fileName += estensione;
 
     const bool server = general->value("Database/databaselocale").toString() == "server";
     const QString host = server ? general->value("DatabaseServer/indirizzoip").toString() : QString();
@@ -138,7 +244,7 @@ void db_bk_rs::crea_backup()
 
     QString errore;
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool riuscito = eseguiBackup(QString(), host, password, fileName, &errore);
+    const bool riuscito = eseguiBackup(QString(), host, password, fileName, segreta, &errore);
     QApplication::restoreOverrideCursor();
 
     QMessageBox MsgBox;
@@ -158,10 +264,13 @@ void db_bk_rs::crea_backup()
 
 void db_bk_rs::restore_db()
 {
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open file"), QString(), tr("Database(*.sql);;Tutti i file(*.*)"));
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open file"), QString(), tr("Database(*.sql *.fgsql);;Tutti i file(*.*)"));
     if(fileName.isEmpty())
         return;
     fileName = QDir::toNativeSeparators(fileName);
+    QString segreta;
+    if(Cifratura::cifrato(fileName) && !passwordCopia(this, fileName, &segreta))
+        return;
 
     const bool server = general->value("Database/databaselocale").toString() == "server";
     const QString host = server ? general->value("DatabaseServer/indirizzoip").toString() : QString();
@@ -169,7 +278,7 @@ void db_bk_rs::restore_db()
 
     QString errore;
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool riuscito = eseguiRestore(QString(), host, password, fileName, &errore);
+    const bool riuscito = eseguiRestore(QString(), host, password, fileName, segreta, &errore);
     QApplication::restoreOverrideCursor();
 
     QMessageBox MsgBox;

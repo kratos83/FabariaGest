@@ -36,6 +36,7 @@
 #include <QSysInfo>
 #include <QTabWidget>
 #include <QVBoxLayout>
+#include <QVersionNumber>
 
 namespace {
 
@@ -376,7 +377,35 @@ const Diritto diritti[] = {
 
 //Da aumentare quando cambiano le regole qui sopra: al primo accesso di un amministratore
 //i diritti degli utenti vengono riassegnati
-const char *const versione_diritti = "diritti=1";
+const char *const versione_diritti = "diritti=2";
+
+//Che cosa il server consente per proteggere password e collegamento
+struct Protezione {
+    //Metodo per le password molto piu' robusto di quello predefinito
+    bool ed25519 = false;
+    //Se agli utenti che arrivano dalla rete si puo' richiedere la connessione cifrata
+    bool ssl = false;
+};
+
+Protezione protezione_del_server()
+{
+    Protezione p;
+    QSqlQuery query = DatabaseSql::selectQueryExec("SELECT COUNT(*) FROM information_schema.plugins "
+                                                   "WHERE plugin_name='ed25519' AND plugin_status='ACTIVE'");
+    p.ed25519 = query.next() && query.value(0).toInt() > 0;
+
+    //Si richiede solo se e' certo che le postazioni riescono a cifrare: o questo collegamento
+    //e' gia' cifrato, o il server e' un MariaDB dalla 11.4, che si fa riconoscere con la password
+    query = DatabaseSql::selectQueryExec("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+    p.ssl = query.next() && !query.value(1).toString().isEmpty();
+    query = DatabaseSql::selectQueryExec("SELECT VERSION(),@@have_ssl");
+    if(!p.ssl && query.next() && query.value(1).toString() == "YES"){
+        const QString versione = query.value(0).toString();
+        p.ssl = versione.contains("MariaDB", Qt::CaseInsensitive)
+                && QVersionNumber::fromString(versione) >= QVersionNumber(11, 4);
+    }
+    return p;
+}
 
 //I diritti di un utente non amministratore su una tabella
 QString diritti_su(const QString &tabella, const Accesso::Utente &voce)
@@ -820,7 +849,7 @@ bool Accesso::accedi(QSqlDatabase db, SettingsManager *impostazioni)
         db.setPassword(password->text());
         if(!nomeValido(chi) || password->text().isEmpty())
             problema = Testi::tr("Scrivi utente e password.");
-        else if(!db.open()){
+        else if(!DatabaseSql::apri(db)){
             //Si annotano solo i rifiuti del server, non i collegamenti che mancano
             const QString codice = db.lastError().nativeErrorCode();
             const bool disattivato = codice == "4151" || codice == "3118";
@@ -878,16 +907,23 @@ QList<Accesso::Utente> Accesso::elenco()
     return utenti;
 }
 
-QStringList Accesso::comandiUtente(const QSqlDatabase &db, const Utente &voce, const QString &password)
+QStringList Accesso::comandiUtente(const QSqlDatabase &db, const Utente &voce, const QString &password,
+                                   bool password_robusta)
 {
     QStringList comandi;
     const QString database = identificatore(db.databaseName());
+    const Protezione protetto = protezione_del_server();
     for(const char *da : provenienze){
         const QString chi = account(voce.nome, da);
         if(!password.isEmpty()){
-            comandi << "CREATE USER IF NOT EXISTS "+chi+" IDENTIFIED BY '"+Defines::testoSql(password)+"'"
-                    << "ALTER USER "+chi+" IDENTIFIED BY '"+Defines::testoSql(password)+"'";
+            const QString segreta = "'"+Defines::testoSql(password)+"'";
+            const QString come = password_robusta && protetto.ed25519
+                    ? " IDENTIFIED VIA ed25519 USING PASSWORD("+segreta+")" : " IDENTIFIED BY "+segreta;
+            comandi << "CREATE USER IF NOT EXISTS "+chi+come << "ALTER USER "+chi+come;
         }
+        //Chi arriva dalla rete deve cifrare il collegamento; su questo computer non serve
+        const bool dalla_rete = QLatin1String(da) == QLatin1String("%");
+        comandi << "ALTER USER "+chi+(dalla_rete && protetto.ssl ? " REQUIRE SSL" : " REQUIRE NONE");
         comandi << "ALTER USER "+chi+(voce.attivo ? " ACCOUNT UNLOCK" : " ACCOUNT LOCK");
         if(voce.ruolo == Amministratore){
             //Nel nome del database il trattino basso vale come carattere qualsiasi
@@ -915,6 +951,31 @@ bool Accesso::esegui(const QSqlDatabase &db, const QStringList &comandi, QString
         if(!DatabaseSql::comandoServer(db, comando, errore))
             return false;
     return true;
+}
+
+bool Accesso::salva(const QSqlDatabase &db, const Utente &voce, const QString &password, QString *errore)
+{
+    if(!esegui(db, comandiUtente(db, voce, password), errore))
+        return false;
+    if(password.isEmpty() || !protezione_del_server().ed25519)
+        return true;
+
+    //Se questo computer non ha il modulo per il metodo robusto nessuno potrebbe entrare:
+    //si prova, e nel caso si torna al metodo predefinito
+    const QString nome = "prova_password";
+    QString codice;
+    {
+        QSqlDatabase prova = QSqlDatabase::cloneDatabase(db, nome);
+        prova.setUserName(utenteDatabase(voce.nome));
+        prova.setPassword(password);
+        if(!DatabaseSql::apri(prova))
+            codice = prova.lastError().nativeErrorCode();
+        prova.close();
+    }
+    QSqlDatabase::removeDatabase(nome);
+    if(codice != "2059" && codice != "1251")
+        return true;
+    return esegui(db, comandiUtente(db, voce, password, false), errore);
 }
 
 bool Accesso::elimina(const QSqlDatabase &db, const QString &nome, QString *errore)

@@ -16,13 +16,14 @@ ARCH=$(uname -m)
 rm -rf "$LAVORO"
 mkdir -p "$LAVORO" "$USCITA"
 
-brew install qt@5 "$SERVER" mariadb-connector-c dylibbundler ninja cmake
+brew install qt@5 "$SERVER" mariadb-connector-c openssl@3 dylibbundler ninja cmake
 QT=$(brew --prefix qt@5)
 CONNETTORE=$(brew --prefix mariadb-connector-c)
 MARIADB=$(brew --prefix "$SERVER")
 
 #----- programma
 cmake -S "$RADICE" -B "$LAVORO/cmake" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)" \
       -DFABARIAGEST_VERSION="$VERSIONE" -DCMAKE_PREFIX_PATH="$QT" \
       -DCMAKE_INSTALL_PREFIX="$LAVORO/programma"
 cmake --build "$LAVORO/cmake"
@@ -141,6 +142,12 @@ ln -s mariadb-check "$server/bin/mysqlcheck"
 cp -R "$MARIADB/share/mysql" "$server/share/"
 [ -f "$server/share/mysql/mariadb_system_tables.sql" ]
 cp "$MARIADB"/COPYING* "$server/" 2>/dev/null || true
+# moduli del server: password ed25519 degli utenti e cifratura dei file
+for modulo in auth_ed25519 file_key_management; do
+    cp -L "$MARIADB/lib/plugin/$modulo.so" "$server/lib/plugin/"
+    chmod u+w "$server/lib/plugin/$modulo.so"
+    da_correggere+=(-x "$server/lib/plugin/$modulo.so")
+done
 # modulo con cui gli strumenti accedono a un server MySQL gia' presente
 for modulo in "$MARIADB"/lib/plugin/caching_sha2_password.so "$CONNETTORE"/lib/mariadb/plugin/caching_sha2_password.so; do
     if [ -f "$modulo" ]; then
@@ -163,6 +170,7 @@ mkdir -p "$pacchetti" "$LAVORO/applicazioni/Applications" "$LAVORO/script"/{prog
 cp -R "$app" "$LAVORO/applicazioni/Applications/FabariaGest.app"
 cp -R "$copie" "$LAVORO/applicazioni/Applications/FabariaGest - Copie di sicurezza.app"
 cp "$RADICE/packaging/macos/configura-database.sh" "$RADICE/packaging/macos/disinstalla.sh" \
+   "$RADICE/packaging/macos/cifra-database.sh" \
    "$LAVORO/server/Library/FabariaGest/"
 chmod 755 "$LAVORO"/server/Library/FabariaGest/*.sh
 

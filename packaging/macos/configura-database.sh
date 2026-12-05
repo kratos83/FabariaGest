@@ -121,12 +121,15 @@ datadir=$DATI
 lc-messages-dir=$M/share/mysql
 character-sets-dir=$M/share/mysql/charsets
 plugin-dir=$M/lib/plugin
+plugin_load_add=auth_ed25519
 user=_mysql
 socket=$SOCKET
 port=$PORTA
 bind-address=$indirizzo
 log-error=$BASE/mariadb.log
 CONF
+# La cifratura dei file, se attivata con cifra-database.sh, deve restare
+[ -f "$BASE/cifratura.cnf" ] && cat "$BASE/cifratura.cnf" >> "$CNF"
 chmod 644 "$CNF"
 touch "$BASE/mariadb.log"
 chown _mysql "$BASE/mariadb.log"

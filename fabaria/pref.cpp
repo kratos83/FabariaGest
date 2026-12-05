@@ -485,7 +485,7 @@ static QString prova_collegamento(const QString &host, int porta, const QString 
         altro.setUserName(utente);
         altro.setPassword(password);
         altro.setConnectOptions("MYSQL_OPT_CONNECT_TIMEOUT=10");
-        if(!altro.open())
+        if(!DatabaseSql::apri(altro))
             errore = qApp->translate("pref","Impossibile connettersi al db.Controllare le impostazioni.")
                      +"\n\n"+altro.lastError().text();
         else{

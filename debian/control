@@ -2,7 +2,7 @@ Source: fabariagest
 Section: office
 Priority: optional
 Maintainer: Angelo Scarna <angelo.scarna@codelinsoft.it>
-Build-Depends: debhelper-compat (= 13), cmake, qtbase5-dev, qtbase5-private-dev, qtdeclarative5-dev, libqt5svg5-dev, qttools5-dev, qttools5-dev-tools
+Build-Depends: debhelper-compat (= 13), cmake, qtbase5-dev, qtbase5-private-dev, qtdeclarative5-dev, libqt5svg5-dev, qttools5-dev, qttools5-dev-tools, libssl-dev
 Standards-Version: 4.6.2
 Homepage: https://github.com/kratos83/FabariaGest
 Rules-Requires-Root: no

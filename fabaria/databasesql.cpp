@@ -482,6 +482,24 @@ QString DatabaseSql::impronta(const QStringList &tabelle)
     return risultato;
 }
 
+bool DatabaseSql::apri(QSqlDatabase &db)
+{
+    //Il driver di Qt cifra solo se riceve un'opzione SSL_: l'elenco dei cifrari vuoto lascia
+    //la scelta alla libreria. Un server senza cifratura risponde comunque, in chiaro
+    const QString cifrata = "SSL_CIPHER=";
+    QStringList opzioni = db.connectOptions().split(';', Qt::SkipEmptyParts);
+    opzioni.removeAll(cifrata);
+    db.setConnectOptions((opzioni+QStringList(cifrata)).join(';'));
+    if(db.open())
+        return true;
+    //Si riprova in chiaro solo se e' la cifratura a non riuscire: negli altri casi, come la
+    //password sbagliata o il server spento, non cambierebbe nulla
+    if(db.lastError().nativeErrorCode() != "2026")
+        return false;
+    db.setConnectOptions(opzioni.join(';'));
+    return db.open();
+}
+
 bool DatabaseSql::comandoServer(const QSqlDatabase &db, const QString &comando, QString *errore)
 {
     QSqlQuery query(db);

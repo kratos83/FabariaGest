@@ -39,6 +39,7 @@
 **
 ****************************************************************************/
 #include "accesso.h"
+#include "cifratura.h"
 #include "aggiornamento_db.h"
 #include "../initdb/connessione.h"
 #include "databasesql.h"
@@ -50,6 +51,8 @@
 #include <QApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QFileInfo>
 #include <QMap>
 #include <QMessageBox>
@@ -574,6 +577,40 @@ QString riassunto(const QStringList &nomi)
     return TestiAggiornamento::tr("%1 e altre %2").arg(nomi.mid(0, mostrati).join(", ")).arg(nomi.size()-mostrati);
 }
 
+//La password con cui cifrare la copia fatta prima dell'aggiornamento; vuota: non si cifra.
+//false: si rinuncia all'aggiornamento
+bool chiedi_password_copia(QWidget *parent, QString *password)
+{
+    while(true){
+        bool confermato = false;
+        const QString prima = QInputDialog::getText(parent, "FabariaGest",
+                TestiAggiornamento::tr("Password con cui cifrare la copia di sicurezza (almeno 8 caratteri).\n"
+                                       "Senza questa password la copia non si potrà ripristinare.\n"
+                                       "Lascia vuoto per una copia non cifrata."),
+                QLineEdit::Password, QString(), &confermato);
+        if(!confermato)
+            return false;
+        if(prima.isEmpty()){
+            password->clear();
+            return true;
+        }
+        if(prima.size() < 8){
+            QMessageBox::warning(parent, "FabariaGest",
+                                 TestiAggiornamento::tr("La password deve avere almeno 8 caratteri."));
+            continue;
+        }
+        const QString seconda = QInputDialog::getText(parent, "FabariaGest", TestiAggiornamento::tr("Ripeti la password"),
+                                                      QLineEdit::Password, QString(), &confermato);
+        if(!confermato)
+            return false;
+        if(prima == seconda){
+            *password = prima;
+            return true;
+        }
+        QMessageBox::warning(parent, "FabariaGest", TestiAggiornamento::tr("Le due password sono diverse."));
+    }
+}
+
 QString trova_programma(const QStringList &nomi)
 {
     for(const QString &nome : nomi){
@@ -630,7 +667,7 @@ QList<AggiornamentoDb::Passo> AggiornamentoDb::passi()
     return passi;
 }
 
-bool AggiornamentoDb::copia_di_sicurezza(const QString &file, QString *errore)
+bool AggiornamentoDb::copia_di_sicurezza(const QString &file, QString *errore, const QString &password)
 {
     const QSqlDatabase db = QSqlDatabase::database();
     QStringList argomenti;
@@ -647,6 +684,12 @@ bool AggiornamentoDb::copia_di_sicurezza(const QString &file, QString *errore)
         if(db.port() > 0)
             argomenti << "--port="+QString::number(db.port());
     }
+    //Se il collegamento in uso e' cifrato lo e' anche quello della copia
+    QSqlQuery cifrario = DatabaseSql::selectQueryExec("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+    const QString programma = trova_programma(QStringList() << "mariadb-dump" << "mysqldump");
+    if(cifrario.next() && !cifrario.value(1).toString().isEmpty()
+            && QFileInfo(programma).fileName().startsWith("mariadb"))
+        argomenti << "--ssl";
     argomenti << "--databases" << db.databaseName();
 
     QDir().mkpath(QFileInfo(file).absolutePath());
@@ -656,18 +699,49 @@ bool AggiornamentoDb::copia_di_sicurezza(const QString &file, QString *errore)
     //La password non passa dalla riga di comando, visibile agli altri utenti
     QProcessEnvironment ambiente = QProcessEnvironment::systemEnvironment();
     ambiente.insert("MYSQL_PWD", db.password());
+#if defined(Q_OS_WIN)
+    //Gli strumenti del server hanno i loro moduli, diversi da quelli del programma
+    ambiente.remove("MARIADB_PLUGIN_DIR");
+#endif
     processo.setProcessEnvironment(ambiente);
-    processo.setStandardOutputFile(parziale);
-    processo.start(trova_programma(QStringList() << "mariadb-dump" << "mysqldump"), argomenti);
+    //Con la password la copia si cifra mentre arriva: in chiaro non tocca il disco
+    QFile scritto(parziale);
+    std::unique_ptr<Cifratura::Scrittore> cifratore;
+    if(password.isEmpty())
+        processo.setStandardOutputFile(parziale);
+    else{
+        if(!scritto.open(QIODevice::WriteOnly)){
+            *errore = tr("Impossibile scrivere %1").arg(file);
+            return false;
+        }
+        cifratore.reset(new Cifratura::Scrittore(&scritto, password));
+    }
+    //La fine di una copia completa, per controllarla
+    QByteArray coda;
+    bool salvata = true;
+    auto raccogli = [&](){
+        if(!cifratore)
+            return;
+        const QByteArray dati = processo.readAllStandardOutput();
+        coda = (coda+dati.right(200)).right(200);
+        salvata = cifratore->scrivi(dati) && salvata;
+    };
+    processo.start(programma, argomenti);
 
     bool riuscito = processo.waitForStarted();
     //Aspettando a piccoli passi la finestra di avanzamento continua a muoversi
     while(riuscito && !processo.waitForFinished(100)){
+        raccogli();
         if(processo.state() == QProcess::NotRunning)
             break;
         QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
     }
     riuscito = riuscito && processo.exitStatus() == QProcess::NormalExit && processo.exitCode() == 0;
+    if(cifratore){
+        raccogli();
+        salvata = cifratore->chiudi() && salvata && scritto.flush();
+        scritto.close();
+    }
     if(!riuscito){
         *errore = QString::fromLocal8Bit(processo.readAllStandardError()).trimmed();
         if(errore->isEmpty())
@@ -675,10 +749,12 @@ bool AggiornamentoDb::copia_di_sicurezza(const QString &file, QString *errore)
     }
     else{
         //Una copia completa termina con la riga di chiusura del programma
-        QFile copia(parziale);
-        riuscito = copia.open(QIODevice::ReadOnly)
-                && copia.seek(qMax(qint64(0), copia.size()-200))
-                && copia.readAll().contains("Dump completed");
+        if(!cifratore){
+            QFile copia(parziale);
+            if(copia.open(QIODevice::ReadOnly) && copia.seek(qMax(qint64(0), copia.size()-200)))
+                coda = copia.readAll();
+        }
+        riuscito = salvata && coda.contains("Dump completed");
         if(!riuscito)
             *errore = tr("La copia risulta incompleta");
     }
@@ -738,7 +814,7 @@ bool AggiornamentoDb::all_avvio(QWidget *parent)
         return false;
     }
 
-    const QString file = QDir::homePath()+"/fabaria/backup/"+QSqlDatabase::database().databaseName()+"_"
+    QString file = QDir::homePath()+"/fabaria/backup/"+QSqlDatabase::database().databaseName()+"_"
             +QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss")+"_prima_aggiornamento.sql";
     QStringList elenco;
     for(const Passo &passo : daFare)
@@ -763,11 +839,17 @@ bool AggiornamentoDb::all_avvio(QWidget *parent)
         box.exec();
     };
 
+    QString password;
+    if(!chiedi_password_copia(parent, &password))
+        return false;
+    if(!password.isEmpty())
+        file.replace(QRegularExpression("\\.sql$"), ".fgsql");
+
     QString errore;
     std::unique_ptr<Avanzamento> avanzamento(new Avanzamento(parent, tr("Aggiornamento del database")));
     QApplication::setOverrideCursor(Qt::WaitCursor);
     avanzamento->attesa(tr("Copia di sicurezza in corso..."), false);
-    const bool copiato = copia_di_sicurezza(file, &errore);
+    const bool copiato = copia_di_sicurezza(file, &errore, password);
     QApplication::restoreOverrideCursor();
     if(!copiato){
         avanzamento.reset();

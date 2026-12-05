@@ -17,6 +17,8 @@ FIND_PACKAGE(Qt5Xml REQUIRED)
 FIND_PACKAGE(Qt5Network REQUIRED)
 FIND_PACKAGE(Qt5Sql REQUIRED)
 FIND_PACKAGE(Qt5Svg REQUIRED)
+# Cifratura delle copie di sicurezza
+find_package(OpenSSL REQUIRED)
 
 
 set(backup_restore_includes
@@ -44,6 +46,7 @@ set(backup_restore_srcs
 	db_bk_rs.cpp
 	main.cpp
 	tema.cpp
+	cifratura.cpp
 )
 
 qt5_add_resources(RESOURCE_FILES images.qrc) 
@@ -78,6 +81,7 @@ target_link_libraries( backup_restore
   Qt5::Network Qt5::Gui 
   Qt5::Sql Qt5::Core 
   Qt5::Svg
+  OpenSSL::Crypto
 )
 
 

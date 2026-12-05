@@ -94,7 +94,11 @@ bool nomeValido(const QString &nome);
 QList<Utente> elenco();
 //I comandi che creano o modificano un utente. "password" vuota: resta quella che ha.
 //I diritti sul database seguono i permessi assegnati
-QStringList comandiUtente(const QSqlDatabase &db, const Utente &utente, const QString &password);
+//"password_robusta": usa il metodo ed25519 se il server lo offre
+QStringList comandiUtente(const QSqlDatabase &db, const Utente &utente, const QString &password,
+                          bool password_robusta = true);
+//Crea o modifica l'utente; se il metodo robusto qui non funziona usa quello predefinito
+bool salva(const QSqlDatabase &db, const Utente &utente, const QString &password, QString *errore);
 bool esegui(const QSqlDatabase &db, const QStringList &comandi, QString *errore);
 bool elimina(const QSqlDatabase &db, const QString &nome, QString *errore);
 //Dopo un aggiornamento della struttura: i permessi valgono anche per le tabelle nuove

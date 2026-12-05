@@ -168,6 +168,7 @@ qt5_wrap_ui(FabariaGest_ui_hdrs ${FabariaGest_uis})
 
 set(FabariaGest_srcs 
 	accesso.cpp
+	cifratura.cpp
 	gestione_utenti.cpp
 	righe_documento.cpp
 	modello_html.cpp
@@ -274,6 +275,8 @@ qt5_add_resources(RESOURCE_FILES fabaria.qrc)
 
 # La traduzione inglese si genera da English.ts durante la compilazione e finisce nel programma
 find_package(Qt5 REQUIRED COMPONENTS LinguistTools)
+# Cifratura delle copie di sicurezza
+find_package(OpenSSL REQUIRED)
 set_source_files_properties(language/English.ts PROPERTIES OUTPUT_LOCATION ${CMAKE_CURRENT_BINARY_DIR})
 qt5_add_translation(TRADUZIONI_QM language/English.ts)
 configure_file(language/traduzioni.qrc ${CMAKE_CURRENT_BINARY_DIR}/traduzioni.qrc COPYONLY)
@@ -307,6 +310,7 @@ target_link_libraries( FabariaGest
   Qt5::Svg Qt5::PrintSupport 
   Qt5::Quick Qt5::QuickWidgets
   Qt5::Qml 
+  OpenSSL::Crypto
 )
 
 
@@ -328,4 +332,5 @@ ELSE()
     CONFIGURE_FILE("desktop/fabaria.desktop" "${CMAKE_CURRENT_BINARY_DIR}/avvio/fabaria.desktop" @ONLY)
     INSTALL( FILES "${CMAKE_CURRENT_BINARY_DIR}/avvio/fabaria.desktop" DESTINATION share/applications )
     INSTALL( FILES "installdb/install_db.sql" DESTINATION ${FABARIAGEST_INSTALL_DIR}/installdb )
+    INSTALL( PROGRAMS "../packaging/linux/cifra-database.sh" DESTINATION ${FABARIAGEST_INSTALL_DIR} )
 endif()

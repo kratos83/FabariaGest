@@ -378,6 +378,26 @@
 <context>
     <name>AggiornamentoDb</name>
     <message>
+        <source>Password con cui cifrare la copia di sicurezza (almeno 8 caratteri).
+Senza questa password la copia non si potrà ripristinare.
+Lascia vuoto per una copia non cifrata.</source>
+        <translation>Password to encrypt the safety copy (at least 8 characters).
+Without this password the copy cannot be restored.
+Leave empty for an unencrypted copy.</translation>
+    </message>
+    <message>
+        <source>La password deve avere almeno 8 caratteri.</source>
+        <translation>The password must be at least 8 characters long.</translation>
+    </message>
+    <message>
+        <source>Ripeti la password</source>
+        <translation>Repeat the password</translation>
+    </message>
+    <message>
+        <source>Le due password sono diverse.</source>
+        <translation>The two passwords are different.</translation>
+    </message>
+    <message>
         <location filename="../aggiornamento_db.cpp" line="+574"/>
         <source>%1 e altre %2</source>
         <translation>%1 and %2 more</translation>
