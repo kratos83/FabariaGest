@@ -155,6 +155,16 @@ int main(int argc, char *argv[])
     
     connessione *conn = new connessione("inizio",0,Qt::FramelessWindowHint);
     QSqlDatabase db = QSqlDatabase::addDatabase("QMYSQL");
+     //Scelta del database chiesta dalle preferenze
+     if(settings->generalValue("Database/procedura_guidata",false).toBool()){
+         settings->setGeneralValue("Database/procedura_guidata",false);
+         splash->hide();
+         conn->confread();
+         //Se si sceglie un database il programma si riavvia
+         conn->exec();
+         delete splash;
+         return EXIT_SUCCESS;
+     }
      /*************************
      *Impostazione del database
      *************************/
@@ -191,6 +201,9 @@ int main(int argc, char *argv[])
          MsgBox.setInformativeText(aperto ? qApp->translate("main","Ora viene creato.")
                                    : qApp->translate("main","Controllare di aver installato MySql e di aver creato il DB fabaria"));
          MsgBox.setIcon(QMessageBox::Warning);
+         if(!aperto)
+             MsgBox.setDetailedText(db.hostName()+":"+QString::number(db.port() > 0 ? db.port() : 3306)
+                                    +"\n"+db.lastError().text());
          MsgBox.exec();
          qDebug() << db.lastError().text();
          //Se il database viene creato il programma si riavvia

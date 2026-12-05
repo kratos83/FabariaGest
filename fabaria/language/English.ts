@@ -5878,7 +5878,7 @@ records.</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../carico_mag.cpp" line="+61"/>
+        <location filename="../carico_mag.cpp" line="+62"/>
         <source>Carico magazzino</source>
         <translation>Warehouse loading</translation>
     </message>
@@ -6054,17 +6054,17 @@ records.</translation>
         <translation>Item code: </translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+25"/>
         <source>Impossibile instanziare la quantità di articoli non presenti in magazzino...</source>
         <translation>Unable to instantiate the quantity of items not in the warehouse...</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+12"/>
         <source>Impossibile instanziare il prezzo totale degli articoli non presenti in magazzino...</source>
         <translation>Unable to instantiate the total price of items not in the warehouse...</translation>
     </message>
     <message>
-        <location line="-38"/>
+        <location line="-36"/>
         <source>Codice a barre: </source>
         <translation>Barcode: </translation>
     </message>
@@ -6136,7 +6136,7 @@ records.</translation>
         <translation type="vanished">Pdf Files(*.pdf);;All files(*.*)</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+56"/>
         <source>Vuoi eliminare veramente 
  il record selezionato?....</source>
         <translation>Do you really want to delete 
@@ -11308,7 +11308,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Starting translation</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+37"/>
         <source>Preparazione del database</source>
         <translation>Preparing the database</translation>
     </message>
@@ -11333,7 +11333,7 @@ set, the document will be calculated using prices excluding VAT</translation>
         <translation>Check that MySql is installed and that the fabaria DB has been created</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+14"/>
         <source>Connessione al database avvenuta con successo</source>
         <translation>Connected to the database successfully</translation>
     </message>
@@ -12529,7 +12529,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location line="+28"/>
         <location line="+52"/>
-        <location filename="../pref.cpp" line="+486"/>
+        <location filename="../pref.cpp" line="+479"/>
         <source>Database</source>
         <translation>Database</translation>
     </message>
@@ -12733,7 +12733,7 @@ p, li { white-space: pre-wrap; }
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../pref.cpp" line="-414"/>
+        <location filename="../pref.cpp" line="-407"/>
         <source>Ctrl</source>
         <translation>Ctrl</translation>
     </message>
@@ -12817,7 +12817,24 @@ Logo height     </translation>
         <translation>Bilinear</translation>
     </message>
     <message>
-        <location line="-122"/>
+        <location line="+72"/>
+        <source>Il database non è di FabariaGest o è vuoto. Per crearlo usa &quot;Riesegui wizard database&quot;.</source>
+        <translation>This is not a FabariaGest database, or it is empty. To create it use &quot;Run the database wizard again&quot;.</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Collegamento riuscito. Il programma si riavvia.</source>
+        <translation>Connection successful. The program restarts.</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Il programma si riavvia con la scelta del database. I dati non vengono cancellati.
+Continuare?</source>
+        <translation>The program restarts with the database choice. No data is deleted.
+Continue?</translation>
+    </message>
+    <message>
+        <location line="-254"/>
         <location line="+55"/>
         <source>FabariaGest</source>
         <translation>FabariaGest</translation>
@@ -12828,51 +12845,41 @@ Logo height     </translation>
         <translation>You must restart for the changes to take effect....</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <location line="+37"/>
-        <location line="+84"/>
-        <location line="+37"/>
         <source>Errore di connessione al DB</source>
-        <translation>Database connection error</translation>
+        <translation type="vanished">Database connection error</translation>
     </message>
     <message>
-        <location line="-157"/>
-        <location line="+121"/>
+        <location line="+17"/>
         <source>Verificare che i dati siano corretti</source>
         <translation>Check that the data is correct</translation>
     </message>
     <message>
-        <location line="-84"/>
-        <location line="+121"/>
+        <location line="+16"/>
         <source>Impossibile connettersi al db.Controllare le impostazioni.</source>
         <translation>Unable to connect to the db. Check the settings.</translation>
     </message>
     <message>
-        <location line="-110"/>
         <source>Devi prima configurare FabariaGest.</source>
-        <translation>You must configure FabariaGest first.</translation>
+        <translation type="vanished">You must configure FabariaGest first.</translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Creazione db strutturata con successo....</source>
-        <translation>Database structure created successfully....</translation>
+        <translation type="vanished">Database structure created successfully....</translation>
     </message>
     <message>
-        <location line="+36"/>
         <source>Configurazione</source>
-        <translation>Configuration</translation>
+        <translation type="vanished">Configuration</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Attenzione cliccando su ok cancelli i dati relativi
 alla configurazione del database e non potrai tornare indietro...
 Sei sicuro di voler procedere?</source>
-        <translation>Warning: clicking OK deletes the database
+        <translation type="vanished">Warning: clicking OK deletes the database
 configuration data and you will not be able to go back...
 Are you sure you want to proceed?</translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+73"/>
         <source>Seleziona cartella</source>
         <translation>Select folder</translation>
     </message>
@@ -14500,7 +14507,7 @@ Are you sure you want to proceed?</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../scarico_mag.cpp" line="+61"/>
+        <location filename="../scarico_mag.cpp" line="+62"/>
         <source>Scarico magazzino</source>
         <translation>Warehouse unloading</translation>
     </message>
@@ -14736,12 +14743,12 @@ Are you sure you want to proceed?</translation>
         <translation>Warning: you must click on the item ID</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>Impossibile instanziare la quantità di articoli non presenti in magazzino...</source>
         <translation>Unable to instantiate the quantity of items not in the warehouse...</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+12"/>
         <source>Impossibile instanziare il prezzo totale degli articoli non presenti in magazzino...</source>
         <translation>Unable to instantiate the total price of items not in the warehouse...</translation>
     </message>

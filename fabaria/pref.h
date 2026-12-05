@@ -112,8 +112,7 @@ public slots:
     void connetti_database();
     void messaggio();
     void salva_cartella();
-    void clicca_per_eliminare();
-    void cancella_riga();
+    void riesegui_procedura();
     void vis_banca();
     void vis_iva();
      void visEnAuth(bool vero);

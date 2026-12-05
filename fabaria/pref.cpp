@@ -81,7 +81,7 @@ pref::pref(QWidget *parent) :
     connect(open_image,SIGNAL(clicked()),this,SLOT(apri()));
     connect(open_db,SIGNAL(clicked()),this,SLOT(connetti_database()));
     connect(save_dir,SIGNAL(clicked()),this,SLOT(salva_cartella()));
-    connect(es_wizard,SIGNAL(clicked()),this,SLOT(clicca_per_eliminare()));
+    connect(es_wizard,SIGNAL(clicked()),this,SLOT(riesegui_procedura()));
     connect(use_auth, SIGNAL(clicked(bool)),this,SLOT(visEnAuth(bool)));
     pwd->setEchoMode(QLineEdit::Password);
     pwd_smtp->setEchoMode(QLineEdit::Password);
@@ -114,11 +114,11 @@ void pref::readsettings(){
     en_update->setChecked(getPreferenzeSql("AggEn").toBool());
     ds_update->setChecked(getPreferenzeSql("AggDis").toBool());
 
-    ip->setText(getConfigurazioneSql("DatabaseServerIP").toString());
-    porta->setValue(getConfigurazioneSql("DatabaseServerPortaDB").toInt());
-    db_rete->setText(getConfigurazioneSql("DatabaseServerNomeDB").toString());
-    utente->setText(getConfigurazioneSql("DatabaseServerUserDB").toString());
-    pwd->setText(Base64ToAscii(getConfigurazioneSql("DatabaseServerPWD").toString()));
+    ip->setText(settings->generalValue("DatabaseServer/indirizzoip").toString());
+    porta->setValue(settings->generalValue("DatabaseServer/portadb",3306).toInt());
+    db_rete->setText(settings->generalValue("DatabaseServer/nomedb").toString());
+    utente->setText(settings->generalValue("DatabaseServer/userdb").toString());
+    pwd->setText(Base64ToAscii(settings->generalValue("DatabaseServer/passdb").toString()));
     
     ser_smtp->setText(getPreferenzeSql("EmailServerSmtp").toString());
     porta_2->setCurrentText(getPreferenzeSql("EmailServerPortaSmtp").toString());
@@ -422,61 +422,54 @@ bool pref::dir_server(){
     return sgf.toStdString().c_str();
 }
 
+//Collegamento di questa postazione a un database in rete. I dati si salvano nelle impostazioni
+//del computer, quelle lette all'avvio, e solo dopo un collegamento riuscito
 void pref::connetti_database()
 {
-  if(getConfigurazioneSql("id").toString() == "1"){
-    if(ip->text().length() == 0 || db_rete->text().length() == 0 || utente->text().length() == 0 || pwd->text().length() == 0){
-        QMessageBox MsgBox2;
-        MsgBox2.setText(qApp->translate("pref","Errore di connessione al DB"));
-        MsgBox2.setInformativeText(qApp->translate("pref","Verificare che i dati siano corretti"));
-        MsgBox2.setWindowTitle("FabariaGest");
-        QIcon icon;
-        icon.addFile(QString::fromUtf8(":/images/logo1.png"), QSize(), QIcon::Normal, QIcon::Off);
-        MsgBox2.setWindowIcon(icon);
-        MsgBox2.setIcon(QMessageBox::Warning);
-        MsgBox2.exec();
-        Tema::segnalaCampo(ip);
-        Tema::segnalaCampo(db_rete);
-        Tema::segnalaCampo(utente);
-        Tema::segnalaCampo(pwd);
+    const QList<QLineEdit*> richiesti = { ip, db_rete, utente, pwd };
+    bool completi = true;
+    for(QLineEdit *campo : richiesti)
+        if(campo->text().isEmpty()){
+            Tema::segnalaCampo(campo);
+            completi = false;
+        }
+    if(!completi){
+        QMessageBox::warning(this,"FabariaGest",qApp->translate("pref","Verificare che i dati siano corretti"));
+        return;
     }
-    else{
-    db = QSqlDatabase::addDatabase("QMYSQL");
-    db.setHostName(ip->text());
-    db.setPort(porta->value());
-    db.setDatabaseName(db_rete->text());
-    db.setUserName(utente->text());
-    db.setPassword(pwd->text());
 
-    QStringList m_up;
-    m_up << QString("DatabaseServerIP='")+ip->text()+QString("'") << QString("DatabaseServerPortaDB='")+QString::number(porta->value())+QString("'") <<
-            QString("'DatabaseServerNomeDB=")+db_rete->text()+QString("'") << QString("DatabaseServerUserDB='")+utente->text()+QString("'") <<
-            QString("DatabaseServerPWD='")+pwd->text().toLatin1().toBase64()+QString("'") << QString("DatabaseLocale=server='")+QString("'");
-    QString _up;
-    _up = m_up.join(",");
-    updateConfigurazione(_up);
-
-    if (db.open())
+    QString errore;
+    const QString prova = "prova_collegamento";
+    QApplication::setOverrideCursor(Qt::WaitCursor);
     {
-        QString query1;
-        DatabaseSql::eseguiQuery("GRANT ALL ON fabaria.* TO 'fabaria'@'"+ip->text()+"' IDENTIFIED BY 'fabaria'", "all");
-        messaggio();
+        QSqlDatabase altro = QSqlDatabase::addDatabase("QMYSQL", prova);
+        altro.setHostName(ip->text().trimmed());
+        altro.setPort(porta->value());
+        altro.setDatabaseName(db_rete->text().trimmed());
+        altro.setUserName(utente->text().trimmed());
+        altro.setPassword(pwd->text());
+        altro.setConnectOptions("MYSQL_OPT_CONNECT_TIMEOUT=10");
+        if(!altro.open())
+            errore = qApp->translate("pref","Impossibile connettersi al db.Controllare le impostazioni.")
+                     +"\n\n"+altro.lastError().text();
+        else if(!altro.tables().contains("configurazione", Qt::CaseInsensitive))
+            errore = qApp->translate("pref","Il database non è di FabariaGest o è vuoto. Per crearlo usa \"Riesegui wizard database\".");
+        altro.close();
     }
-    else{
-        QMessageBox MsgBox2;
-        MsgBox2.setText(qApp->translate("pref","Errore di connessione al DB"));
-        MsgBox2.setInformativeText(qApp->translate("pref","Impossibile connettersi al db.Controllare le impostazioni."));
-        MsgBox2.setWindowTitle("FabariaGest");
-        QIcon icon;
-        icon.addFile(QString::fromUtf8(":/images/logo1.png"), QSize(), QIcon::Normal, QIcon::Off);
-        MsgBox2.setWindowIcon(icon);
-        MsgBox2.setIcon(QMessageBox::Warning);
-        MsgBox2.exec();
+    QSqlDatabase::removeDatabase(prova);
+    QApplication::restoreOverrideCursor();
+    if(!errore.isEmpty()){
+        QMessageBox::warning(this,"FabariaGest",errore);
+        return;
     }
-    }
-    }
-    else
-        QMessageBox::warning(this,"FabariaGest",qApp->translate("pref","Devi prima configurare FabariaGest."));
+
+    settings->setGeneralValue("DatabaseServer/indirizzoip", ip->text().trimmed());
+    settings->setGeneralValue("DatabaseServer/portadb", porta->value());
+    settings->setGeneralValue("DatabaseServer/nomedb", db_rete->text().trimmed());
+    settings->setGeneralValue("DatabaseServer/userdb", utente->text().trimmed());
+    settings->setGeneralValue("DatabaseServer/passdb", pwd->text().toLatin1().toBase64());
+    settings->setGeneralValue("Database/databaselocale", "server");
+    messaggio();
 }
 
 void pref::messaggio()
@@ -484,7 +477,7 @@ void pref::messaggio()
     QMessageBox *box= new QMessageBox(this);
     box->setWindowTitle("FabariaGest");
     box->setText(qApp->translate("pref","Database"));
-    box->setInformativeText(qApp->translate("pref","Creazione db strutturata con successo...."));
+    box->setInformativeText(qApp->translate("pref","Collegamento riuscito. Il programma si riavvia."));
     box->setStandardButtons(QMessageBox::Ok);
     box->setDefaultButton(QMessageBox::Ok);
     int ret = box->exec();
@@ -516,86 +509,18 @@ void pref::changeEvent(QEvent *e)
     }
 }
 
-void pref::clicca_per_eliminare()
+//Al riavvio si apre la scelta tra database di questo computer e database in rete
+void pref::riesegui_procedura()
 {
-    QMessageBox *box= new QMessageBox;
-        box->setWindowTitle("FabariaGest");
-        box->setText(qApp->translate("pref","Configurazione"));
-        box->setInformativeText(qApp->translate("pref","Attenzione cliccando su ok cancelli i dati relativi\nalla configurazione del database "
-                                "e non potrai tornare indietro...\n"
-                                "Sei sicuro di voler procedere?"));
-        box->setIcon(QMessageBox::Warning);
-        box->setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
-        box->setDefaultButton(QMessageBox::Ok);
-        int ret = box->exec();
-        switch(ret){
-        case QMessageBox::Ok:
-             //cancella riga
-             cancella_riga();
-             box->close();
-             break;
-        case QMessageBox::Cancel:
-             //Close
-             box->close();
-             break;
-        }
+    if(QMessageBox::question(this,"FabariaGest",
+            qApp->translate("pref","Il programma si riavvia con la scelta del database. I dati non vengono cancellati.\nContinuare?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+    settings->setGeneralValue("Database/procedura_guidata", true);
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), QStringList());
+    exit(0);
 }
 
-/*
- * Cancello righe dal file di configurazione
- */
-void pref::cancella_riga()
-{	
-    if(ip->text().length() == 0 || db_rete->text().length() == 0 || utente->text().length() == 0 || pwd->text().length() == 0){
-        QMessageBox MsgBox2;
-        MsgBox2.setText(tr("Errore di connessione al DB"));
-        MsgBox2.setInformativeText(tr("Verificare che i dati siano corretti"));
-        MsgBox2.setWindowTitle("Fabaria");
-        QIcon icon;
-        icon.addFile(QString::fromUtf8(":/images/logo1.png"), QSize(), QIcon::Normal, QIcon::Off);
-        MsgBox2.setWindowIcon(icon);
-        MsgBox2.setIcon(QMessageBox::Warning);
-        MsgBox2.exec();
-        Tema::segnalaCampo(ip);
-        Tema::segnalaCampo(db_rete);
-        Tema::segnalaCampo(utente);
-        Tema::segnalaCampo(pwd);
-    }
-    else{
-    db = QSqlDatabase::database("QMYSQL");
-    db.setHostName(ip->text());
-    db.setPort(porta->value());
-    db.setDatabaseName(db_rete->text());
-    db.setUserName(utente->text());
-    db.setPassword(pwd->text());
-
-    QStringList m_list;
-    m_list << QString("DatabaseServerIP='"+Defines::testoSql(ip->text())+"'") <<
-              QString("DatabaseServerPortaDB='"+QString::number(porta->value())+"'") <<
-              QString("DatabaseServerNomeDB='"+Defines::testoSql(db_rete->text())+"'") <<
-              QString("DatabaseServerUserDB='"+Defines::testoSql(utente->text())+"'") <<
-              QString("DatabaseServerPWD='"+Defines::testoSql(pwd->text().toLatin1().toBase64())+"'") <<
-              QString("DatabaseLocale='server'");
-    QString m_clist = m_list.join(",");
-    updateConfigurazione(m_clist);
-
-    if (db.open())
-    {
-        messaggio();
-    }
-    else{
-        QMessageBox MsgBox2;
-        MsgBox2.setText(tr("Errore di connessione al DB"));
-        MsgBox2.setInformativeText(tr("Impossibile connettersi al db.Controllare le impostazioni."));
-        MsgBox2.setWindowTitle("FabariaGest");
-        QIcon icon;
-        icon.addFile(QString::fromUtf8(":/images/logo1.png"), QSize(), QIcon::Normal, QIcon::Off);
-        MsgBox2.setWindowIcon(icon);
-        MsgBox2.setIcon(QMessageBox::Warning);
-        MsgBox2.exec();
-    }
-    }
-}
 void pref::salva_cartella()
 {
     QString cartella = QFileDialog::getExistingDirectory(this,qApp->translate("pref","Seleziona cartella"),QDir::currentPath());

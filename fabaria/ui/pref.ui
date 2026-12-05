@@ -339,7 +339,7 @@ p, li { white-space: pre-wrap; }
             <item row="0" column="4">
              <widget class="QSpinBox" name="porta">
               <property name="maximum">
-               <number>10000</number>
+               <number>65535</number>
               </property>
               <property name="value">
                <number>3306</number>

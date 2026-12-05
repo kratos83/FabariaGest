@@ -32,6 +32,8 @@
 	Una schermata già aperta non si apre una seconda volta: torna davanti con un avviso
 	Aprendo clienti, fornitori, agenti e articoli compare la scheda nuova, non il primo record dell'elenco
 	Carico e scarico magazzino: le grandi quantità sono scritte per intero (non più 3e+07), con i decimali
+	Preferenze, database in rete: il collegamento ora viene salvato (prima si perdeva), si prova prima di salvarlo e mostra il motivo se non riesce
+	"Riesegui wizard database" riapre la scelta del database senza cancellare i dati
 	La traduzione inglese ora viene caricata
 	Codici articolo con lettere conservati anche in magazzino e sulle righe dei documenti
 	Cambiato il collegamento per le donazioni
