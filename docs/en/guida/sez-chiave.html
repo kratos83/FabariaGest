@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database encryption and key – FabariaGest guide</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Theme"><button type="button" value="chiaro">Light</button><button type="button" value="scuro">Dark</button></span><a class="lingua" href="../../guida/sez-chiave.html" hreflang="it">Italiano</a></div>
+<input type="search" id="cerca" placeholder="Search the guide..." aria-label="Search the guide">
+<ol><li><a href="../documentazione.html">Contents</a></li><li><a href="../guida/sez-presentazione.html">What is FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installation</a></li><li><a href="../guida/sez-primo-avvio.html">First start</a></li><li><a href="../guida/sez-interfaccia.html">The main window</a></li><li><a href="../guida/sez-anagrafiche.html">Records</a></li><li><a href="../guida/sez-documenti.html">Documents</a></li><li><a href="../guida/sez-magazzino.html">Warehouse</a></li><li><a href="../guida/sez-scadenze.html">Due dates and bank receipts</a></li><li><a href="../guida/sez-iva.html">VAT register and year closing</a></li><li><a href="../guida/sez-agenti.html">Commissions and statistics</a></li><li><a href="../guida/sez-fattura-elettronica.html">Electronic invoice</a></li><li><a href="../guida/sez-email.html">Email, printing and exporting</a></li><li><a href="../guida/sez-rete.html">Network use</a></li><li><a href="../guida/sez-utenti.html">Users and permissions</a></li><li><a href="../guida/sez-chiave.html" class="qui">Encryption key</a></li><li><a href="../guida/sez-plugin.html">Plugins and tools</a></li><li><a href="../guida/sez-sicurezza-dati.html">Backups and updates</a></li><li><a href="../guida/sez-problemi.html">Common problems</a></li><li><a href="../guida/sez-licenza.html">Licence and links</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Database encryption and key <span class="versione">from version 3.0.2</span></h1>
+<p>Encryption protects the database files on the computer that holds the data. It is optional and enabled by hand. Here you find how to enable it, where the key is, how to put it back on another computer and what to check if the server does not start.</p>
+<h3>Encrypting the database files</h3><p>It is enabled on the computer that holds the data, with a copy of the key on another medium:</p><ul><li><b>Linux:</b> <code>sudo sh /opt/FabariaGest/cifra-database.sh /path/to/usbstick</code></li><li><b>Windows</b> (PowerShell as administrator, in the program's <code>setup</code> folder): <code>powershell -ExecutionPolicy Bypass -File cifra-database.ps1 -CopiaChiave E:\</code></li><li><b>Mac:</b> <code>sudo sh /Library/FabariaGest/cifra-database.sh /Volumes/usbstick</code></li></ul><p>The scripts ask you to type <code>CIFRA</code> to confirm. <b>If the key is lost, the data is lost for good.</b> Encryption protects database files copied without the key. The key also stays on the computer, because the server has to read it: against theft of the whole computer you need system disk encryption (BitLocker, FileVault, LUKS). Whoever administers the computer can always read the data.</p><h3>The encryption key</h3><p>You do not need to obtain or write any file: the script creates the key the first time it runs, with 256 random bits. If a key already exists it is used and never replaced. It is saved in:</p><ul><li><b>Linux:</b> <code>/etc/fabariagest/chiave-database.txt</code></li><li><b>Windows:</b> <code>C:\ProgramData\FabariaGest\chiave-database.txt</code></li><li><b>Mac:</b> <code>/Library/FabariaGest/chiave-database.txt</code></li></ul><p>The copy in the folder you give to the script is named <code>chiave-database-COMPUTERNAME.txt</code>: keep it away from the computer. The encrypted database files can only be read with that key. Backups made by the program do not depend on this key (if you encrypt them, they have the password you choose): to move the data to another computer use a backup.</p><h3>Putting the key back on a new or reinstalled computer</h3><p><b>If you have a backup made by the program, use it:</b> install FabariaGest and restore it, no key is needed. The procedure below is only for when what is left is the encrypted database files (the data folder of the old computer) and the copy of the key.</p><p>You need the data folder, the saved key and a MariaDB server of the same or a later version.</p><ol><li>Install FabariaGest and the database on the new computer.</li><li>Copy the saved key to its place, <b>renaming it <code>chiave-database.txt</code></b>.</li><li>Run the <code>cifra-database</code> script: it finds the key, uses it instead of creating another one, sets the file permissions and the server settings. Type <code>CIFRA</code> to confirm.</li><li>Stop the server, put the old data folder in place of the new one (better keep that one aside) and start the server again.</li></ol><p>Examples: the USB stick is <code>/media/usbstick</code>, <code>E:\</code> or <code>/Volumes/usbstick</code>; replace <code>COMPUTERNAME</code> and <code>old-data-folder</code> with the real names. On Windows use PowerShell opened as administrator.</p><p><b>Linux</b></p><pre><code>sudo mkdir -p /etc/fabariagest
+sudo cp /media/usbstick/chiave-database-COMPUTERNAME.txt /etc/fabariagest/chiave-database.txt
+sudo sh /opt/FabariaGest/cifra-database.sh /media/usbstick
+sudo systemctl stop mariadb
+sudo mv /var/lib/mysql /var/lib/mysql.new
+sudo cp -a /old-data-folder /var/lib/mysql
+sudo chown -R mysql:mysql /var/lib/mysql
+sudo restorecon -R /var/lib/mysql   # SELinux only (Fedora, AlmaLinux)
+sudo systemctl start mariadb</code></pre><p><b>Windows (PowerShell as administrator)</b></p><pre><code>cd "C:\Program Files\FabariaGest\setup"
+Copy-Item E:\chiave-database-COMPUTERNAME.txt C:\ProgramData\FabariaGest\chiave-database.txt
+powershell -ExecutionPolicy Bypass -File cifra-database.ps1 -CopiaChiave E:\
+Stop-Service FabariaGestDB
+cd C:\ProgramData\FabariaGest
+Rename-Item database database.new
+Copy-Item -Recurse E:\old-data-folder database
+Copy-Item database.new\my.ini database\my.ini -Force
+$conto = (Get-CimInstance Win32_Service -Filter "Name='FabariaGestDB'").StartName
+if ($conto -ne "LocalSystem") { icacls database /grant "${conto}:(OI)(CI)F" /T }
+Start-Service FabariaGestDB</code></pre><p><b>Mac</b></p><pre><code>cd /Library/FabariaGest
+sudo cp /Volumes/usbstick/chiave-database-COMPUTERNAME.txt chiave-database.txt
+sudo sh cifra-database.sh /Volumes/usbstick
+sudo launchctl bootout system /Library/LaunchDaemons/it.codelinsoft.fabariagest.mariadb.plist
+sudo mv database database.new
+sudo cp -a /Volumes/usbstick/old-data-folder database
+sudo chown -R _mysql database
+sudo launchctl bootstrap system /Library/LaunchDaemons/it.codelinsoft.fabariagest.mariadb.plist</code></pre><p>On Windows the database <code>root</code> password is the one of the old data: if you have the old <code>root.txt</code> file, copy it to <code>C:\ProgramData\FabariaGest</code> in place of the new one.</p><h3>The server does not start: check the key</h3><p>The reason is written in the server log:</p><ul><li><b>Linux:</b> <code>sudo journalctl -u mariadb</code></li><li><b>Windows:</b> the <code>.err</code> file in <code>C:\ProgramData\FabariaGest\database</code></li><li><b>Mac:</b> <code>/Library/FabariaGest/mariadb.log</code></li><li><code>Obtaining redo log encryption key version 1 failed</code>: the key is missing, the server cannot read it or the encryption settings are not there.</li><li><code>Malformed log record</code> or <code>Missing FILE_CHECKPOINT</code> after moving the files: usually the key is the wrong one.</li></ul><p>In these cases <b>do not delete files and do not use <code>innodb_force_recovery</code></b>: look for the right key. Without it the encrypted files cannot be recovered.</p>
+</section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. All rights reserved.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Results";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>

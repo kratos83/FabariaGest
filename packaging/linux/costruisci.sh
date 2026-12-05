@@ -8,7 +8,7 @@
 # una provvisoria).
 set -eu
 
-VERSIONE=${VERSIONE:?indicare la versione, per esempio VERSIONE=3.0.1}
+VERSIONE=${VERSIONE:?indicare la versione, per esempio VERSIONE=3.0.2}
 SORGENTI=${SORGENTI:-/sorgenti}
 USCITA=${USCITA:-/uscita}
 

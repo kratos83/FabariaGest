@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cifratura del database e chiave – Guida di FabariaGest</title>
+<link rel="icon" href="../immagini/logo.png">
+<link rel="stylesheet" href="../guida/stile.css">
+</head>
+<body>
+<div class="pagina">
+<nav>
+<a href="../documentazione.html"><img src="../immagini/logo.png" alt="FabariaGest"></a>
+<div class="scelte"><span class="temi" role="group" aria-label="Tema"><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></span><a class="lingua" href="../en/guida/sez-chiave.html" hreflang="en">English</a></div>
+<input type="search" id="cerca" placeholder="Cerca nella guida..." aria-label="Cerca nella guida">
+<ol><li><a href="../documentazione.html">Indice</a></li><li><a href="../guida/sez-presentazione.html">Che cos'è FabariaGest</a></li><li><a href="../guida/sez-installazione.html">Installazione</a></li><li><a href="../guida/sez-primo-avvio.html">Primo avvio</a></li><li><a href="../guida/sez-interfaccia.html">La finestra principale</a></li><li><a href="../guida/sez-anagrafiche.html">Anagrafiche</a></li><li><a href="../guida/sez-documenti.html">Documenti</a></li><li><a href="../guida/sez-magazzino.html">Magazzino</a></li><li><a href="../guida/sez-scadenze.html">Scadenze e Ri.Ba.</a></li><li><a href="../guida/sez-iva.html">Registro IVA e chiusura dell'anno</a></li><li><a href="../guida/sez-agenti.html">Provvigioni e statistiche</a></li><li><a href="../guida/sez-fattura-elettronica.html">Fattura elettronica</a></li><li><a href="../guida/sez-email.html">Email, stampe ed esportazioni</a></li><li><a href="../guida/sez-rete.html">Uso in rete</a></li><li><a href="../guida/sez-utenti.html">Utenti e permessi</a></li><li><a href="../guida/sez-chiave.html" class="qui">Chiave di cifratura</a></li><li><a href="../guida/sez-plugin.html">Plugin e strumenti</a></li><li><a href="../guida/sez-sicurezza-dati.html">Copie di sicurezza e aggiornamenti</a></li><li><a href="../guida/sez-problemi.html">Problemi frequenti</a></li><li><a href="../guida/sez-licenza.html">Licenza e collegamenti</a></li></ol>
+</nav>
+<main>
+<div id="risultati"></div>
+<div id="contenuto">
+<section>
+<h1>Cifratura del database e chiave <span class="versione">dalla versione 3.0.2</span></h1>
+<p>La cifratura protegge i file del database sul computer che conserva i dati. È facoltativa e si attiva a mano. Qui trovi come si attiva, dove sta la chiave, come si rimette su un altro computer e cosa controllare se il server non parte.</p>
+<h3>Cifrare i file del database</h3><p>Si attiva sul computer che conserva i dati, con una copia della chiave su un altro supporto:</p><ul><li><b>Linux:</b> <code>sudo sh /opt/FabariaGest/cifra-database.sh /percorso/chiavetta</code></li><li><b>Windows</b> (PowerShell come amministratore, nella cartella <code>setup</code> del programma): <code>powershell -ExecutionPolicy Bypass -File cifra-database.ps1 -CopiaChiave E:\</code></li><li><b>Mac:</b> <code>sudo sh /Library/FabariaGest/cifra-database.sh /Volumes/chiavetta</code></li></ul><p>Gli script chiedono di scrivere <code>CIFRA</code> per confermare. <b>Se si perde la chiave, i dati si perdono per sempre.</b> La cifratura protegge i file del database copiati senza la chiave. La chiave resta anche sul computer, perché il server deve leggerla: contro il furto dell'intero computer serve la cifratura del disco del sistema (BitLocker, FileVault, LUKS). Chi amministra il computer può sempre leggere i dati.</p><h3>La chiave di cifratura</h3><p>Non devi procurarti né scrivere nessun file: la chiave la crea lo script al primo avvio, con 256 bit casuali. Se una chiave esiste già la usa e non la sostituisce mai. Viene salvata in:</p><ul><li><b>Linux:</b> <code>/etc/fabariagest/chiave-database.txt</code></li><li><b>Windows:</b> <code>C:\ProgramData\FabariaGest\chiave-database.txt</code></li><li><b>Mac:</b> <code>/Library/FabariaGest/chiave-database.txt</code></li></ul><p>La copia nella cartella che indichi allo script si chiama <code>chiave-database-NOMEDELCOMPUTER.txt</code>: conservala lontano dal computer. I file del database cifrati si leggono soltanto con quella chiave. Le copie di sicurezza fatte dal programma invece non dipendono da questa chiave (se le cifri, hanno la password che scegli): per spostare i dati su un altro computer usa una copia di sicurezza.</p><h3>Rimettere la chiave su un computer nuovo o reinstallato</h3><p><b>Se hai una copia di sicurezza fatta dal programma, usa quella:</b> installa FabariaGest e ripristinala, la chiave non serve. La procedura che segue serve solo quando restano i file del database cifrati (la cartella dei dati del vecchio computer) e la copia della chiave.</p><p>Servono la cartella dei dati, la chiave salvata e un server MariaDB della stessa versione o successiva.</p><ol><li>Installa FabariaGest e il database sul computer nuovo.</li><li>Copia la chiave salvata al suo posto, <b>rinominandola <code>chiave-database.txt</code></b>.</li><li>Esegui lo script <code>cifra-database</code>: trova la chiave, la usa senza crearne un'altra, imposta i permessi del file e le impostazioni del server.</li><li>Ferma il server, metti la cartella dei dati vecchia al posto di quella nuova (che conviene tenere da parte) e riavvia il server.</li></ol><p>Esempi: la chiavetta è <code>/media/chiavetta</code>, <code>E:\</code> o <code>/Volumes/chiavetta</code>; sostituisci <code>NOMEDELCOMPUTER</code> e <code>cartella-dati-vecchia</code> con i nomi veri. Su Windows usa PowerShell aperto come amministratore.</p><p><b>Linux</b></p><pre><code>sudo mkdir -p /etc/fabariagest
+sudo cp /media/chiavetta/chiave-database-NOMEDELCOMPUTER.txt /etc/fabariagest/chiave-database.txt
+sudo sh /opt/FabariaGest/cifra-database.sh /media/chiavetta
+sudo systemctl stop mariadb
+sudo mv /var/lib/mysql /var/lib/mysql.nuovo
+sudo cp -a /cartella-dati-vecchia /var/lib/mysql
+sudo chown -R mysql:mysql /var/lib/mysql
+sudo restorecon -R /var/lib/mysql   # solo con SELinux (Fedora, AlmaLinux)
+sudo systemctl start mariadb</code></pre><p><b>Windows (PowerShell come amministratore)</b></p><pre><code>cd "C:\Program Files\FabariaGest\setup"
+Copy-Item E:\chiave-database-NOMEDELCOMPUTER.txt C:\ProgramData\FabariaGest\chiave-database.txt
+powershell -ExecutionPolicy Bypass -File cifra-database.ps1 -CopiaChiave E:\
+Stop-Service FabariaGestDB
+cd C:\ProgramData\FabariaGest
+Rename-Item database database.nuovo
+Copy-Item -Recurse E:\cartella-dati-vecchia database
+Copy-Item database.nuovo\my.ini database\my.ini -Force
+$conto = (Get-CimInstance Win32_Service -Filter "Name='FabariaGestDB'").StartName
+if ($conto -ne "LocalSystem") { icacls database /grant "${conto}:(OI)(CI)F" /T }
+Start-Service FabariaGestDB</code></pre><p><b>Mac</b></p><pre><code>cd /Library/FabariaGest
+sudo cp /Volumes/chiavetta/chiave-database-NOMEDELCOMPUTER.txt chiave-database.txt
+sudo sh cifra-database.sh /Volumes/chiavetta
+sudo launchctl bootout system /Library/LaunchDaemons/it.codelinsoft.fabariagest.mariadb.plist
+sudo mv database database.nuovo
+sudo cp -a /Volumes/chiavetta/cartella-dati-vecchia database
+sudo chown -R _mysql database
+sudo launchctl bootstrap system /Library/LaunchDaemons/it.codelinsoft.fabariagest.mariadb.plist</code></pre><p>Su Windows la password di <code>root</code> del database è quella dei dati vecchi: se hai il vecchio file <code>root.txt</code>, copialo in <code>C:\ProgramData\FabariaGest</code> al posto di quello nuovo.</p><h3>Il server non parte: controllare la chiave</h3><p>Il motivo è scritto nel registro del server:</p><ul><li><b>Linux:</b> <code>sudo journalctl -u mariadb</code></li><li><b>Windows:</b> il file <code>.err</code> in <code>C:\ProgramData\FabariaGest\database</code></li><li><b>Mac:</b> <code>/Library/FabariaGest/mariadb.log</code></li><li><code>Obtaining redo log encryption key version 1 failed</code>: la chiave manca, non è leggibile dal server o le impostazioni della cifratura non ci sono.</li><li><code>Malformed log record</code> o <code>Missing FILE_CHECKPOINT</code> dopo uno spostamento: di solito la chiave è quella sbagliata.</li></ul><p>In questi casi <b>non cancellare file e non usare <code>innodb_force_recovery</code></b>: cerca la chiave giusta. Senza quella i file cifrati non si recuperano.</p>
+</section>
+</div>
+<footer>© 2011-2026 Angelo Scarnà. Tutti i diritti riservati.</footer>
+</main>
+</div>
+<script>var RADICE="../",RISULTATI="Risultati";</script>
+<script src="../guida/indice.js"></script>
+<script src="../guida/guida.js"></script>
+</body>
+</html>
