@@ -254,7 +254,7 @@ void MainWindow::interfaccia(){
     connect(actionSeleziona_magazzino,SIGNAL(triggered()),this,SLOT(setMagazzino()));
     connect(actionAbout_qt,&QAction::triggered,qApp,&QApplication::aboutQt);
     connect(actionDodumentazione,&QAction::triggered,[](){
-        QDesktopServices::openUrl(QUrl("https://primanotanet.it/docs/documentazione.html"));
+        QDesktopServices::openUrl(QUrl("https://codelinsoft.it/docs/fabariagest/documentazione.html"));
     });
     onwid();
     azienda_ok();
@@ -311,7 +311,7 @@ void MainWindow::interfaccia(){
 
 void MainWindow::open_link()
 {
-      QString apri_link = "https://primanotanet.it/sostieni-fabariagest/";
+      QString apri_link = "https://codelinsoft.it/sostienici/";
       QDesktopServices::openUrl(QUrl(apri_link));
 }
 
