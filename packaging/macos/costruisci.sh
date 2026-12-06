@@ -166,7 +166,7 @@ done
 
 #----- installatore
 pacchetti=$LAVORO/pkg
-mkdir -p "$pacchetti" "$LAVORO/applicazioni/Applications" "$LAVORO/script"/{programma,rete,database}
+mkdir -p "$pacchetti" "$LAVORO/applicazioni/Applications" "$LAVORO/script"/{programma,rete,database,client}
 cp -R "$app" "$LAVORO/applicazioni/Applications/FabariaGest.app"
 cp -R "$copie" "$LAVORO/applicazioni/Applications/FabariaGest - Copie di sicurezza.app"
 cp "$RADICE/packaging/macos/configura-database.sh" "$RADICE/packaging/macos/disinstalla.sh" \
@@ -178,7 +178,12 @@ chmod 755 "$LAVORO"/server/Library/FabariaGest/*.sh
 printf '#!/bin/sh\nrm -f /Library/FabariaGest/rete\nexit 0\n' > "$LAVORO/script/programma/preinstall"
 printf '#!/bin/sh\nmkdir -p /Library/FabariaGest && touch /Library/FabariaGest/rete\n# Se il database e\047 gia\047 configurato si aggiorna subito, altrimenti ci pensa il suo pacchetto\n[ -f /Library/FabariaGest/configurato ] && exec sh /Library/FabariaGest/configura-database.sh\nexit 0\n' \
     > "$LAVORO/script/rete/postinstall"
-printf '#!/bin/sh\nexec sh /Library/FabariaGest/configura-database.sh\n' > "$LAVORO/script/database/postinstall"
+# Un Mac che era client e ora ha il database torna a usarlo; chi e' stato sempre locale non cambia nulla
+printf '#!/bin/sh\nf=/Library/FabariaGest/collegamento.txt\ngrep -q "^modo=client" "$f" 2>/dev/null && printf "modo=locale\\n" > "$f"\nexec sh /Library/FabariaGest/configura-database.sh\n' \
+    > "$LAVORO/script/database/postinstall"
+# Un Mac che usa il database di un altro computer: il programma chiede i dati al primo avvio
+printf '#!/bin/sh\nmkdir -p /Library/FabariaGest\nf=/Library/FabariaGest/collegamento.txt\ngrep -q "^modo=client" "$f" 2>/dev/null || { printf "modo=client\\n" > "$f"; chmod 644 "$f"; }\nexit 0\n' \
+    > "$LAVORO/script/client/postinstall"
 chmod 755 "$LAVORO"/script/*/*
 
 # Le applicazioni restano dove si installano, senza essere cercate altrove sul disco
@@ -196,6 +201,8 @@ pkgbuild --nopayload --scripts "$LAVORO/script/rete" --identifier it.codelinsoft
          --version "$VERSIONE" "$pacchetti/rete.pkg"
 pkgbuild --nopayload --scripts "$LAVORO/script/database" --identifier it.codelinsoft.fabariagest.database \
          --version "$VERSIONE" "$pacchetti/database.pkg"
+pkgbuild --nopayload --scripts "$LAVORO/script/client" --identifier it.codelinsoft.fabariagest.client \
+         --version "$VERSIONE" "$pacchetti/client.pkg"
 sed -e "s/@VERSIONE@/$VERSIONE/g" -e "s/@ARCH@/$ARCH/g" "$RADICE/packaging/macos/distribuzione.xml" \
     > "$LAVORO/distribuzione.xml"
 productbuild --distribution "$LAVORO/distribuzione.xml" --package-path "$pacchetti" \

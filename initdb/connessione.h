@@ -53,6 +53,8 @@ public slots:
     void confread();
     bool add_vis_groupbox(bool vis);
     void vis_main();
+    //Apre la scelta direttamente sul collegamento a un database su un altro computer
+    void scegliRemoto();
     void messaggio();
     bool isNull();
     void connetti();

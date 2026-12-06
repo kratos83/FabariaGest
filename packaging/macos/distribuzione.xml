@@ -8,6 +8,7 @@
         <!-- Non annidare: macOS ricaverebbe la scelta del database da quella della rete -->
         <line choice="database"/>
         <line choice="rete"/>
+        <line choice="client"/>
     </choices-outline>
     <choice id="programma" title="FabariaGest" enabled="false" start_selected="true"
             description="Il programma e gli strumenti del database.">
@@ -20,11 +21,18 @@
         <pkg-ref id="it.codelinsoft.fabariagest.rete"/>
     </choice>
     <choice id="database" title="Database su questo computer (i dati si conservano)" start_selected="true"
-            description="Da installare sul computer che conserva i dati. Un database già presente non viene toccato: i dati si conservano. Il database parte da solo all'accensione.">
+            description="Da installare sul computer che conserva i dati. Un database già presente non viene toccato: i dati si conservano. Il database parte da solo all'accensione. Togli la spunta se questo Mac deve usare il database di un altro computer: al primo avvio FabariaGest chiederà indirizzo, porta, nome del database, utente e password.">
         <pkg-ref id="it.codelinsoft.fabariagest.database"/>
+    </choice>
+    <!-- Non si vede: segue la scelta del database, e ricorda che questo Mac e' un client -->
+    <choice id="client" title="Database su un altro computer" visible="false" start_selected="false"
+            selected="!choices.database.selected"
+            description="Questo Mac usa il database di un altro computer.">
+        <pkg-ref id="it.codelinsoft.fabariagest.client"/>
     </choice>
     <pkg-ref id="it.codelinsoft.fabariagest">programma.pkg</pkg-ref>
     <pkg-ref id="it.codelinsoft.fabariagest.mariadb">mariadb.pkg</pkg-ref>
     <pkg-ref id="it.codelinsoft.fabariagest.rete">rete.pkg</pkg-ref>
     <pkg-ref id="it.codelinsoft.fabariagest.database">database.pkg</pkg-ref>
+    <pkg-ref id="it.codelinsoft.fabariagest.client">client.pkg</pkg-ref>
 </installer-gui-script>

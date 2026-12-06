@@ -10,6 +10,8 @@
 #include <QLocale>
 #include <QDebug>
 #include <QFile>
+#include <QFileInfo>
+#include <QMap>
 #include <QVariant>
 #include <QSysInfo>
 #include <QFrame>
@@ -146,6 +148,67 @@ static void traduzione(SettingsManager *settings)
         qWarning() << "Traduzione inglese non trovata";
 }
 
+//Il programma di installazione di Windows e Mac lascia la scelta fra database su questo computer e
+//database su un altro computer in un file comune a tutti gli utenti del computer
+static QString file_collegamento()
+{
+#if defined(Q_OS_WIN)
+    return qEnvironmentVariable("ProgramData", "C:/ProgramData")+"/FabariaGest/collegamento.txt";
+#elif defined(Q_OS_MAC)
+    return "/Library/FabariaGest/collegamento.txt";
+#else
+    return QString();
+#endif
+}
+
+//Applica la scelta dell'installatore, una sola volta per ogni file. true se il programma deve aprire
+//la procedura guidata sul collegamento a un altro computer, perche' mancano i dati del server
+static bool importa_collegamento(SettingsManager *settings)
+{
+    const QFileInfo info(file_collegamento());
+    if(!info.isFile())
+        return false;
+    const QString marca = info.lastModified().toString(Qt::ISODateWithMs);
+    if(settings->generalValue("Database/collegamento_installatore").toString() == marca)
+        return false;
+    QFile file(info.filePath());
+    if(!file.open(QIODevice::ReadOnly))
+        return false;
+    QMap<QString,QString> voci;
+    for(QString riga : QString::fromUtf8(file.readAll()).split('\n')){
+        riga.remove(QChar(0xFEFF));
+        if(riga.endsWith('\r'))
+            riga.chop(1);
+        const int uguale = riga.indexOf('=');
+        if(uguale > 0)
+            voci.insert(riga.left(uguale).trimmed().toLower(), riga.mid(uguale+1));
+    }
+    file.close();
+    settings->setGeneralValue("Database/collegamento_installatore", marca);
+
+    const QString modo = voci.value("modo").trimmed().toLower();
+    if(modo == "locale"){
+        settings->setGeneralValue("Database/databaselocale", "locale");
+        return false;
+    }
+    if(modo != "client")
+        return false;
+    const QString indirizzo = voci.value("indirizzo").trimmed();
+    if(indirizzo.isEmpty())
+        //Un computer gia' collegato a un server non deve rispondere di nuovo
+        return settings->generalValue("Database/databaselocale").toString() != "server"
+                || settings->generalValue("DatabaseServer/indirizzoip").toString().isEmpty();
+    settings->setGeneralValue("Database/databaselocale", "server");
+    settings->setGeneralValue("DatabaseServer/indirizzoip", indirizzo);
+    settings->setGeneralValue("DatabaseServer/portadb", voci.value("porta").toInt() > 0 ? voci.value("porta").toInt() : 3306);
+    settings->setGeneralValue("DatabaseServer/nomedb", voci.value("database").trimmed());
+    settings->setGeneralValue("DatabaseServer/userdb", voci.value("utente").trimmed());
+    settings->setGeneralValue("DatabaseServer/passdb", voci.value("password").toLatin1().toBase64());
+    //Contiene la password: se l'utente puo' cancellarlo non resta in giro
+    QFile::remove(info.filePath());
+    return false;
+}
+
 int main(int argc, char *argv[])
 {
 
@@ -174,11 +237,17 @@ int main(int argc, char *argv[])
     
     connessione *conn = new connessione("inizio",0,Qt::FramelessWindowHint);
     QSqlDatabase db = QSqlDatabase::addDatabase("QMYSQL");
+     //Scelta fatta dal programma di installazione
+     const bool guidaRemoto = importa_collegamento(settings);
+     if(guidaRemoto)
+         settings->setGeneralValue("Database/procedura_guidata",true);
      //Scelta del database chiesta dalle preferenze
      if(settings->generalValue("Database/procedura_guidata",false).toBool()){
          settings->setGeneralValue("Database/procedura_guidata",false);
          splash->hide();
          conn->confread();
+         if(guidaRemoto)
+             conn->scegliRemoto();
          //Se si sceglie un database il programma si riavvia
          conn->exec();
          delete splash;

@@ -372,3 +372,9 @@ void connessione::vis_main()
   stackedWidget->setCurrentIndex(0);
 }
 
+void connessione::scegliRemoto()
+{
+  dat_remoto->setChecked(true);
+  stackedWidget->setCurrentIndex(2);
+}
+

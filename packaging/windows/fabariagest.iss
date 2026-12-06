@@ -34,8 +34,6 @@ RestartApplications=no
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [Tasks]
-Name: "database"; Description: "Prepara il database su questo computer (i dati già presenti si conservano)"; GroupDescription: "Database:"
-Name: "database\rete"; Description: "Permetti il collegamento da altri computer della rete"; Flags: unchecked
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
@@ -48,6 +46,9 @@ Name: "{autodesktop}\FabariaGest"; Filename: "{app}\FabariaGest.exe"; WorkingDir
 
 [Run]
 Filename: "{app}\FabariaGest.exe"; Description: "{cm:LaunchProgram,FabariaGest}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+
+[UninstallDelete]
+Type: files; Name: "{commonappdata}\FabariaGest\collegamento.txt"
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\setup\configura-database.ps1"" -Cartella ""{app}"" -Rimuovi"; Flags: runhidden waituntilterminated; RunOnceId: "database"
@@ -81,10 +82,81 @@ begin
 end;
 
 var
+  PaginaModo: TInputOptionWizardPage;
+  PaginaClient: TInputQueryWizardPage;
   PaginaPassword: TInputQueryWizardPage;
+  ModoPrecedente: String;
+
+function CartellaDati: String;
+begin
+  Result := ExpandConstant('{commonappdata}\FabariaGest');
+end;
+
+{ La scelta fatta in un'installazione precedente: locale, rete o client }
+function ModoSalvato: String;
+var
+  Righe: TArrayOfString;
+begin
+  Result := '';
+  if LoadStringsFromFile(CartellaDati + '\modo.txt', Righe) and (GetArrayLength(Righe) > 0) then
+    Result := Trim(Righe[0]);
+end;
+
+{ Il database sta su questo computer }
+function DatabaseLocale: Boolean;
+begin
+  Result := PaginaModo.SelectedValueIndex < 2;
+end;
+
+{ Il database sta su questo computer e gli altri si collegano }
+function DatabaseCondiviso: Boolean;
+begin
+  Result := PaginaModo.SelectedValueIndex = 1;
+end;
 
 procedure InitializeWizard;
+var
+  Scelta: String;
 begin
+  ModoPrecedente := ModoSalvato;
+
+  { per le installazioni senza domande: /MODO=locale, /MODO=rete oppure /MODO=client
+    con /INDIRIZZO=, /PORTA=, /DATABASE=, /UTENTE= e /PASSWORD= }
+  Scelta := ExpandConstant('{param:MODO|}');
+  if Scelta = '' then
+    Scelta := ModoPrecedente;
+  if (Scelta = '') and ServizioPresente then
+    Scelta := 'locale';
+
+  PaginaModo := CreateInputOptionPage(wpSelectDir, 'Come usare FabariaGest',
+    'Dove si trova il database?',
+    'Il database contiene tutti i dati. Sul computer che li conserva si installa anche il server; '
+    + 'gli altri computer si collegano a quello.', True, False);
+  PaginaModo.Add('Database su questo computer, usato solo da qui');
+  PaginaModo.Add('Database su questo computer, condiviso con gli altri computer della rete (server)');
+  PaginaModo.Add('Client: usa il database di un altro computer della rete');
+  if Scelta = 'client' then
+    PaginaModo.SelectedValueIndex := 2
+  else if Scelta = 'rete' then
+    PaginaModo.SelectedValueIndex := 1
+  else
+    PaginaModo.SelectedValueIndex := 0;
+
+  PaginaClient := CreateInputQueryPage(PaginaModo.ID, 'Database su un altro computer',
+    'Dati per collegarsi al server.',
+    'Li trovi nel file "collegamento da altri computer.txt" del computer che conserva i dati. '
+    + 'Se questo computer era già collegato e i dati non cambiano, lascia vuoto l''indirizzo.');
+  PaginaClient.Add('Indirizzo del server (nome o IP):', False);
+  PaginaClient.Add('Porta:', False);
+  PaginaClient.Add('Nome del database:', False);
+  PaginaClient.Add('Utente:', False);
+  PaginaClient.Add('Password:', True);
+  PaginaClient.Values[0] := ExpandConstant('{param:INDIRIZZO|}');
+  PaginaClient.Values[1] := ExpandConstant('{param:PORTA|3306}');
+  PaginaClient.Values[2] := ExpandConstant('{param:DATABASE|fabaria}');
+  PaginaClient.Values[3] := ExpandConstant('{param:UTENTE|fabaria_rete}');
+  PaginaClient.Values[4] := ExpandConstant('{param:PASSWORD|}');
+
   PaginaPassword := CreateInputQueryPage(wpSelectTasks, 'Server di database già presente',
     'Su questo computer c''è già MariaDB o MySQL: FabariaGest userà quello.',
     'Scrivere la password dell''amministratore del database (utente root) per creare il database di FabariaGest. '
@@ -96,8 +168,32 @@ end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
-  Result := (PageID = PaginaPassword.ID)
-            and (not WizardIsTaskSelected('database') or ServizioPresente or not ServerEsistente);
+  Result := False;
+  if PageID = PaginaClient.ID then
+    Result := DatabaseLocale
+  else if PageID = PaginaPassword.ID then
+    Result := (not DatabaseLocale) or ServizioPresente or (not ServerEsistente);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Porta: Integer;
+begin
+  Result := True;
+  if CurPageID = PaginaClient.ID then
+  begin
+    { con un client già collegato si può lasciare tutto com'è }
+    if (Trim(PaginaClient.Values[0]) = '') and (ModoPrecedente = 'client') then
+      Exit;
+    Porta := StrToIntDef(Trim(PaginaClient.Values[1]), 0);
+    if (Trim(PaginaClient.Values[0]) = '') or (Porta < 1) or (Porta > 65535)
+       or (Trim(PaginaClient.Values[2]) = '') or (Trim(PaginaClient.Values[3]) = '')
+       or (PaginaClient.Values[4] = '') then
+    begin
+      MsgBox('Scrivi indirizzo, porta, nome del database, utente e password del server.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
 end;
 
 { Durante un aggiornamento il server tiene aperti i suoi file }
@@ -111,13 +207,6 @@ begin
       Result := 'Non è stato possibile fermare il database di FabariaGest.';
 end;
 
-{ Chi ha gia' il database di FabariaGest lo vede selezionato }
-procedure CurPageChanged(CurPageID: Integer);
-begin
-  if (CurPageID = wpSelectTasks) and ServizioPresente then
-    WizardSelectTasks('database');
-end;
-
 procedure ConfiguraDatabase;
 var
   Parametri, Collegamento, FilePassword: String;
@@ -126,7 +215,7 @@ var
 begin
   Parametri := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\setup\configura-database.ps1')
                + '" -Cartella "' + ExpandConstant('{app}') + '"';
-  if WizardIsTaskSelected('database\rete') then
+  if DatabaseCondiviso then
     Parametri := Parametri + ' -Rete';
   { la password passa da un file temporaneo, cancellato subito dopo }
   FilePassword := '';
@@ -161,7 +250,7 @@ begin
     SuppressibleMsgBox('La preparazione del database non è riuscita. I dettagli sono nel file'#13#10
       + ExpandConstant('{commonappdata}\FabariaGest\installazione.log'), mbError, MB_OK, IDOK);
 
-  if ((Esito = 0) or (Esito = 5)) and WizardIsTaskSelected('database\rete') and not WizardSilent then
+  if ((Esito = 0) or (Esito = 5)) and DatabaseCondiviso and not WizardSilent then
   begin
     Collegamento := ExpandConstant('{commonappdata}\FabariaGest\collegamento da altri computer.txt');
     if FileExists(Collegamento) then
@@ -169,12 +258,69 @@ begin
   end;
 end;
 
+{ Lascia al programma la scelta fatta: al primo avvio la applica e, se contiene la password, cancella il file }
+procedure ScriviCollegamento;
+var
+  Righe: TArrayOfString;
+  Modo, Elenco: String;
+  Esito: Integer;
+begin
+  ForceDirectories(CartellaDati);
+  if PaginaModo.SelectedValueIndex = 2 then
+    Modo := 'client'
+  else if PaginaModo.SelectedValueIndex = 1 then
+    Modo := 'rete'
+  else
+    Modo := 'locale';
+
+  SetArrayLength(Righe, 0);
+  if DatabaseLocale then
+  begin
+    { un computer che era client torna a usare il suo database }
+    if ModoPrecedente = 'client' then
+    begin
+      SetArrayLength(Righe, 1);
+      Righe[0] := 'modo=locale';
+    end;
+  end
+  else if Trim(PaginaClient.Values[0]) <> '' then
+  begin
+    SetArrayLength(Righe, 6);
+    Righe[0] := 'modo=client';
+    Righe[1] := 'indirizzo=' + Trim(PaginaClient.Values[0]);
+    Righe[2] := 'porta=' + Trim(PaginaClient.Values[1]);
+    Righe[3] := 'database=' + Trim(PaginaClient.Values[2]);
+    Righe[4] := 'utente=' + Trim(PaginaClient.Values[3]);
+    Righe[5] := 'password=' + PaginaClient.Values[4];
+  end
+  else if ModoPrecedente <> 'client' then
+  begin
+    { senza i dati li chiede il programma, al primo avvio }
+    SetArrayLength(Righe, 1);
+    Righe[0] := 'modo=client';
+  end;
+
+  if GetArrayLength(Righe) > 0 then
+  begin
+    Elenco := CartellaDati + '\collegamento.txt';
+    SaveStringsToUTF8File(Elenco, Righe, False);
+    { il file lo cancella il primo utente che avvia il programma }
+    Exec(ExpandConstant('{sys}\icacls.exe'), '"' + Elenco + '" /grant *S-1-5-32-545:M', '', SW_HIDE,
+         ewWaitUntilTerminated, Esito);
+  end;
+
+  SetArrayLength(Righe, 1);
+  Righe[0] := Modo;
+  SaveStringsToFile(CartellaDati + '\modo.txt', Righe, False);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Esito: Integer;
 begin
   if CurStep = ssPostInstall then begin
-    if WizardIsTaskSelected('database') then
+    ScriviCollegamento;
+    if DatabaseLocale then
       ConfiguraDatabase
     else if ServizioPresente then
       { il servizio installato in precedenza riparte anche se non lo si riconfigura }

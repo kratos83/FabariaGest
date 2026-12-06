@@ -26,8 +26,12 @@ chiedere nulla.
   da altri computer: in quel caso viene creato l'utente `fabaria_rete` con una password
   casuale, scritta nel file `collegamento da altri computer.txt`
   (Windows: `C:\ProgramData\FabariaGest`; Mac: `/Library/FabariaGest`).
-- Sui computer che si collegano a un altro si toglie la voce del database: al primo
-  avvio si indicano i dati del server.
+- L'installatore chiede dove si trova il database: su questo computer (da solo o condiviso
+  con la rete) oppure su un altro. Per i computer che si collegano a un altro, su Windows
+  chiede indirizzo, porta, nome del database, utente e password e li lascia al programma
+  in `C:\ProgramData\FabariaGest\collegamento.txt`, che li legge al primo avvio e
+  cancella il file; su Mac, che non ha campi da compilare, si toglie la spunta del database
+  e il programma chiede i dati al primo avvio.
 - Se sul computer ci sono già MariaDB o MySQL non viene installato un altro server:
   si creano soltanto il database `fabaria` e il suo utente. Su Windows l'installatore
   chiede la password di `root`; sul Mac, se serve una password, la chiede il programma

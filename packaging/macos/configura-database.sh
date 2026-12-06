@@ -60,7 +60,8 @@ dati_rete() {
     fi
     indirizzi=$(ifconfig | awk '/inet / && $2 != "127.0.0.1" {print $2}' | tr '\n' ' ')
     cat > "$FILE_RETE" <<DATI_RETE
-Dati da inserire in FabariaGest sugli altri computer ("database su un altro computer"):
+Dati da inserire sugli altri computer, al primo avvio di FabariaGest ("Collegati al database remoto"),
+oppure in Strumenti > Preferenze > Database se e' gia' installato:
 
 Indirizzo: $indirizzi
 Porta: $PORTA

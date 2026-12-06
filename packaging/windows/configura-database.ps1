@@ -102,7 +102,8 @@ function DatiRete([int]$suPorta, [string]$nota) {
     $indirizzi = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
         Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' } | ForEach-Object { $_.IPAddress })
     $righe = @(
-        'Dati da inserire in FabariaGest sugli altri computer ("database su un altro computer"):', '',
+        'Dati da inserire sugli altri computer: nel programma di installazione si sceglie "Client" e si scrivono questi dati;',
+        'se FabariaGest è già installato, in Strumenti > Preferenze > Database.', '',
         "Indirizzo: $($indirizzi -join ' oppure ')   (nome del computer: $env:COMPUTERNAME)",
         "Porta: $suPorta", 'Nome del database: fabaria', 'Utente: fabaria_rete', "Password: $script:segreta", '',
         'Il collegamento è cifrato: sugli altri computer serve FabariaGest 3.0.2 o successivo.')

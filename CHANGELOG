@@ -13,6 +13,7 @@
 	Collegamento al database cifrato quando il server lo consente, anche durante la creazione del database; obbligatorio per gli utenti che arrivano dalla rete e per l'account fabaria_rete, nuovi o già esistenti, se è certo che le postazioni lo sanno fare (MariaDB 11.4 o successivo)
 	Le copie di sicurezza si possono cifrare con una password, sia dal programma di backup sia prima di un aggiornamento del database
 	Cifratura dei file del database sul server, da attivare con lo script cifra-database per Linux, Windows e Mac
+	Gli installatori di Windows e Mac chiedono dove si trova il database: su questo computer, condiviso con la rete, oppure su un altro (client). Su Windows si scrivono nell'installatore indirizzo, porta, database, utente e password del server
 
 	Risoluzione bug
 	Con la lingua inglese restavano in italiano la finestra di accesso, la procedura guidata e l'avviso di aggiornamento del database
