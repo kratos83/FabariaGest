@@ -93,7 +93,7 @@ jobs:
           update: true
           pacboy: >-
             gcc:p cmake:p ninja:p qt5-base:p qt5-declarative:p qt5-svg:p qt5-tools:p
-            libmariadbclient:p openssl:p
+            libmariadbclient:p openssl:p python:p
           install: unzip curl
       - name: Costruzione
         shell: msys2 {0}
@@ -104,6 +104,12 @@ jobs:
         with:
           name: windows
           path: pacchetti/windows/*.exe
+          if-no-files-found: error
+      # Elenco e file per gli aggiornamenti parziali
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aggiornamento-windows
+          path: pacchetti/aggiornamento/
           if-no-files-found: error
 
   mac:
@@ -121,6 +127,11 @@ jobs:
         with:
           name: mac
           path: pacchetti/macos/*.pkg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aggiornamento-mac
+          path: pacchetti/aggiornamento/
           if-no-files-found: error
 
   pubblicazione:
@@ -148,6 +159,8 @@ jobs:
             done
           done
           cp scaricati/windows/*.exe scaricati/mac/*.pkg file/
+          # Gli elenchi per gli aggiornamenti parziali: i file stanno su GitHub Pages
+          cp scaricati/aggiornamento-*/*/*-aggiornamento.txt file/
           # Con questo elenco il programma controlla gli aggiornamenti scaricati
           (cd file && sha256sum -- * > ../SHA256SUMS) && mv SHA256SUMS file/
           ls -l file
@@ -184,6 +197,11 @@ jobs:
         with:
           pattern: linux-*
           path: scaricati
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: aggiornamento-*
+          path: aggiornamenti
+          merge-multiple: true
       - name: Creazione dei repository firmati
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -198,6 +216,11 @@ jobs:
           proprietario=${GITHUB_REPOSITORY_OWNER,,}
           sh packaging/repository/crea-repository.sh pacchetti sito \
              "https://$proprietario.github.io/${GITHUB_REPOSITORY#*/}"
+          # File dell'ultima versione per gli aggiornamenti parziali di Windows e Mac:
+          # aggiornamenti/<sistema>/file/<impronta>
+          mkdir -p sito/aggiornamenti
+          cp -r aggiornamenti/* sito/aggiornamenti/
+          du -sh sito sito/aggiornamenti/*
       - uses: actions/upload-pages-artifact@v5
         with:
           path: sito

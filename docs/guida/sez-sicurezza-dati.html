@@ -28,7 +28,7 @@
 <li>Il ripristino sostituisce i dati presenti: fallo con le altre postazioni chiuse.</li>
 </ul>
 <h3>Aggiornare il programma</h3>
-<p>Su Linux gli aggiornamenti arrivano dal gestore dei pacchetti. Su Windows e Mac il programma avvisa, scarica la versione nuova e la installa; il controllo si avvia anche da <span class="menu">Informazioni → Ricerca aggiornamento</span>.</p>
+<p>Su Linux gli aggiornamenti arrivano dal gestore dei pacchetti. Su Windows e Mac il programma avvisa e scarica <b>soltanto i file cambiati</b>: il sistema chiede i permessi di amministratore, i file vengono sostituiti e il programma si riapre da solo. Se qualcosa non riesce resta la versione di prima. Il programma di installazione completo si scarica solo quando cambiano anche il server MariaDB o gli script di installazione; il controllo si avvia anche da <span class="menu">Informazioni → Ricerca aggiornamento</span>.</p>
 <h3>Aggiornamento del database</h3>
 <p>Dopo un aggiornamento, se la struttura del database va adattata, all'avvio compare l'elenco delle modifiche con la richiesta di conferma. Prima viene salvata una copia in <code>~/fabaria/backup/</code> (nella cartella personale dell'utente). Chiudi prima il programma sugli altri computer. Con gli utenti attivi l'aggiornamento può farlo solo un amministratore. Si può richiamare da <span class="menu">Strumenti → Aggiorna database</span>.</p>
 </section>

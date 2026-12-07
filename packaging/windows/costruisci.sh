@@ -77,6 +77,10 @@ find "$PIENO/mariadb/lib" -maxdepth 1 -name '*.lib' -delete
 #----- programma di installazione
 mkdir -p "$PIENO/setup"
 cp "$RADICE/packaging/windows/configura-database.ps1" "$RADICE/packaging/windows/cifra-database.ps1" "$PIENO/setup/"
+# Elenco per gli aggiornamenti parziali: server e script di installazione richiedono l'installatore
+rm -rf "$RADICE/pacchetti/aggiornamento"
+python3 "$RADICE/packaging/repository/elenco-aggiornamento.py" --versione "$VERSIONE" --sistema windows-x64 \
+    --uscita "$RADICE/pacchetti/aggiornamento" --server mariadb/ --server setup/ "$PIENO"
 iscc=$(command -v iscc || echo "/c/Program Files (x86)/Inno Setup 6/ISCC.exe")
 MSYS2_ARG_CONV_EXCL='*' "$iscc" "/DVersione=$VERSIONE" \
     "/DProgramma=$(cygpath -w "$PIENO")" "/DUscita=$(cygpath -w "$USCITA")" \

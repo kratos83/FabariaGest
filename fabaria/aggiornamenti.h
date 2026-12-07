@@ -56,6 +56,8 @@ struct Pubblicazione {
     QString nome;               //programma di installazione per questo computer
     QUrl installatore;
     QUrl somme;                 //elenco SHA256SUMS
+    QString nomeElenco;         //elenco dei file del programma, per scaricare solo quelli cambiati
+    QUrl elenco;
 };
 
 //Legge la risposta di GitHub; "finale" e' la parte finale del nome del file da installare
@@ -65,6 +67,8 @@ bool piuRecente(const QString &pubblicata, const QString &installata);
 QByteArray impronta(const QByteArray &elenco, const QString &nome);
 //Parte finale del nome del programma di installazione per questo computer, vuota su Linux
 QString finaleInstallatore();
+//Parte finale del nome dell'elenco dei file del programma per questo computer, vuota su Linux
+QString finaleElenco();
 
 //Cerca una versione nuova. Se richiesto dall'utente si risponde sempre;
 //altrimenti si disturba soltanto quando c'e' qualcosa da installare

@@ -186,6 +186,12 @@ printf '#!/bin/sh\nmkdir -p /Library/FabariaGest\nf=/Library/FabariaGest/collega
     > "$LAVORO/script/client/postinstall"
 chmod 755 "$LAVORO"/script/*/*
 
+# Elenco per gli aggiornamenti parziali: i percorsi partono da "/"; quello che sta in
+# /Library/FabariaGest (server e script) richiede l'installatore
+rm -rf "$RADICE/pacchetti/aggiornamento"
+python3 "$RADICE/packaging/repository/elenco-aggiornamento.py" --versione "$VERSIONE" --sistema "macos-$ARCH" \
+    --uscita "$RADICE/pacchetti/aggiornamento" --server Library/ "$LAVORO/applicazioni" "$LAVORO/server"
+
 # Le applicazioni restano dove si installano, senza essere cercate altrove sul disco
 pkgbuild --analyze --root "$LAVORO/applicazioni" "$LAVORO/componenti.plist"
 i=0

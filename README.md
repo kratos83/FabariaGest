@@ -2,8 +2,8 @@
   <img src="fabaria/images/logo4.png" alt="Logo di FabariaGest">
 </p>
 
-FabariaGest 3.0
-===============
+FabariaGest 3.0.2
+=================
 
 (C) Copyright 2011-2026 Angelo Scarnà. Tutti diritti riservati.
 
@@ -42,8 +42,9 @@ Installazione dai pacchetti
 - **Linux** (Debian, Ubuntu, Fedora, Mageia, openSUSE, Alpine, Arch): le istruzioni per
   aggiungere il repository sono su <https://kratos83.github.io/FabariaGest/>.
 
-Gli aggiornamenti arrivano dal gestore dei pacchetti su Linux; su Windows e Mac il
-programma avvisa, scarica la versione nuova e la installa. I sistemi previsti sono
+Gli aggiornamenti arrivano dal gestore dei pacchetti su Linux. Su Windows e Mac il
+programma avvisa e scarica soltanto i file cambiati; il programma di installazione
+completo serve solo quando cambiano anche il server MariaDB o gli script di installazione. I sistemi previsti sono
 elencati in [packaging/README.md](packaging/README.md).
 
 Requisiti

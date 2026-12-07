@@ -28,7 +28,7 @@
 <li>Restoring replaces the existing data: do it with the other workstations closed.</li>
 </ul>
 <h3>Updating the program</h3>
-<p>On Linux updates come from the package manager. On Windows and Mac the program notifies you, downloads the new version and installs it; you can also check from <span class="menu">Information → Check for updates</span>.</p>
+<p>On Linux updates come from the package manager. On Windows and Mac the program notifies you and downloads <b>only the changed files</b>: the system asks for administrator permissions, the files are replaced and the program reopens by itself. If something fails the previous version stays. The full installer is downloaded only when the MariaDB server or the installation scripts change too; you can also check from <span class="menu">Information → Check for updates</span>.</p>
 <h3>Database update</h3>
 <p>After an update, if the database structure needs adapting, at start the list of changes appears with a request for confirmation. A copy is saved first in <code>~/fabaria/backup/</code> (in the user's home folder). Close the program on the other computers first. With users enabled only an administrator can run the update. You can start it from <span class="menu">Tools → Update database</span>.</p>
 </section>

@@ -295,6 +295,54 @@
 <context>
     <name>Aggiornamenti</name>
     <message>
+        <source>Controllo dei file installati...</source>
+        <translation>Checking the installed files...</translation>
+    </message>
+    <message>
+        <source>Non è stato possibile scaricare soltanto i file cambiati: %1
+
+Scaricare il programma di installazione completo?</source>
+        <translation>It was not possible to download only the changed files: %1
+
+Download the full installer?</translation>
+    </message>
+    <message>
+        <source>Aggiornamento annullato: FabariaGest resta alla versione %1.</source>
+        <translation>Update cancelled: FabariaGest stays at version %1.</translation>
+    </message>
+    <message>
+        <source>Aggiornamento non riuscito: FabariaGest resta alla versione %1. Dettagli in %2</source>
+        <translation>Update failed: FabariaGest stays at version %1. Details in %2</translation>
+    </message>
+    <message>
+        <source>i file non si possono preparare in %1</source>
+        <translation>the files cannot be prepared in %1</translation>
+    </message>
+    <message>
+        <source>I file della versione %1 sono pronti. Il programma si chiude per installarli e si riapre da solo: il sistema chiederà i permessi di amministratore.</source>
+        <translation>The files of version %1 are ready. The program closes to install them and reopens by itself: the system will ask for administrator permissions.</translation>
+    </message>
+    <message>
+        <source>l&apos;installazione dei file non si avvia</source>
+        <translation>the installation of the files does not start</translation>
+    </message>
+    <message>
+        <source>il file %1 scaricato non corrisponde a quello pubblicato</source>
+        <translation>the downloaded file %1 does not match the published one</translation>
+    </message>
+    <message>
+        <source>il file %1 non si può salvare</source>
+        <translation>the file %1 cannot be saved</translation>
+    </message>
+    <message>
+        <source>Questa versione cambia anche il database o l&apos;installazione: si scarica il programma di installazione completo.</source>
+        <translation>This version also changes the database or the installation: the full installer is downloaded.</translation>
+    </message>
+    <message>
+        <source>Scaricamento dei file cambiati: %1 file, %2 MB...</source>
+        <translation>Downloading the changed files: %1 files, %2 MB...</translation>
+    </message>
+    <message>
         <location filename="../aggiornamenti.cpp" line="+102"/>
         <source>Il file %1 non si può scrivere: %2</source>
         <translation>The file %1 cannot be written: %2</translation>
@@ -3017,6 +3065,14 @@ and edits</translation>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>&amp;Tutorial</source>
+        <translation>&amp;Tutorial</translation>
+    </message>
+    <message>
+        <source>Documentazione</source>
+        <translation>Documentation</translation>
+    </message>
     <message>
         <location filename="../mainwindow.cpp" line="+448"/>
         <source>Anagrafica</source>
